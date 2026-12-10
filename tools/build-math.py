@@ -27,6 +27,7 @@ SLOTS = {
     ".selector_touch": (0x4005228C, 4),
     ".selector_draw": (0x4001AA88, 4),
     ".plot_touch": (0x40051F60, 4),
+    ".status_strip": (0x4003D760, 4),
     ".metrics": (0x4002DCFC, 4),
     **{f".font{i}": (atlas + 4, width) for i, (atlas, width) in enumerate(FONT_ATLASES)},
 }
@@ -61,7 +62,7 @@ def build():
         (BUILD / f"font{i}.bits").write_bytes(packed)
 
     asm = ("math_menu", "math_options", "math_touch", "math_drag", "math_render", "font_metrics",
-           "math_selector", "math_scale")
+           "math_selector", "math_scale", "status_strip")
     for name in asm:
         run(tool("as"), "-mcpu=cortex-a7", "-I", ROOT / "src", "-o", name + ".o", ROOT / "src" / (name + ".S"))
     run(tool("gcc"), "-S", "-mcpu=cortex-a7", "-marm", "-Os", "-ffreestanding",

@@ -11,6 +11,7 @@ SECTIONS {
   .selector_touch 0x4005228c : { *(.text.math_selector_hook) }
   .selector_draw 0x4001aa88 : { *(.text.math_scale_draw_hook) }
   .plot_touch 0x40051f60 : { *(.text.math_drag_hook) }
+  .status_strip 0x4003d760 : { *(.text.status_strip_hook) }
   .metrics 0x4002dcfc : { *(.text.font_metric_hook) }
   /* Each atlas keeps its header, pixel planes and original address. Only its
    * first row (the glyph separators) is packed; the linker inserts code in
@@ -19,7 +20,7 @@ SECTIONS {
   .font1 0x40072d7c : { *(.rodata.separators1) *(.text.math_samples.A) *(.text.math_scale_label) }
   .font2 0x40076c9c : { *(.rodata.separators2) *(.text.math_render) *(.text.math_scale_step) }
   .font3 0x4007a4f0 : { *(.rodata.separators3) *(.text.math_samples.D) *(.text.math_drag) *(.data.math_samples) *(.data.math_drag) }
-  .font4 0x4007da20 : { *(.rodata.separators4) *(.text.math_selector) *(.text.math_scale_draw) *(.data.math_selector) }
+  .font4 0x4007da20 : { *(.rodata.separators4) *(.text.math_selector) *(.text.math_scale_draw) *(.data.math_selector) *(.text.status_strip) }
   /DISCARD/ : { *(.ARM.attributes) *(.comment) *(.note*) }
 }
 ASSERT(math_popup_open == math_enabled + 1 && math_operation == math_enabled + 2, "Menu state layout changed")
@@ -28,6 +29,7 @@ ASSERT(SIZEOF(.height) == 4 && SIZEOF(.touch) == 4, "Bad hook width")
 ASSERT(SIZEOF(.font0) <= 1131 && SIZEOF(.font1) <= 1077 && SIZEOF(.font2) <= 961 && SIZEOF(.font3) <= 1047 && SIZEOF(.font4) <= 939, "Font metadata capacity exceeded")
 __aeabi_ldivmod = 0x4003453c;
 __aeabi_uldivmod = 0x40034590;
+stock_status_bar_draw = 0x4001ad50;
 stock_wave_draw = 0x4003c970;
 stock_marker_draw = 0x40024e14;
 stock_metric_test = 0x4002dd00;

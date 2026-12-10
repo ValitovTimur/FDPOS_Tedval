@@ -18,7 +18,7 @@
 | --- | ---: | --- |
 | Оригинал `local/stock/DPOS350P-FNIRSI-2025619.iso` | 948 310 Б | `6635ddd661fa6aa6a36672c1428e74d0f78913a24fd5a425cebedff0acefd58c` |
 | Сборка `build/stock/DPOS350P.iso` | 948 310 Б | `6635ddd661fa6aa6a36672c1428e74d0f78913a24fd5a425cebedff0acefd58c` |
-| Прототип `build/math/FDPOS_Tedval_v0.1.0.iso` | 948 310 Б | `1c889d2bbc1700bbbc41fc0baf62ae194b1a12e37d0a70445caa61ea2c399974` |
+| Прототип `build/math/FDPOS_Tedval_v0.1.0.iso` | 948 310 Б | `bc49acb9556d10c4c1369a4f49d90bef829ebe0c4d5f4fb7921b81fe8f6df8f4` |
 
 Отдельная команда `fc.exe /B` подтвердила полное совпадение двух штатных образов. Оба открыли одинаковый экран Function с CRC32 ISO `0C65D29E`, а полученные PNG совпали побайтово. [Штатный экран](evidence/stock-function.png)
 
@@ -40,9 +40,13 @@
 
 [Расчёт отсчётов](../src/math_samples.c) · [Рисование](../src/math_render.S) · [Перемещение](../src/math_drag.S)
 
+## Нижняя полоса под меню Function
+
+Расширенное меню Function перекрывает нижний ряд кнопок. При перерисовке окна 3 прошивка восстанавливает чёрный фон в четырёх строках под границей сетки и шести зазорах между кнопками, затем вызывает штатную отрисовку самих кнопок. Индикатор батареи рисуется отдельно. [Код отрисовки](../src/status_strip.S) · [Сравнение в симуляторе](evidence/function-footer-comparison.png)
+
 ## Проверка на экране симулятора
 
-Для ручной проверки откройте `local/simulator/FDPOS_Tedval.html`. Под экраном видны имя текущего ISO и CRC32 `EF1C75BA`. Автотест ниже проверяет подсветку трёх плиток при OFF и ON, восстановление закрытой области, сохранение выбора при повторном открытии Function и работу соседних строк.
+Для ручной проверки откройте `local/simulator/FDPOS_Tedval.html`. Под экраном видны имя текущего ISO и CRC32 `E2D85CFB`. Автотест ниже проверяет подсветку трёх плиток при OFF и ON, восстановление закрытой области, сохранение выбора при повторном открытии Function и работу соседних строк.
 
 ```powershell
 .\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.0.iso build/checks/math.png --check-math

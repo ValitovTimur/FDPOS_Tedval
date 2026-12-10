@@ -141,14 +141,76 @@ async function checkMath(page, output) {
               "arrow/outside close, reopen memory, plot restoration, X-Y and Spectrum");
 }
 
+async function checkRestore(page, output) {
+  const worker = page.workers()[0];
+  const top = 552, width = 1022;
+  const strip = () => worker.evaluate(y => Array.from(panel.frame.subarray(W * y)), top);
+  async function layers(expected) {
+    assert.deepEqual(await worker.evaluate(() => panel.menu()), expected);
+  }
+  const main = [1, 2, 3, 4, 5];
+  await layers(main);
+  // Freeze the acquisition through the instrument's Run/Stop control. Its
+  // bottom control strip starts immediately below the graticule border.
+  await touch(page, 987, 34);
+  assert.equal(await worker.evaluate(() => panel.cpu.read(SYS + 0x3c, 1)), 1);
+  let reference = await strip();
+  async function openFunction() {
+    await touch(page, 157, 24);
+    await layers([...main, 10]);
+    assert.ok((await strip()).some((pixel, i) => pixel !== reference[i]), "Function must overlap the bottom strip");
+  }
+  async function closed(label) {
+    await layers(main);
+    const current = await strip();
+    let errors = 0, left = width, right = -1, firstY = 600, lastY = -1;
+    const samples = [];
+    for (let i = 0; i < reference.length; i++) {
+      if (current[i] === reference[i]) continue;
+      const x = i % width, y = top + Math.floor(i / width);
+      if (samples.length < 4) samples.push(`(${x},${y}) 0x${reference[i].toString(16)}→0x${current[i].toString(16)}`);
+      errors++;
+      left = Math.min(left, x); right = Math.max(right, x);
+      firstY = Math.min(firstY, y); lastY = Math.max(lastY, y);
+    }
+    if (errors) {
+      await saveFrame(page, output);
+      assert.fail(`${label}: ${errors} changed LCD pixels within x=${left}..${right}, y=${firstY}..${lastY}: ${samples.join(", ")}`);
+    }
+    console.log(`PASS ${label}: all ${reference.length} RGB565 pixels restored`);
+  }
+  await openFunction();
+  await touch(page, 875, 92);
+  await closed("Close Function with Math OFF");
+  await openFunction();
+  await touch(page, 505, 260); // Open the additional Math panel.
+  await touch(page, 860, 294); // Select CH2-CH1.
+  await touch(page, 440, 260); // Turn Math on.
+  await touch(page, 875, 92); // Dismiss both windows with the flyout open.
+  await closed("Close Function and Math flyout with Math ON");
+  await openFunction();
+  await touch(page, 875, 92);
+  await closed("Reopen and close Function with Math ON");
+  // Check restoration against the live readouts after changing CH1 gain.
+  await touch(page, 987, 407);
+  const updated = await strip();
+  assert.ok(updated.some((pixel, i) => pixel !== reference[i]), "Expected a new CH1 V/div readout");
+  reference = updated;
+  await openFunction();
+  await touch(page, 875, 92);
+  await closed("Close Function with a new CH1 scale");
+  await saveFrame(page, output);
+}
+
 async function run() {
   const [input, output, ...sequence] = process.argv.slice(2);
   if (!input || !output || path.extname(output).toLowerCase() !== ".png") {
-    throw Error("Usage: node tools/capture-function.cjs <firmware.iso> <function.png> [--check-math | x,y ...]");
+    throw Error("Usage: node tools/capture-function.cjs <firmware.iso> <function.png> [--check-math | --check-restore | x,y ...]");
   }
   const mathCheck = sequence[0] === "--check-math";
-  if (mathCheck && sequence.length !== 1) throw Error("--check-math runs its own touch sequence");
-  const points = (mathCheck ? [] : sequence).map(pair => {
+  const restoreCheck = sequence[0] === "--check-restore";
+  if ((mathCheck || restoreCheck) && sequence.length !== 1) throw Error("Checks run their own touch sequences");
+  const points = ((mathCheck || restoreCheck) ? [] : sequence).map(pair => {
     if (!/^\d{1,4},\d{1,3}$/.test(pair)) throw Error("Invalid LCD coordinate: " + pair);
     const [x, y] = pair.split(",").map(Number);
     assert.ok(x < 1022 && y < 600, "Touch coordinate is outside the LCD");
@@ -173,6 +235,10 @@ async function run() {
     await page.waitForFunction(label => document.querySelector("#activeIso").textContent === label, expected);
     assert.match(await page.locator("#diag").textContent(), /No PC BIN attached/);
     console.log(expected, "Browser", browser.version());
+    if (restoreCheck) {
+      await checkRestore(page, output);
+      return;
+    }
     await touch(page, 157, 24);
     assert.match(await page.locator("#diag").textContent(), /1, 2, 3, 4, 5, 10\b/,
                  "Touching Function did not open the firmware menu");
