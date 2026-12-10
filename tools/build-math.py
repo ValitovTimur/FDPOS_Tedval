@@ -15,12 +15,11 @@ BUILD = ROOT / "build/math"
 TARGET = BUILD / "FDPOS_Tedval_v0.1.0.iso"
 STOCK_SHA256 = "6635ddd661fa6aa6a36672c1428e74d0f78913a24fd5a425cebedff0acefd58c"
 
-# The linker places four independent pieces in these stock sections. Keep
+# The linker places three independent pieces in these stock sections. Keep
 # original instructions and literal pools outside the listed regions intact.
 SLOTS = {
     ".height": (0x4001CE48, 4),
-    ".percent": (0x4001CF38, 4),
-    ".rows": (0x4001D0DC, 0x4001D5AC - 0x4001D0DC),
+    ".rows": (0x4001CE90, 0x4001D5AC - 0x4001CE90),
     ".touch": (0x400527C8, 4),
 }
 
@@ -40,10 +39,10 @@ def build():
     def run(*args):
         subprocess.run(args, cwd=BUILD, check=True)
 
-    for name in ("math_menu", "math_touch"):
+    for name in ("math_menu", "math_options", "math_touch"):
         run(tool("as"), "-mcpu=cortex-a7", "-I", ROOT / "src", "-o", name + ".o", ROOT / "src" / (name + ".S"))
     run(tool("ld"), "-T", ROOT / "src/math_menu.ld", "-Map=math.map", "-o",
-        "math.elf", "math_menu.o", "math_touch.o")
+        "math.elf", "math_menu.o", "math_options.o", "math_touch.o")
     run(sys.executable, "-B", ISO_TOOL, "unpack", VERIFIED_STOCK, "extract")
     app = bytearray((BUILD / "extract/app.bin").read_bytes())
     for name, (address, limit) in SLOTS.items():
