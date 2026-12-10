@@ -16,6 +16,8 @@ VERIFIED_STOCK = ROOT / "build/stock/DPOS350P.iso"
 FACTORY = ROOT / "local/stock/DPOS350P-FNIRSI-2025619.iso"
 BUILD = ROOT / "build/math"
 TARGET = BUILD / ISO_FILENAME
+# The DPOS350P checks the extension immediately after the first dot.
+FLASH_TARGET = BUILD / "flash" / (MOD_NAME.replace(".", "_") + ".iso")
 STOCK_SHA256 = "6635ddd661fa6aa6a36672c1428e74d0f78913a24fd5a425cebedff0acefd58c"
 
 # Addresses apply only to the verified FNIRSI 20250619 application.
@@ -105,8 +107,13 @@ def build():
         run(sys.executable, "-B", ISO_TOOL, "pack", "--app", "app.bin",
             "--logo", "extract/logo.rgb565", "-o", iso)
         run(sys.executable, "-B", ISO_TOOL, "verify", iso)
+        image = iso.read_bytes()
+        usb_copy = Path(temp) / "usb-copy.tmp"
+        usb_copy.write_bytes(image)
+        FLASH_TARGET.parent.mkdir(exist_ok=True)
         iso.replace(TARGET)
-    print(f"{TARGET}\nSHA-256 {hashlib.sha256(TARGET.read_bytes()).hexdigest()}")
+        usb_copy.replace(FLASH_TARGET)
+    print(f"{TARGET}\nDevice USB: {FLASH_TARGET}\nSHA-256 {hashlib.sha256(image).hexdigest()}")
 
 
 if __name__ == "__main__":
