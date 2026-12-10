@@ -7,7 +7,7 @@
 ```powershell
 $node = '.\local\tools\simulator\node\node.exe'
 & $node tools/capture-function.cjs build/stock/DPOS350P.iso build/checks/rebuilt-function.png
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.3.iso build/checks/math-function.png --check-math
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.4.iso build/checks/math-function.png --check-math
 ```
 
 Первая команда снимает штатное меню. Вторая сохраняет начальный кадр с Math OFF, затем проверяет независимые зоны нажатия. При несовпадении ожидаемого цвета переключателя, содержимого панели или набора открытых слоёв сценарий завершает процесс с кодом ошибки.
@@ -17,7 +17,7 @@ $node = '.\local\tools\simulator\node\node.exe'
 Дополнительные кадры для нужной последовательности касаний можно получить координатами в пикселях LCD. Первое нажатие в примере открывает подменю при OFF, второе выбирает CH2 − CH1. PNG каждого шага сохраняется рядом с первым кадром.
 
 ```powershell
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.3.iso build/checks/sequence.png 505,260 860,294
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.4.iso build/checks/sequence.png 505,260 860,294
 ```
 
 ## Проверка осциллограммы
@@ -63,13 +63,19 @@ $node = '.\local\tools\simulator\node\node.exe'
 
 Тест жестов также задерживает следующий захват виртуального АЦП во время перетягивания CH1 и CH2 в RUN. Касания обрабатывает прошивка. Для двух постоянных входных напряжений тест сверяет контрольные суммы записей обоих каналов и коричневые пиксели M в 19 колонках LCD. На v0.1.0 в первой проверяемой колонке M уходила со строки 349 на 393 при перемещении CH1. На v0.1.1 линия сохраняет координаты на обоих шагах жеста и после возобновления захвата. [Тест экрана](../tools/test-trace-picking.cjs) · [Проверка аппаратных путей записи на ARM](../tools/check-math-samples.cjs)
 
-## Версии в System
+## Аккумулятор и версии в System
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.3.iso build/checks/system-versions.png --check-system
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.4.iso build/checks/system-versions.png --check-system
 ```
 
-Сценарий открывает System на заводском и модифицированном ISO и сравнивает всю панель по пикселям. В текущей сборке различаются 803 чёрных пикселя подписи высотой 8 пикселей. Проверяются английский и русский интерфейсы, касание самой строки, открытие соседнего диалога форматирования и восстановление осциллограммы после закрытия меню. [Кадр из симулятора](evidence/system-versions.png)
+Тест открывает System на заводском и модифицированном ISO и сравнивает штатную область меню по пикселям. Затем меняет усреднённый код АЦП при открытой панели и проверяет показания и заливку значка. При коде 41 получаем 4086 мВ и видим `91% 4.09 V`. При коде 28 получаем 3658 мВ и видим `18% 3.66 V`. Оба значения выводит код ISO. В модели `panel.setBatteryAdc(code)` задаёт вход для штатного пересчёта по калибровке. [Основной кадр](evidence/system-versions.png) · [Низкий заряд](evidence/system-battery-low.png) · [Обе строки крупно](evidence/system-battery-detail.png)
+
+Отдельный тест исполняет ARM-код обоих ISO. Он сверяет 2003 значения от 2499 до 4501 мВ, включая пороги штатного индикатора, и проводит две серии из трёх отсчётов через регистр АЦП и заводскую службу усреднения.
+
+```powershell
+.\local\tools\simulator\node\node.exe tools/check-system-battery.cjs
+```
 
 ## Двухпанельный Zoom
 
@@ -133,7 +139,7 @@ $node = '.\local\tools\simulator\node\node.exe'
 Из корня проекта запустите проверку, которая сравнивает нижние 48 строк LCD до открытия и после закрытия Function.
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.3.iso build/checks/function-restore.png --check-restore
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.4.iso build/checks/function-restore.png --check-restore
 ```
 
 Тест охватывает четыре случая. Это открытие и закрытие при выключенной Math, закрытие Function вместе с открытым подменю после выбора операции и включения Math, повторное открытие и закрытие при включённой Math, а также закрытие после изменения масштаба CH1. В предыдущей сборке первый сценарий оставлял 2 452 пикселя меню. После исправления в каждом сценарии все 49 056 пикселей нижней полосы совпали со своим исходным кадром. [До и после исправления](evidence/function-footer-comparison.png)

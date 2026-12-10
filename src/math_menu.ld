@@ -3,10 +3,11 @@
 SECTIONS {
   /* Reuse the stock panel's repeated background and Y drawing paths. Leave
    * shared PC-relative literals, original measurement and HOR code in place. */
-  .cursor_background_hook 0x40031a4c : { *(.text.cursor_background_hook) }
-  .cursor_background 0x40031a9c : { *(.text.cursor_background) *cursor_panel.o(.text) }
-  .cursor_voltages 0x40032250 : { *(.text.cursor_voltage_hook) *(.text.cursor_voltages) *(.text.cursor_geometry) *(.text.math_cursor_values) }
-  .cursor_row 0x4003270c : { *(.text.cursor_row) *cursor_panel.o(.rodata*) }
+  .battery_hook 0x4004a308 : { *(.text.battery_hook) }
+  .cursor_background_hook 0x40031a4c : { *(.text.cursor_background_hook) *(.text.battery_capture) *(.text.battery_divmod) *(.data.battery) }
+  .cursor_background 0x40031a9c : { *(.text.cursor_background) *cursor_panel.o(.text) *(.text.battery_icon) *(.text.battery_right_version) *(.rodata.battery_levels) }
+  .cursor_voltages 0x40032250 : { *(.text.cursor_voltage_hook) *(.text.cursor_voltages) *(.text.cursor_geometry) *(.text.math_cursor_values) *(.text.battery_commit) }
+  .cursor_row 0x4003270c : { *(.text.cursor_row) *cursor_panel.o(.rodata*) *(.text.battery_draw) *(.text.battery_percent) *system_battery.o(.rodata*) }
   .system_disk_height 0x4001cda4 : { *(.text.system_disk_height) }
   .system_menu_end 0x4001cdd0 : { *(.text.system_menu_end) }
   .channel_copy 0x40041094 : { *(.text.math_channel_copy) *(.text.math_capture_source) }
@@ -89,6 +90,8 @@ stock_plain_text = 0x4002ce7c;
 stock_font_set = 0x4002cccc;
 stock_span = 0x4002eba8;
 
+stock_outline_rect = 0x4002ec4c;
+stock_invalidate_from = 0x4003cd44;
 stock_vline = 0x4002ebc8;
 stock_cursor_shade = 0x40031710;
 stock_cursor_scale = 0x400301e0;

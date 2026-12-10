@@ -217,74 +217,179 @@ async function checkSystem(page, input, output) {
   const { stockVersion, modName } = require("../firmware.json");
   const home = [1, 2, 3, 4, 5], system = [...home, 6];
   const layers = () => page.workers()[0].evaluate(() => panel.menu());
-  // Native System rectangle on 20250619. Capture the LCD pixels actually displayed.
   const rect = { x: 1, y: 49, w: 385, h: 500 };
-  async function pixels(r = rect) {
+  const footer = (rect.h - 20) * rect.w * 4;
+  async function pixels() {
     const encoded = await page.locator("#lcd").evaluate((canvas, { x,y,w,h }) =>
-      new Uint8Array(canvas.getContext("2d").getImageData(x,y,w,h).data.buffer).toBase64(), r);
+      new Uint8Array(canvas.getContext("2d").getImageData(x,y,w,h).data.buffer).toBase64(), rect);
     return Buffer.from(encoded, "base64");
   }
   async function openSystem() {
     await touch(page, 54, 24);
+    assert.ok(!await page.evaluate(() => notice.error), await page.locator("#status").textContent());
     assert.deepEqual(await layers(), system);
+  }
+  async function closeSystem() {
+    await touch(page, 875, 92);
+    assert.deepEqual(await layers(), home);
   }
 
   await loadFirmware(page, path.join(project, "build/stock/DPOS350P.iso"));
   await openSystem();
   const original = await pixels();
-
   await loadFirmware(page, input);
   const worker = page.workers()[0];
-  // Observe strings reaching the guest text painter while all native instructions still run.
+
+  // Observe the text submitted to the original font renderer without replacing
+  // its code or drawing into the framebuffer from the test.
   await worker.evaluate(() => {
     const c = panel.cpu;
-    panel.versionText = [];
+    panel.footerRuns = [];
     c.hooks.get = function (address) {
       if (address === 0x4002ce7c && c.r[1] >= 529 && c.r[1] < 549) {
         let s = "";
         for (let i = 0, byte; i < 128 && (byte = c.read(c.r[2] + i, 1)); i++) s += String.fromCharCode(byte);
-        panel.versionText.push(s);
+        panel.footerRuns.push({x: c.r[0], y: c.r[1], text: s});
       }
       return Map.prototype.get.call(this, address);
     };
   });
+
+  async function checkFooter(percent, voltage) {
+    const entries = await worker.evaluate(() => panel.footerRuns);
+    const version = entries.find(e => e.text.includes(modName) && e.text.includes(String(stockVersion)));
+    assert.ok(version, "Both firmware versions must reach the native painter");
+    const readings = entries.filter(e => e.x < version.x);
+    const expected = percent === null ? "--%-.--V" : percent + "%" + voltage + "V";
+    assert.ok(readings.length, "Missing charge and voltage text");
+    for (const run of readings) {
+      assert.equal(run.text.replace(/\s+/g, ""), expected, "Incorrect battery readout");
+      assert.equal(run.y, version.y, "Readings and versions must share a baseline");
+    }
+    const firstText = Math.min(...readings.map(e => e.x)) - rect.x;
+    const frame = await pixels();
+    assert.ok(frame.subarray(0, footer).equals(original.subarray(0, footer)), "Changed pixels above the footer");
+    const white = 0xffffffff, black = 0xff000000, blue = 0xffff8a00; // stock #0088ff through RGB565
+    let iconLeft = rect.w, iconRight = -1, whiteDigits = 0, rightEdge = -1, textRight = -1;
+    let top = rect.h, bottom = -1, fill = 0, outline = 0;
+    for (let p = footer / 4; p < rect.w * rect.h; p++) {
+      const col = frame.readUInt32LE(p * 4);
+      if (col === original.readUInt32LE(p * 4)) continue;
+      const x = p % rect.w, y = Math.floor(p / rect.w);
+      assert.ok(y < rect.h - 1, "Footer touches the panel border");
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+      if (x + rect.x >= version.x) {
+        assert.equal(col, black, "Version ink must be black");
+        rightEdge = Math.max(rightEdge, x);
+      } else if (x < firstText) {
+        assert.ok(col === white || col === blue || col === black, "Unexpected battery icon ink: " + col.toString(16));
+        iconLeft = Math.min(iconLeft, x);
+        iconRight = Math.max(iconRight, x);
+        if (col === blue) fill++;
+        if (col === white) outline++;
+      } else {
+        assert.equal(col, white, "Battery readout must be white");
+        whiteDigits++;
+        textRight = Math.max(textRight, x);
+      }
+    }
+    assert.ok(outline > 12, "Missing white battery outline");
+    assert.ok(iconLeft >= 0 && iconLeft <= 16 && iconRight > iconLeft && iconRight + 1 < firstText, "Missing left-aligned icon or text gap");
+    assert.ok(whiteDigits > 25 && version.x - rect.x - textRight > 2, "Battery readings are missing or overlap versions");
+    assert.ok(rightEdge >= rect.w - 17 && rightEdge < rect.w, "Versions must be right-aligned");
+    assert.ok(bottom - top < 15 && top >= rect.h - 20, "Battery and versions must fit in the original row");
+    return {frame, fill, rightEdge, iconLeft, versionX: version.x};
+  }
+
+  async function saveDetail(first, second, file) {
+    // Crop both native LCD frames and enlarge their pixels three times.
+    const crops = [first, second].map(f => f.subarray(footer).toString("base64"));
+    const data = await page.evaluate(({crops, width}) => {
+      const row = document.createElement("canvas");
+      row.width = width;
+      row.height = 20;
+      const out = document.createElement("canvas");
+      out.width = width * 3;
+      out.height = (row.height * 2 + 2) * 3;
+      const g = out.getContext("2d");
+      g.imageSmoothingEnabled = false;
+      g.fillStyle = "#000";
+      g.fillRect(0, 0, out.width, out.height);
+      for (const [i, crop] of crops.entries()) {
+        const bytes = Uint8Array.fromBase64(crop);
+        row.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(bytes.buffer), width, row.height), 0, 0);
+        g.drawImage(row, 0, i * (row.height + 2) * 3, out.width, row.height * 3);
+      }
+      return out.toDataURL("image/png").split(",")[1];
+    }, {crops, width: rect.w});
+    await fs.writeFile(file, Buffer.from(data, "base64"));
+  }
+  // The R21 event loop pauses when a popup is open. Supply one ADC update,
+  // then run one normal composition cycle without touching the dirty flags.
+  async function batterySample(code, percent, voltage) {
+    await page.evaluate(() => { window.beforeBatteryPaint = lastFrame; });
+    await worker.evaluate(adc => {
+      panel.footerRuns = [];
+      panel.setBatteryAdc(adc);
+      panel.paint();
+      publish(performance.now(), false);
+    }, code);
+    await page.waitForFunction(() => lastFrame !== window.beforeBatteryPaint);
+    assert.deepEqual(await layers(), system);
+    return checkFooter(percent, voltage);
+  }
+
   await openSystem();
-  const entries = await worker.evaluate(() => { delete panel.cpu.hooks.get; return panel.versionText; });
-  const caption = entries.join(" ");
-  assert.ok(caption.includes(String(stockVersion)) && caption.includes(modName), "Drawer received: " + caption);
-  const result = await pixels();
-  let left = rect.w, right = -1, top = rect.h, bottom = -1, changed = 0;
-  for (let p = 0; p < rect.w * rect.h; p++) {
-    if (original.readUInt32LE(p*4) === result.readUInt32LE(p*4)) continue;
-    const x = p % rect.w, y = Math.floor(p / rect.w);
-    assert.ok(y >= rect.h - 20 && y < rect.h - 1, "Changed a pixel outside the footer at " + [x,y]);
-    assert.equal(result.readUInt32LE(p*4), 0xff000000, "Footer ink must be black");
-    left = Math.min(left,x); right = Math.max(right,x); top = Math.min(top,y); bottom = Math.max(bottom,y);
-    changed++;
-  }
-  assert.ok(changed > 60 && bottom-top < 15 && Math.abs(left+right+1-rect.w) <= 4, "Expected small centred footer");
+  const initial = await checkFooter(91, "4.09");
   await saveFrame(page, output);
-  for (const [x,y] of [[left,top],[(left+right)>>1,(top+bottom)>>1],[right,bottom]]) {
-    await touch(page, rect.x+x, rect.y+y);
-    assert.deepEqual(await layers(), system, "Tapping the caption opened a submenu");
+  const low = await batterySample(28, 18, "3.66");
+  const stem = path.basename(output) === "system-versions.png" ? "system-battery" : path.parse(output).name;
+  await saveFrame(page, path.join(path.dirname(output), stem + "-low.png"));
+  await saveDetail(initial.frame, low.frame, path.join(path.dirname(output), stem + "-detail.png"));
+  await closeSystem();
+  await openSystem();
+  assert.deepEqual(await pixels(), low.frame, "Live update left stale voltage or icon pixels");
+  const empty = await batterySample(20, 0, "3.39");
+  const noAdc = await batterySample(0, null, null);
+  const full = await batterySample(45, 100, "4.22");
+  const invalidMv = await batterySample(63, null, null);
+  assert.equal(noAdc.fill, 0, "ADC not ready must leave the icon empty");
+  assert.deepEqual(invalidMv.frame, noAdc.frame, "Invalid cell voltage must show the unavailable readout");
+  assert.ok(empty.fill === 0 && empty.fill < low.fill && low.fill < initial.fill && initial.fill < full.fill,
+    "The stock-blue fill must track the displayed charge");
+  for (const f of [low, empty, full]) {
+    assert.equal(f.versionX, initial.versionX);
+    assert.equal(f.rightEdge, initial.rightEdge);
+    assert.equal(f.iconLeft, initial.iconLeft);
   }
-  await touch(page, 335,508);
+  const restored = await batterySample(41, 91, "4.09");
+  assert.deepEqual(restored.frame, initial.frame, "Returning to the initial input did not restore the footer");
+  for (const x of [10, 70, 200, 375]) {
+    await touch(page, x, 540);
+    assert.deepEqual(await layers(), system, "Footer tap opened a submenu");
+  }
+  await touch(page, 335, 508);
   assert.deepEqual(await layers(), [...system, 31], "Disk formatting row should still open its dialog");
-  await touch(page, 875,92); assert.deepEqual(await layers(), home);
-  // Under STOP the area behind the menu must be restored exactly on dismissal.
-  await touch(page, 987,34); const closed = await pixels();
-  await openSystem(); assert.deepEqual(await pixels(), result);
-  await touch(page, 875,92); assert.deepEqual(await layers(), home);
+  await closeSystem();
+  await touch(page, 987, 34);
+  const closed = await pixels();
+  await openSystem();
+  assert.deepEqual(await pixels(), initial.frame);
+  await closeSystem();
   assert.deepEqual(await pixels(), closed, "System left pixels on the closed screen");
   await openSystem();
   const oldFrame = await page.locator("#lcd").evaluate(c => c.toDataURL());
   await page.locator("#language").selectOption("ru");
   await page.waitForFunction(old => document.querySelector("#lcd").toDataURL() !== old, oldFrame);
-  const russian = await pixels(), footer = (rect.h-20)*rect.w*4;
-  assert.ok(!russian.subarray(0,footer).equals(result.subarray(0,footer)), "Menu labels did not change");
-  assert.deepEqual(russian.subarray(footer),result.subarray(footer), "Language change altered the footer");
-  console.log("PASS System versions:", caption, "·", changed, "black pixels within",
-    [rect.x+left,rect.y+top], [rect.x+right,rect.y+bottom], "· en/ru, taps, close/reopen");
+  const russian = await pixels();
+  assert.ok(!russian.subarray(0, footer).equals(initial.frame.subarray(0, footer)), "Language did not change");
+  assert.deepEqual(russian.subarray(footer), initial.frame.subarray(footer), "Language altered the footer");
+  await worker.evaluate(() => { delete panel.cpu.hooks.get; });
+  console.log("PASS System battery and versions: 91% at 4.09 V, 18% at 3.66 V;",
+    "icon x="+(rect.x+initial.iconLeft)+", version ends at x="+(rect.x+initial.rightEdge)+",",
+    "blue pixels at 0/18/91/100%:", [empty.fill, low.fill, initial.fill, full.fill].join("/"));
+  console.log("PASS Unavailable readings, open-menu updates, en/ru, touch zones and exact grid restoration");
 }
 
 async function run() {

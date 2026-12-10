@@ -20,6 +20,12 @@
 
 В новом клоне положить два ZIP под указанными именами в `local/downloads/` и запустить `.\tools\setup-inputs.ps1`. Скрипт проверяет архивы, извлекает ISO и HTML и проверяет каждый из них. В уже подготовленной папке та же команда сверяет существующие копии.
 
+## Индикация АКБ
+
+Шкала заряда сверена по двум материалам из `local/downloads/DPOS350P-PS-081226-R21-Full.zip`. В нативном модуле DPC1 таблица лежит по адресу `0x4306266C`. Тот же ряд напряжений и интерполяция видны в функции `scopeReadouts` распакованного `local/simulator/DPOS350P-JS-0.7.23-R21.html`. SHA-256 проверенного образа R21 — `02127d79348ee1b975e0c59f1816f69bd253e5ee9d7b43f40eaf4c9250a0f20c`. [Комплект R21 с вложением](https://www.eevblog.com/forum/testgear/fnirsi-dpos350p-reverse-engineering-custom-firmware/msg6421857/)
+
+В `local/upstream/dpos350p-decomp/` заводские функции `0x4004A448` и `0x4004A2D0` описывают чтение и усреднение LRADC, пересчёт в милливольты и пороги штатного индикатора. Модификация использует заводскую калибровку и берёт оценку процентов из R21. [Опрос АЦП](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/nonmatching/platform/func_4004a448.c) · [Преобразование напряжения](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/nonmatching/platform/func_4004a2d0.c)
+
 ## Средства сборки под Windows x64
 
 | Поставка | Размещение и назначение | Загрузка |

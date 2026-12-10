@@ -47,6 +47,16 @@ def build():
                         "p.projectCapture=projectCrc===0x0c65d29e||!!p.mathCaptureCalibration;"
                         + detect[:-1] + """||p.projectCapture;
   if(p.projectCapture){
+    // R21 resumes from a running instrument checkpoint and omits the power
+    // service from its UI loop. Supply the averaged six-bit LRADC reading
+    // to the ISO's own conversion, preserving its stored calibration.
+    const batteryAverage=0x42e68ca4;
+    p.setBatteryAdc=code=>{
+      if(!Number.isInteger(code)||code<0||code>63)throw RangeError("Battery LRADC code must be 0..63");
+      c.write(batteryAverage,code);
+      c.run(0x4004a2d0);
+    };
+    p.setBatteryAdc(c.read(batteryAverage));
     p.inputs.bindTracePicking();
     // Model the two acquisition paths. The original dispatcher still handles
     // freeze/STOP and calls runtime_state_commit_copy after a completed capture.
