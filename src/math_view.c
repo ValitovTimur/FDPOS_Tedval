@@ -151,7 +151,7 @@ static VIEW_CODE("control") int time_handle_hit(int x, int y, enum math_view vie
     return dx <= (small ? 6 : 7) && row <= (small ? 15 : 18) - dx;
 }
 
-enum target { NO_TAG, CH1, CH2, MATH, MATH_BODY, WINDOW_ONLY };
+enum target { NO_TAG, CH1, CH2, MATH, MATH_BODY, PAN_ONLY };
 enum drag_axis { DIRECT, PENDING, HORIZONTAL, VERTICAL };
 #define GESTURE_SLOP 6
 
@@ -229,6 +229,17 @@ static VIEW_CODE("tag_hit") int tag_hit(int x, int y, enum math_view view)
 }
 
 extern int pick_math_body(int x, int y, int view);
+extern unsigned int trace_is_visible(unsigned int ch);
+
+/* The native picker needs a physical trace to pan the main or detail grid.
+ * Give the visible Math trace and the empty grid the same time gesture. */
+static VIEW_CODE("pan_hit") int pan_hit(int x, int y, enum math_view view)
+{
+    if (view == VIEW_OVERVIEW) return lens_hit(x, y);
+    if (!math_enabled || TOUCH[0x17] || trace_is_visible(0) || trace_is_visible(1)) return 0;
+    int left = HALF(4), top = HALF(6);
+    return x > left && x < left + HALF(8) - 1 && y > top && y < top + HALF(10) - 1;
+}
 
 /* Latch target, pane and baseline once. A crossing, live update or motion
  * into the other pane cannot reassign the gesture. */
@@ -248,17 +259,17 @@ static VIEW_CODE("begin") int begin_gesture(void)
     int owner = x <= HALF(4) + 19 ? tag_hit(x, y, view) : NO_TAG;
     if (owner && owner != MATH && time_handle_hit(x, y, view)) return 0;
     if (!owner) {
-        int window = view == VIEW_OVERVIEW && lens_hit(x, y);
+        int can_pan = pan_hit(x, y, view);
         if (math_enabled && pick_math_body(x, y, view)) owner = MATH_BODY;
-        if (window) {
+        if (can_pan) {
             if (!owner) {
                 ((void (*)(void))0x40069b0cu)();
                 unsigned target = *(volatile unsigned char *)0x42e68998u;
                 if (target && (target < 3 || target > 6)) return 0;
-                owner = target ? CH1 + ((target - 3) & 1) : WINDOW_ONLY;
+                owner = target ? CH1 + ((target - 3) & 1) : PAN_ONLY;
             }
             drag.axis = PENDING;
-            const volatile unsigned int *delay = (const volatile unsigned int *)(SYS + 0x578);
+            const volatile unsigned int *delay = (const volatile unsigned int *)(SYS + (view == VIEW_NORMAL ? 0x570 : 0x578));
             drag.window_delay[0] = delay[0];
             drag.window_delay[1] = delay[1];
         }
@@ -275,7 +286,7 @@ static VIEW_CODE("begin") int begin_gesture(void)
     return 1;
 }
 
-extern void zoom_pan_from(const unsigned int start[2], int dx);
+extern void plot_pan_from(const unsigned int start[2], int dx, enum math_view view);
 
 VIEW_CODE("gesture") int math_marker_gesture(void)
 {
@@ -296,11 +307,11 @@ VIEW_CODE("gesture") int math_marker_gesture(void)
         drag.tap = 0;
     }
     if (drag.axis == HORIZONTAL) {
-        if (BYTE(0x580)) zoom_pan_from(drag.window_delay, BYTE(0x671) ? dx / 10 : dx);
+        if (BYTE(0x580)) plot_pan_from(drag.window_delay, BYTE(0x671) ? dx / 10 : dx, drag.view);
         TOUCH[12] = 0;
         return 2;
     }
-    if (owner == WINDOW_ONLY) return 1;
+    if (owner == PAN_ONLY) return 1;
     if (delta || dx)
         drag.tap = 0;
     if (event == 2 && drag.tap) return 0; /* native stationary tap, including long-press timing */

@@ -41,6 +41,8 @@ The same rule applies to all three traces on the main grid and in both Zoom pane
 
 In v0.1.10, dragging the top **H** marker shifts CH1, CH2 and M together even when the scope is displaying the previous acquisition in RUN. In the simulator, changing direction with the finger down and releasing it preserved alignment through the next acquisition. The same gesture still needs a check on the instrument. [Hardware verification](https://github.com/ValitovTimur/FDPOS_Tedval/issues/6)
 
+Since v0.1.11, when M is the only visible trace, a sideways drag on M or the empty grid pans the current time window on the main grid and in Zoom detail. To move M vertically, start on the trace or its left marker. The gesture keeps its selected axis until release. [Issue #1](https://github.com/ValitovTimur/FDPOS_Tedval/issues/1)
+
 ## The sample calculation
 
 For each acquisition time `t`, the firmware converts the two input samples to voltages `u1(t)` and `u2(t)` in a common unit. It uses each input's range, probe factor and conversion relative to electrical zero. A DC component is part of the measured signal. Moving a marker changes its display position. The selected operation runs on the synchronous sample pair before any display rounding, decimation or clipping. Firmware 20250619 holds the two calibrated Q6 buffers at `0x42AC7CF4` and `0x42B29F44`. Matching indices refer to the same instant in the selected acquisition segment. If multiple samples fall in one pixel column, the renderer retains the minimum and maximum of the calculated result. [Sample and coordinate calculations](../src/math_samples.c)

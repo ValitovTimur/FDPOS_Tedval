@@ -7,6 +7,7 @@ SECTIONS {
     *(.text.math_touch) *(.text.channel_visibility) *channel_controls.o(.text* .rodata* .data*) *(.text.visibility_render)
     *(.text.slot_config) *math_config.o(.text* .rodata*)
     *(.text.capture_output_bridge) *(.text.capture_output_data)
+    *(.text.math_view.pan_hit) *(.text.plot_pan)
   }
   .cap_panel 0x40028084 : { *(.text.cap_panel_entry) *(.text.cap_panel) *(.rodata.cap_buttons) *(.text.cap_actions) *(.data.cap_ui) }
   .cap_touch 0x4005563c : { *(.text.cap_touch_hook) }
@@ -63,7 +64,7 @@ SECTIONS {
   .zoom_toggle 0x40052258 : { *(.text.zoom_toggle) }
   .zoom_prepare 0x400424d4 : { *(.text.zoom_prepare) }
   .drag_press 0x40054630 : { *(.text.zoom_press) *(.text.math_view.tag_hit) *(.text.math_view.center) }
-  .lens 0x40042520 : { *(.text.zoom_lens_entry) *(.text.math_view.lens_draw) *(.text.math_view.bounds) *(.text.math_view.lens_hit) *(.text.zoom_pan) }
+  .lens 0x40042520 : { *(.text.zoom_lens_entry) *(.text.math_view.lens_draw) *(.text.math_view.bounds) *(.text.math_view.lens_hit) }
   .zoom_limit 0x40042384 : { *(.text.zoom_limit) }
   .status_strip 0x4003d760 : { *(.text.status_strip_hook) }
   /* The two disjoint stock channel-tag blocks end before T/H rendering.

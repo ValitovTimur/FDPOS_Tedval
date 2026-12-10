@@ -14,7 +14,7 @@ The **Assets** section of the release contains the update and rollback images. F
 
 The guide uses LCD captures from the running firmware in the project simulator. The stock System and Capture output panels come from FNIRSI 20250619. The Capture browser comparison combines a CH1 square wave recorded on stock firmware, a flat Math recording with both inputs disabled, and a two-point test recording to make the endpoints visible. The full-archive example uses 250 entries on a virtual card. The horizontal H sequence in the v0.1.10 guide shows the same acquisition before and during the drag.
 
-The working build is v0.1.10. Its flashable image is `build/math/flash/FDPOS_Tedval_v0_1_10.iso`. The current guide also covers moving the H marker between acquisitions. [English guide](FDPOS_Tedval_v0.1.10_EN.pdf) · [Russian guide](FDPOS_Tedval_v0.1.10_RU.pdf)
+The working build is v0.1.11. Its flashable image is `build/math/flash/FDPOS_Tedval_v0_1_11.iso`. The v0.1.10 guide covers moving the H marker between acquisitions. [English guide](FDPOS_Tedval_v0.1.10_EN.pdf) · [Russian guide](FDPOS_Tedval_v0.1.10_RU.pdf)
 
 The Zoom gesture animation shows which part of the display moves during a drag. A before-and-after illustration shows how the bottom bar is restored when the Function menu closes. [Zoom gesture in English](evidence/zoom-axis-gesture.png) · [Zoom gesture in Russian](evidence/zoom-axis-gesture-ru.png) · [Bottom bar in English](evidence/function-footer-comparison.png) · [Bottom bar in Russian](evidence/function-footer-comparison-ru.png)
 

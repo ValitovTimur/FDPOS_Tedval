@@ -21,9 +21,12 @@ load("DisplayCPU.prototype.vector=function(w)", "default:return false;}};");
 
 const nm = path.join(root, "local/tools/arm-gnu-15.2.rel1/bin/arm-none-eabi-nm.exe");
 const symbols = execFileSync(nm, ["-n", path.join(root, "build/math/math.elf")], {encoding:"utf8"});
-const maskLine = symbols.split(/\r?\n/).find(line => line.endsWith(" math_trace_hidden_mask"));
-assert.ok(maskLine, "Build the current firmware first.");
-const maskAddress = parseInt(maskLine, 16);
+function address(name) {
+    const row = symbols.split(/\r?\n/).find(line => line.endsWith(" " + name));
+    assert.ok(row, "Missing " + name + ". Build the current firmware first.");
+    return parseInt(row, 16);
+}
+const maskAddress = address("math_trace_hidden_mask");
 const ram = 0x40000000, sys = 0x40544e68, back = 0x41bfbf68, front = 0x41fb8fe8;
 const x0 = 5, y0 = 7, width = 8, height = 12, sweepStart = 2, sweepStep = 2;
 const background = 0x24f7, untouched = 0x126b;
@@ -114,3 +117,91 @@ for (const zoom of [0,1]) for (const enabled of [0,1,2,3]) for (const mask of [0
 mod.write(sys+0x652,1,1); mod.run(0x40069b0c);
 assert.equal(mod.read(drag,1),13,"XY drag must remain active with both sources hidden");
 console.log("PASS native visibility: factory pixels and normalization for ordinary/Zoom/temperature/Roll, XY composite, Roll LCD flush, sample density, and hidden-body picking.");
+
+// Issue #1: send touch samples to the actual scope-window handler. Only the
+// RGB565 pixel at first contact is synthetic; the picker, button, gesture and
+// time offset updates all execute in the firmware.
+function checkMathOnlyGestures() {
+    const guest = board(read("build/math/" + modName + ".iso"));
+    const handler = address("math_plot_touch"), zero = address("math_zero_y");
+    const plotButton = 0x42e61ff8 + 0xf2;
+    const setTime = (offset, t) => guest.m.setBigInt64(sys - ram + offset, t, true);
+    const time = offset => guest.m.getBigInt64(sys - ram + offset, true);
+    const mainStart = -6900000000n, detailStart = -4800000000n;
+    const mainStep = 100000n, detailStep = 50000n;
+    for (const [offset, value] of [[4,0],[6,50],[8,950],[10,450],[0x24,430],[0x26,475]])
+        guest.write(sys + offset, value, 2);
+    for (const [offset, value] of [[2,0],[4,50],[6,950],[8,500]])
+        guest.write(plotButton + offset, value, 2);
+    guest.write(sys + 0x580, 1, 1);
+    guest.write(maskAddress, 3, 1);
+    guest.write(address("math_enabled"), 1, 1);
+    guest.write(sys + 0x60, 181);
+    guest.write(sys + 0x120, 313);
+    setTime(0x590, mainStep); setTime(0x5a0, detailStep);
+    guest.write(drag + 4, 8); // native hit radius for cursor lines
+    // Observe the stock timebase commands reached on a tap. Only suppress the
+    // resulting FPGA reconfiguration in this isolated gesture fixture.
+    const taps = [];
+    guest.hooks.set(0x4003bdb0, () => taps.push("full"));
+    guest.hooks.set(0x4004245c, () => taps.push("zoom"));
+    guest.hooks.set(0x4003a654, () => {});
+    const x = 340;
+    for (const [view, y] of [["full",273],["detail",335],["overview",121]]) {
+        guest.write(sys + 0x2aa, Number(view !== "full"), 1);
+        for (const onMath of [false, true]) {
+            const pixel = front + 2 * (y * 1022 + x);
+            guest.write(pixel, onMath ? 0xbbca : 0, 2);
+            const label = view + (onMath ? " on M" : " on blank grid");
+            function contact(phase, dx, dy) {
+                guest.write(touch, x + dx, 2); guest.write(touch + 2, y + dy, 2);
+                if (phase) {
+                    const point = phase === 1 ? 4 : 8;
+                    guest.write(touch + point, x + dx, 2);
+                    guest.write(touch + point + 2, y + dy, 2);
+                }
+                guest.write(touch + 12, phase, 1);
+                guest.write(touch + 13, Number(phase !== 2), 1);
+                guest.run(handler);
+            }
+            setTime(0x570, mainStart); setTime(0x578, detailStart);
+            guest.write(zero, 270);
+            contact(1, 0, 0);
+            // Reverse horizontally and drift vertically after the first move.
+            for (const [phase, dx, dy] of [[0,27,0],[0,-16,9],[2,-16,9]]) {
+                contact(phase, dx, dy);
+                assert.equal(time(0x570), view === "full" ? mainStart + BigInt(dx)*mainStep : mainStart,
+                    label + " main delay at dx=" + dx);
+                const detailDelta = view === "detail" ? BigInt(dx)*detailStep :
+                    view === "overview" ? -BigInt(dx)*mainStep : 0n;
+                assert.equal(time(0x578), detailStart + detailDelta, label + " detail delay at dx=" + dx);
+                assert.equal(guest.read(zero), 270, label + " changed M origin on horizontal drag");
+            }
+            contact(1, 0, 0); contact(0, 0, 18); contact(2, 0, 18);
+            const delta = view === "full" ? 18 : view === "detail" ? 27 : 54;
+            assert.equal(guest.read(zero), onMath ? 270 + delta : 270, label + " vertical drag");
+            assert.equal(guest.read(sys + 0x60), 181, label + " moved hidden CH1");
+            assert.equal(guest.read(sys + 0x120), 313, label + " moved hidden CH2");
+            assert.equal(guest.read(sys + 0x3e, 1), 1); assert.equal(guest.read(sys + 0x102, 1), 1);
+
+            taps.length = 0;
+            guest.write(0x42e68cd8, 1000);
+            contact(1, 0, 0); contact(0, 0, 0);
+            guest.write(0x42e68cd8, 1100);
+            contact(2, 0, 0);
+            assert.deepEqual(taps, [view === "full" ? "full" : "zoom"], label + " lost a stationary tap");
+
+            // A cursor at the first contact still owns the entire gesture.
+            if (view === "overview") continue; // stock X readouts live in the detail pane
+            guest.write(sys + 0x802, 1, 1);
+            guest.write(sys + 0x808, x); guest.write(sys + 0x80c, x + 120);
+            setTime(0x570, mainStart); setTime(0x578, detailStart);
+            contact(1, 0, 0); contact(0, 19, 0); contact(2, 19, 0);
+            assert.equal(guest.read(sys + 0x808), x + 19, label + " lost the X cursor");
+            assert.equal(time(0x570), mainStart); assert.equal(time(0x578), detailStart);
+            guest.write(sys + 0x802, 0, 1);
+        }
+    }
+}
+checkMathOnlyGestures();
+console.log("PASS native Math-only panning on the full grid, Zoom detail and overview, including vertical M drags, stock taps and cursor priority.");

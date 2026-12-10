@@ -1,4 +1,4 @@
-// Compare the LCD while H is held and after release. Only pointer events and
+// Check H drags and Math-only plot panning while held and after release. Only pointer events and
 // the simulator's external signal settings enter the guest instrument.
 "use strict";
 const assert = require("node:assert/strict");
@@ -56,12 +56,15 @@ async function run() {
     await tap(157,24); await tap(440,260); await tap(875,92); // Math on
     await down(10,304); await move(10,424); await up(); // move M clear of CH1
 
-    const state = () => worker().evaluate(() => {
+    const state = (pane = 'main') => worker().evaluate(pane => {
       const c=panel.cpu, wide=o=>Number(c.m.getBigInt64(SYS-RAM+o,true));
+      const split = c.read(SYS+6,2) + Math.floor(c.read(SYS+10,2)/3);
+      const top = pane === "detail" ? split+5 : 60;
+      const bottom = pane === "overview" ? split-5 : 510;
       const channelRows = [[],[],[]];
       for(let x=0;x<950;x++) {
         const points=[[],[],[]];
-        for(let y=60;y<510;y++) {
+        for(let y=top;y<bottom;y++) {
           const pixel=panel.frame[y*W+x], r=pixel>>11, g=(pixel>>5)&63, b=pixel&31;
           if(pixel===0xbbca) points[2].push(y);
           else if(r>=12 && g>=2*r-4 && r-b>=8) points[0].push(y);
@@ -73,8 +76,11 @@ async function run() {
       return {delay:wide(0x570),captured:wide(0x5e0),div:wide(0x590),
         run:!c.read(SYS+0x3c,1), hold:!!c.read(TOUCH+0x0d,1),
         samples:[0x42ac7cf4,0x42b29f44].map(base=>crc32(new Uint8Array(c.m.buffer,base+2*start-RAM,2*count))),
+        zoomDelay:wide(0x578),zoomDiv:wide(0x5a0),split,
+        lensCenter:c.read(SYS+0x26,2), zoom:c.read(SYS+0x2aa,1),
+        hidden:c.read(panel.hiddenTraceMask,1),inputs:[c.read(SYS+0x3e,1),c.read(SYS+0x102,1)],
         rows:channelRows};
-    });
+    },pane);
     for(const mode of ["RUN","STOP"]) {
       if(mode==="STOP") await tap(987,34);
       const before=await state();
@@ -113,6 +119,60 @@ async function run() {
         "once released, all three traces use the new window in "+mode);
       console.log("PASS",mode,"H drag +36 / -24 / +52, frozen Q6, release",
         legacy && before.run ? "(v0.1.9 M lag reproduced)" : "(all traces aligned)");
+    }
+    if (!legacy) {
+      // Hide both inputs through Function → Math → Display, leaving them acquired.
+      await tap(157,24); await tap(505,260); await tap(720,345); await tap(861,345); await tap(875,92);
+      async function pan(pane, onMath, dx) {
+        const before = await state(pane);
+        assert.equal(before.hidden,3);
+        assert.deepEqual(before.inputs,[1,1]);
+        assert.equal(before.zoom,pane==="main" ? 0 : 1);
+        const x = pane==="overview" ? before.lensCenter : 360;
+        const trace = before.rows[2];
+        const atX = trace[x];
+        assert.notEqual(atX,null,"Missing Math signal at the test column in "+pane);
+        const top = pane==="detail" ? before.split+30 : 80;
+        const bottom = pane==="overview" ? before.split-20 : 490;
+        let y = atX;
+        if (!onMath) {
+          // Keep the entire hit radius clear of M so the empty grid is tested separately.
+          const near = trace.slice(x-10,x+11).filter(v=>v!==null);
+          for (y=top;y<bottom && near.some(v=>Math.abs(v-y)<25);++y) {}
+          assert.ok(y<bottom,"No empty grid near the test column in "+pane);
+        }
+        const label = (before.run ? "RUN " : "STOP ") + pane + (onMath ? " on M" : " on empty grid");
+        const verify = frame => {
+          assert.equal(frame.delay,before.delay+(pane==="main" ? dx*before.div : 0),label+" main delay");
+          if (pane!=="main") {
+            const delta = pane==="overview" ? -dx*before.div : dx*before.zoomDiv;
+            assert.equal(frame.zoomDelay,before.zoomDelay+delta,label+" detail delay");
+          }
+          if (pane==="overview") {
+            assert.ok(Math.abs(frame.lensCenter-before.lensCenter-dx)<=1,label+" selection center");
+          } else {
+            const error = displacement(before,frame,dx,2);
+            const stationary = displacement(before,frame,0,2);
+            assert.ok(error<=3 && stationary>error+3,label+" LCD errors, moved/stationary: "+error+"/"+stationary);
+          }
+        };
+        await down(x,y); await move(x+dx,y);
+        verify(await state(pane));
+        await up();
+        verify(await state(pane));
+        console.log("PASS",label,"drag",dx,"pixels, held and released");
+      }
+      for (const mode of ["STOP","RUN"]) {
+        if (mode==="RUN") await tap(987,34);
+        assert.equal((await state()).run,mode==="RUN");
+        await pan("main",false,30);
+        await pan("main",true,-24);
+        await tap(900,24);
+        await pan("detail",false,-80);
+        await pan("detail",true,82);
+        await pan("overview",false,30);
+        await tap(900,24);
+      }
     }
     console.log("ISO CRC32",await page.evaluate(()=>lastFrame.isoCRC));
   } finally { await browser.close(); }

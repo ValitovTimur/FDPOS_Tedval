@@ -44,13 +44,23 @@ prepare_zoom:
 .section .text.zoom_lens_entry, "ax"
     b draw_zoom_lens
 
-.section .text.zoom_pan, "ax"
-.global zoom_pan_from
-.type zoom_pan_from, %function
-zoom_pan_from:
+/* Pan from the press position using this pane's time per screen pixel.
+ * Moving the overview lens right scrolls the detail trace left. Dragging
+ * either waveform grid moves the signal with the finger. */
+.section .text.plot_pan, "ax"
+.global plot_pan_from
+.type plot_pan_from, %function
+plot_pan_from:
     push {r4,lr}
-    ldr ip, =0x405453d8          /* SYS + 0x570 */
-    ldrd r2, r3, [ip, #0x20]    /* overview time per pixel */
+    ldr ip, =0x405453d8          /* full-grid delay, SYS + 0x570 */
+    add r3, ip, #0x20            /* full/overview time per pixel */
+    cmp r2, #2                   /* VIEW_DETAIL */
+    addeq r3, r3, #0x10          /* detail time per pixel */
+    cmp r2, #0                   /* VIEW_NORMAL */
+    addne ip, ip, #8             /* both Zoom gestures change detail delay */
+    cmp r2, #1                   /* VIEW_OVERVIEW */
+    rsbne r1, r1, #0
+    ldrd r2, r3, [r3]
     mul r3, r1, r3
     umull lr, r4, r1, r2
     add r4, r4, r3
@@ -59,7 +69,7 @@ zoom_pan_from:
     ldrd r2, r3, [r0]
     subs r2, r2, lr
     sbc r3, r3, r4
-    strd r2, r3, [ip, #8]       /* detail delay only */
+    strd r2, r3, [ip]
     pop {r4,pc}
 .ltorg
 

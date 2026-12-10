@@ -5,7 +5,7 @@ FDPOS_Tedval builds on FNIRSI firmware **20250619**. You can read battery voltag
 | Version | Firmware | Illustrated owner’s guide |
 | --- | --- | --- |
 | **v0.1.9** · published release | [Update and factory rollback images](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9) | [English PDF](docs/FDPOS_Tedval_v0.1.9_EN.pdf) · [Russian PDF](docs/FDPOS_Tedval_v0.1.9_RU.pdf) |
-| **v0.1.10** · development build | [Build instructions and SHA-256](docs/firmware.md#build) | [English PDF](docs/FDPOS_Tedval_v0.1.10_EN.pdf) · [Russian PDF](docs/FDPOS_Tedval_v0.1.10_RU.pdf) |
+| **v0.1.11** · development build | [Build instructions and SHA-256](docs/firmware.md#build) | [v0.1.10 English PDF](docs/FDPOS_Tedval_v0.1.10_EN.pdf) · [v0.1.10 Russian PDF](docs/FDPOS_Tedval_v0.1.10_RU.pdf) |
 
 [What changed](#what-changed-in-v019) · [Installation and rollback](#install-on-the-dpos350p) · [Upstream projects and authors](#upstream-credits) · [Report an issue](https://github.com/ValitovTimur/FDPOS_Tedval/issues/new)
 
@@ -98,7 +98,11 @@ Turn on **Function → Color temperature** to see how often **the calculated res
 
 ## Horizontal panning in v0.1.10
 
-On the main grid in **RUN**, drag the green **H** marker sideways. In v0.1.9, CH1 and CH2 could move while M stayed behind until release. In the development build, all three move together while your finger is still down. The simulator reproduces both behaviors on the same acquisition. The image for the on-device check is `build/math/flash/FDPOS_Tedval_v0_1_10.iso`. [Before touching H](docs/evidence/guide-h-before.png) · [While holding H to the right](docs/evidence/guide-h-held.png)
+On the main grid in **RUN**, drag the green **H** marker sideways. In v0.1.9, CH1 and CH2 could move while M stayed behind until release. In the development build, all three move together while your finger is still down. The simulator reproduces both behaviors on the same acquisition. [Before touching H](docs/evidence/guide-h-before.png) · [While holding H to the right](docs/evidence/guide-h-held.png)
+
+## Pan with only Math visible in v0.1.11
+
+Hide both input traces under **Function → Math → Display**. Drag sideways on M or on the empty grid to scroll through time. This works on the main grid and in the enlarged lower Zoom pane. To move M up or down, start a vertical drag on the trace or its left marker. In the upper Zoom pane, drag the selection window sideways to choose the interval. [Reported behavior in v0.1.10](https://github.com/ValitovTimur/FDPOS_Tedval/issues/1)
 
 ## Install on the DPOS350P
 
@@ -120,7 +124,7 @@ We plan to keep following these projects, credit the work we adopt and integrate
 
 ## Simulator and hardware checks
 
-In a prepared checkout, open `local/simulator/FDPOS_Tedval.html` in a browser. It includes the v0.1.10 ISO. The downloaded archives, build tools, browser and test runtime are under `local/`. For a fresh clone, prepare the inputs and build the simulator first. [Resources](docs/resources.md) · [Build instructions](docs/firmware.md#build) · [Simulator tests](docs/simulator.md)
+In a prepared checkout, open `local/simulator/FDPOS_Tedval.html` in a browser. It includes the v0.1.11 ISO. The downloaded archives, build tools, browser and test runtime are under `local/`. For a fresh clone, prepare the inputs and build the simulator first. [Resources](docs/resources.md) · [Build instructions](docs/firmware.md#build) · [Simulator tests](docs/simulator.md)
 
 Simulator tests cover all three operations, disabled and hidden inputs, gestures, scales, cursors, profiles and the **Capture output → Capture browser → GEN** workflow across a restart. On-device checks of Math accuracy, update speed and the generator's analog output remain open. [Math accuracy and gestures](https://github.com/ValitovTimur/FDPOS_Tedval/issues/6) · [Capture and analog playback](https://github.com/ValitovTimur/FDPOS_Tedval/issues/7)
 
