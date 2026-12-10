@@ -10,7 +10,8 @@ const { chromium } = require(path.join(runtime, "playwright-core"));
 
 async function printGuide(browser, version, lang) {
   const title = "FDPOS_Tedval_" + version;
-  const source = path.join(__dirname, "guide-" + lang + ".html");
+  const legacy = version === "v0.1.9" || version === "v0.1.10";
+  const source = path.join(__dirname, (legacy ? "guide-" : "guide-current-") + lang + ".html");
   const url = pathToFileURL(source);
   url.searchParams.set("version", version);
   const output = path.join(root, "docs", title + "_" + lang.toUpperCase() + ".pdf");

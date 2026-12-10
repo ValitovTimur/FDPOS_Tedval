@@ -14,13 +14,13 @@ The **Assets** section of the release contains the update and rollback images. F
 
 The guide uses LCD captures from the running firmware in the project simulator. The stock System and Capture output panels come from FNIRSI 20250619. The Capture browser comparison combines a CH1 square wave recorded on stock firmware, a flat Math recording with both inputs disabled, and a two-point test recording to make the endpoints visible. The full-archive example uses 250 entries on a virtual card. The horizontal H sequence in the v0.1.10 guide shows the same acquisition before and during the drag.
 
-The working build is v0.1.11. Its flashable image is `build/math/flash/FDPOS_Tedval_v0_1_11.iso`. The v0.1.10 guide covers moving the H marker between acquisitions. [English guide](FDPOS_Tedval_v0.1.10_EN.pdf) · [Russian guide](FDPOS_Tedval_v0.1.10_RU.pdf)
+The hardware-tested v0.1.11 image is preserved under `testing/v0.1.11/`. The guide pairs two LCD frames from one stopped acquisition to show the Math-only trace moving during a drag. Regenerate the pair after building the v0.1.11 simulator with the project Node runtime and `tools/test-h-pan.cjs --capture-guide`. [English guide](FDPOS_Tedval_v0.1.11_EN.pdf) · [Russian guide](FDPOS_Tedval_v0.1.11_RU.pdf) · [Hardware checklist](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8)
 
 The Zoom gesture animation shows which part of the display moves during a drag. A before-and-after illustration shows how the bottom bar is restored when the Function menu closes. [Zoom gesture in English](evidence/zoom-axis-gesture.png) · [Zoom gesture in Russian](evidence/zoom-axis-gesture-ru.png) · [Bottom bar in English](evidence/function-footer-comparison.png) · [Bottom bar in Russian](evidence/function-footer-comparison-ru.png)
 
 ## Rebuilding the guides and release materials
 
-Each language has an editable HTML source with its own captions and callouts. Both use project screenshots from `docs/evidence/`. The PDF builder runs the project copies of Node.js, Playwright and Edge under `local/tools/simulator/`. [English layout](../tools/guide-en.html) · [Russian layout](../tools/guide-ru.html) · [Screenshots](evidence/) · [PDF builder](../tools/build-guide.cjs)
+Each language has an editable HTML source with its own captions and callouts. Both use project screenshots from `docs/evidence/`. The PDF builder runs the project copies of Node.js, Playwright and Edge under `local/tools/simulator/`. [v0.1.11 English layout](../tools/guide-current-en.html) · [v0.1.11 Russian layout](../tools/guide-current-ru.html) · [Screenshots](evidence/) · [PDF builder](../tools/build-guide.cjs)
 
 From the repository root, build both language editions for the current firmware version.
 
@@ -28,13 +28,13 @@ From the repository root, build both language editions for the current firmware 
 .\local\tools\simulator\node\node.exe tools/build-guide.cjs
 ```
 
-To build the v0.1.9 guides from the bilingual sources, select that version explicitly.
+The earlier English and Russian layouts remain available for v0.1.9 and v0.1.10. Pass the desired version explicitly. [Earlier English layout](../tools/guide-en.html) · [Earlier Russian layout](../tools/guide-ru.html)
 
 ```powershell
 .\local\tools\simulator\node\node.exe tools/build-guide.cjs v0.1.9
 ```
 
-The output files are `docs/FDPOS_Tedval_v<version>_EN.pdf` and `docs/FDPOS_Tedval_v<version>_RU.pdf`. Release assets include the guides, the installable ISO and the factory rollback ISO. The editable release description is in [v0.1.9 release notes](releases/v0.1.9.md).
+The output files are `docs/FDPOS_Tedval_v<version>_EN.pdf` and `docs/FDPOS_Tedval_v<version>_RU.pdf`. Release assets include the guides, the installable ISO and the factory rollback ISO. The release descriptions list the images and checksums for their respective versions. [v0.1.11 candidate notes](releases/v0.1.11.md) · [v0.1.9 release notes](releases/v0.1.9.md)
 
 The project includes a local copy of Poppler 26.11.0 for Windows x64 from the Codex distribution for inspecting the PDFs. In `local/tools/poppler-26.11.0/Library/bin/`, `pdfinfo.exe` inspects PDF metadata and page counts, and `pdftoppm.exe` renders individual pages as PNGs. The package revision is recorded in `local/tools/poppler-26.11.0/manifest.json`. The SHA-256 of `pdftoppm.exe` is `c4c5667043209dc26eeb511f83efd8eb11fe789b654e913e8f33ef59c50def01`. [Poppler](https://poppler.freedesktop.org/)
 

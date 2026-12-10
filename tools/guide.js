@@ -1,6 +1,6 @@
 // Both guides share their screenshots, callouts, page numbers and edition selection.
-const editions = ["v0.1.9", "v0.1.10"];
-const version = new URLSearchParams(location.search).get("version") || editions.at(-1);
+const editions = ["v0.1.9", "v0.1.10", "v0.1.11"];
+const version = new URLSearchParams(location.search).get("version") || document.documentElement.dataset.edition || "v0.1.10";
 if (!editions.includes(version)) throw new Error("Unsupported guide edition: " + version);
 const modName = "FDPOS_Tedval_" + version;
 const fields = {version, modName, flashName:modName.replaceAll(".", "_") + ".iso"};
@@ -12,9 +12,9 @@ while (nodes.nextNode()) {
   const node = nodes.currentNode;
   if (node.data.includes("{{")) node.data = node.data.replace(/\{\{(\w+)\}\}/g, (_, key) => fields[key]);
 }
-if (version === "v0.1.10") {
+if (version !== "v0.1.9") {
   for (const figure of document.querySelectorAll("[data-version-capture]")) {
-    figure.dataset.image = "system-versions-v0.1.10";
+    figure.dataset.image = "system-versions-" + version;
   }
 }
 

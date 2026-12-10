@@ -1,6 +1,6 @@
 # Oscilloscope simulator
 
-The simulator runs the v0.1.11 ARM firmware. You can operate the scope with a mouse or run the tests against virtual ADC samples, the 1022 × 600 LCD framebuffer and the generator output. Run the commands below from the project root. [Illustrated guide in English](FDPOS_Tedval_v0.1.10_EN.pdf) · [Illustrated guide in Russian](FDPOS_Tedval_v0.1.10_RU.pdf)
+The simulator runs the v0.1.11 ARM firmware. You can operate the scope with a mouse or run the tests against virtual ADC samples, the 1022 × 600 LCD framebuffer and the generator output. Run the commands below from the project root. [English guide](FDPOS_Tedval_v0.1.11_EN.pdf) · [Russian guide](FDPOS_Tedval_v0.1.11_RU.pdf)
 
 Open `local/simulator/FDPOS_Tedval.html` in a browser. The prepared file starts with **FDPOS_Tedval_v0.1.11.iso**, CRC32 **37A14C41**. To compare it with the original firmware, load the stock ISO through **Open ISO…**. In a fresh clone, prepare the inputs and build the HTML first. [Sources](resources.md) · [Build instructions](firmware.md#build)
 
@@ -29,7 +29,7 @@ The simulator refreshes the display separately from ADC acquisition, so you can 
 & $node tools/check-math-samples.cjs
 ```
 
-In RUN and STOP, the first test moves H to +36, −24 and +52 pixels from its starting point and compares the traces drawn on the LCD. It checks that the original samples and their time reference are retained until release. On the same model in RUN, M stayed still in v0.1.9 while all three traces followed H in v0.1.10. The second test executes the stock ARM handlers and compares M with CH1 and CH2 in both M color modes before and after the next acquisition. The physical instrument check is still pending. [Hardware panning checks, steps D4–D6](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8)
+In RUN and STOP, the first test moves H to +36, −24 and +52 pixels from its starting point and compares the traces drawn on the LCD. It checks that the original samples and their time reference are retained until release. On the same model in RUN, M stayed still in v0.1.9 while all three traces followed H in v0.1.10. The second test executes the stock ARM handlers and compares M with CH1 and CH2 in both M color modes before and after the next acquisition. The v0.1.11 tester also completed the H and Math-only panning checks on the physical instrument. [Hardware panning checks, steps D4–D6](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8)
 
 The LCD test also hides both input traces through the Math panel and drags sideways on M and on empty space in RUN and STOP. It checks the full grid, Zoom detail and the overview lens during the gesture and after release. For the native touch handler, run `tools/check-trace-visibility.cjs` with the project Node runtime. It also checks vertical M drags, stock taps and X-cursor priority. [Issue #1](https://github.com/ValitovTimur/FDPOS_Tedval/issues/1)
 
@@ -246,4 +246,4 @@ If the matching Edge version is in `local/tools/simulator/edge/`, the script use
 
 The ADC model has a known limitation with the stock FFT in the CH1 and CH2 cards. In the v0.1.9 and v0.1.10 simulators, applied tones change both channels' time-domain samples, but the FFT input arrays contain only zeros. Testing the input spectra in this mode requires the physical instrument.
 
-The simulator checks firmware logic and digital waveforms. The residual CH1 − CH2 voltage, performance on the physical scope and analog generator output require separate bench measurements. [Hardware checklist for v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8)
+The simulator checks firmware logic and digital waveforms. The completed hardware checklist covers the residual CH1 − CH2 voltage, touch response and analog generator output on the physical DPOS350P. [Hardware checklist for v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8)

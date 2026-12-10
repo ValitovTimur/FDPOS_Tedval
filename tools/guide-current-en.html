@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en" data-contents="Contents" data-edition="v0.1.11">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FDPOS_Tedval {{version}} · Math on the DPOS350P</title>
+    <link rel="stylesheet" href="guide.css">
+  </head>
+  <body>
+    <section class="sheet cover cover-tour" id="start">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>FNIRSI DPOS350P · Illustrated owner’s guide</span></header>
+      <div class="cover-main">
+        <div>
+          <div class="eyebrow">FIRMWARE {{version}}</div>
+          <h1>A Math channel <span>for the DPOS350P</span></h1>
+          <p class="intro">M is the sum or difference of the inputs. Most of the waveform tools you use with CH1 and CH2 also work with M. Grab it, zoom in, read its voltage or replay a slice through GEN OUT.</p>
+        </div>
+        <div>
+        <figure data-image="math-wave-difference" data-size="1022 600" data-view="0 46 950 465" aria-label="Yellow CH1, cyan CH2 and their brown difference trace.">
+          <figcaption>The brown trace is CH1 minus CH2 at each instant. Its left marker reads M−.</figcaption>
+        </figure>
+        </div>
+      </div>
+      <nav class="toc" aria-label="Contents">
+        <a href="#math"><i data-page></i> Add or subtract the inputs</a>
+        <a href="#move"><i data-page></i> Grab, scale and hide traces</a>
+        <a href="#zoom"><i data-page></i> Pan and zoom M</a>
+        <a href="#readings"><i data-page></i> Read voltage and density</a>
+        <a href="#capture"><i data-page></i> Capture M for GEN OUT</a>
+        <a href="#profiles"><i data-page></i> Recall a Math setup</a>
+        <a href="#system"><i data-page></i> Read the System footer</a>
+        <a href="#install"><i data-page></i> Install or roll back</a>
+      </nav>
+      <div class="cover-footline">
+        <div><b>Factory base</b>FNIRSI 20250619</div>
+        <div><b>Firmware</b>FDPOS_Tedval {{version}}</div>
+        <div>LCD captures from the DPOS350P firmware simulator</div>
+      </div>
+    </section>
+    <section class="sheet feature" id="math">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
+      <div class="heading">
+        <div class="eyebrow">Function → Math</div>
+        <h2>Add a calculated trace to the two inputs</h2>
+      </div>
+      <div class="plates">
+        <figure data-image="stock-function" data-size="1022 600" data-view="106 170 450 177" aria-label="Factory Function menu with adjacent Color temperature and X-Y rows.">
+          <div class="plate-label">Factory firmware</div>
+          <figcaption>Color temperature and X-Y mode display are adjacent.</figcaption>
+        </figure>
+        <figure data-image="math-function" data-size="1022 600" data-view="106 170 450 177" data-points="339,234,440,260 479,191,505,255" aria-label="Modified menu with numbered Math switch and arrow.">
+          <div class="plate-label">With FDPOS_Tedval</div>
+          <figcaption>The switch (1) shows M. The arrow (2) opens its settings, even when M is off.</figcaption>
+        </figure>
+      </div>
+      <div class="toolbar-inset">
+        <figure data-image="math-options" data-size="1022 600" data-view="556 230 395 150" style="max-width:106mm" aria-label="Operation and Display tiles.">
+          <figcaption>The active operation is blue. The two Display tiles control the input traces separately.</figcaption>
+        </figure>
+        <div class="compact">
+          <h3>Which input is being subtracted?</h3>
+          <p>At an instant when CH1 is +0.8 V and CH2 is −0.3 V, <b>CH1 + CH2</b> gives +0.5 V, <b>CH1 − CH2</b> gives +1.1 V and <b>CH2 − CH1</b> gives −1.1 V.</p>
+          <p>The switch keeps your choice when you hide M. Its marker reads <b>M+</b> for the sum and <b>M−</b> for either difference.</p>
+          <p>Switching off an input with <b>Channel enable</b> gives it a value of 0 V. With both inputs off, M lies at its zero marker.</p>
+        </div>
+      </div>
+    </section>
+    <section class="sheet feature" id="move">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
+      <div class="heading">
+        <div class="eyebrow">Waveform grid · Channel cards</div>
+        <h2>Grab M by its marker and set its own V/div</h2>
+      </div>
+      <div class="plates">
+        <figure data-image="guide-drag-before" data-size="1022 600" data-view="0 167 507 228" data-points="80,336,3,299 386,375,300,349" aria-label="CH1 marker and Math waveform before moving CH1.">
+          <div class="plate-label">Before the drag</div>
+          <figcaption>CH1’s left marker (1) and the brown result (2) provide two reference points.</figcaption>
+        </figure>
+        <figure data-image="guide-drag-held" data-size="1022 600" data-view="0 167 507 228" data-points="79,187,4,213 384,371,300,349" aria-label="CH1 moves up while Math stays at the same height.">
+          <div class="plate-label">Finger still down</div>
+          <figcaption>CH1 (1) has moved up. M (2) stays at the same height. Grab M’s own marker to move it.</figcaption>
+        </figure>
+      </div>
+      <div class="plates" style="margin-top:5mm">
+        <div>
+        <figure data-image="math-scale-200mV" data-size="1022 600" data-view="947 292 73 77" style="float:right;width:28mm;margin:0 0 1mm 4mm" aria-label="Right selector displaying M and 200 mV between plus and minus.">
+          <figcaption>200 mV/div</figcaption>
+        </figure>
+          <h3>Hold CH for one second</h3>
+          <p>Short taps cycle CH1 and CH2. With Math on, hold the right-hand <b>CH</b> selector until it shows M. One <b>+</b> step from 500 to 200 mV/div makes M 2.5 times taller. Tap M to return to the last input.</p>
+          <p class="after-note">If left markers overlap, touch an exposed part of the one you want. It keeps the drag until you lift.</p>
+        </div>
+        <div>
+        <figure data-image="trace-visibility-controls" data-size="855 149" data-view="404 0 451 149" style="max-width:94mm" aria-label="Blue, burgundy and gray eyes beside Channel enable.">
+          <div class="plate-label">Show M on its own</div>
+          <figcaption>Tap the eye in either channel card, or CH1 and CH2 in <b>Math → Display</b>. Blue means visible, burgundy hidden, and gray input disabled.</figcaption>
+        </figure>
+          <p class="after-note">Hiding the two input lines leaves both signals in the calculation. Their trigger and measurements still receive samples.</p>
+        </div>
+      </div>
+    </section>
+    <section class="sheet feature" id="zoom">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
+      <div class="heading">
+        <div class="eyebrow">HOR · H marker · Zoom</div>
+        <h2>Follow M along the time axis</h2>
+      </div>
+      <div class="plates">
+        <figure data-image="guide-m-only-before" data-size="1022 600" data-view="0 287 485 202" data-points="120,304,186,325" aria-label="Math-only trace before horizontal panning.">
+          <div class="plate-label">M alone · Before the drag</div>
+          <figcaption>Both input traces are hidden. The crest (1) is just left of a vertical grid line on this stopped capture.</figcaption>
+        </figure>
+        <figure data-image="guide-m-only-held" data-size="1022 600" data-view="0 287 485 202" data-points="150,304,216,325" aria-label="Same Math-only trace during a 30-pixel right drag.">
+          <div class="plate-label">M alone · Finger still down</div>
+          <figcaption>The same crest (1) has moved 30 pixels right. Start a sideways drag on M or the empty grid in RUN or STOP.</figcaption>
+        </figure>
+      </div>
+      <div class="toolbar-inset">
+        <figure data-image="zoom-timebase-100us" data-size="1022 600" data-view="0 48 1022 550" style="max-width:100mm" aria-label="Zoom overview and detail panes with the HOR readout.">
+          <figcaption>The upper overview stays at 100 µs/div. The lower pane shows the selected interval at 50 µs/div.</figcaption>
+        </figure>
+        <div class="compact">
+          <h3>One timebase for all three traces</h3>
+          <p>Drag the green <b>H</b> marker left or right. CH1, CH2 and M move together as you drag. Zoom inherits the main timebase and starts the detail one step finer.</p>
+          <p>In the <b>upper overview</b>, start sideways inside the window to choose an interval. Start vertically on a trace to move it up or down. Lift to choose the other direction.</p>
+          <p>In the <b>lower detail</b>, drag sideways to pan M at the enlarged scale, even with both input lines hidden. Exiting Zoom restores the overview timebase.</p>
+        </div>
+      </div>
+    </section>
+    <section class="sheet feature" id="readings">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
+      <div class="heading">
+        <div class="eyebrow">Cursor Y · Color temperature · Roll</div>
+        <h2>Read the voltage and density of the result</h2>
+      </div>
+      <div class="plates">
+        <figure data-image="math-cursors-zoom" data-size="1022 600" data-view="0 218 572 300" data-points="201,435,138,461" aria-label="Lower Zoom pane showing compact cursor panels and signed M voltages.">
+          <div class="plate-label">Cursor Y · An M readout beside the inputs</div>
+          <figcaption>The two Y cursors also measure M (1). Here +241 mV and −61.9 mV are about 303 mV apart.</figcaption>
+        </figure>
+        <div>
+        <figure data-image="math-temperature-off" data-size="1022 600" data-view="0 295 760 183" aria-label="M is brown in the fixed channel color mode.">
+          <div class="plate-label">Color temperature off</div>
+          <figcaption>The brown trace matches M’s marker.</figcaption>
+        </figure>
+        <figure data-image="math-temperature-on" data-size="1022 600" data-view="0 295 760 183" aria-label="Math waveform using the stock density palette.">
+          <div class="plate-label">Color temperature on</div>
+          <figcaption>The color shows how often M visits each level. The marker stays brown.</figcaption>
+        </figure>
+        </div>
+      </div>
+      <aside class="guide-note"><h3>Two cursors, one reference per channel</h3>
+        <p>Read <b>V1</b> and <b>V2</b> relative to M’s zero and V/div. <b>D-V</b> is the absolute separation. Enable <b>Cursor X</b> too and HOR, CH1, CH2 and M fit on the full grid or in Zoom. Move M’s zero with both cursors fixed and the two voltages shift by the same amount.</p>
+      </aside>
+      <p class="after-note">The density palette follows M on the main grid, both Zoom panes and in slow <b>Roll</b>. <b>X-Y</b> uses the two inputs for its figure. Returning to the time display restores M.</p>
+    </section>
+    <section class="sheet feature" id="capture">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
+      <div class="heading">
+        <div class="eyebrow">Function → Capture output · Browser · GEN</div>
+        <h2>Replay a piece of M through GEN OUT</h2>
+      </div>
+      <div class="plates">
+        <figure data-image="guide-stock-capture" style="width:115mm;margin:0 auto" data-size="1022 600" data-view="0 46 1022 516" aria-label="Factory capture panel with CH1 and CH2 source selection.">
+          <div class="plate-label">Factory firmware · Two capture sources</div>
+          <figcaption>The original CH1 and CH2 buttons also appear in this layout when Math is off.</figcaption>
+        </figure>
+        <figure data-image="capture-output-m" style="width:115mm;margin:0 auto" data-size="1022 600" data-view="0 46 1022 516" data-points="892,493,979,548 322,135,237,79 839,121,978,77" aria-label="Capture panel with the M source, C1 and C2 boundaries and save control.">
+          <div class="plate-label">With Math on · M joins CH1 and CH2</div>
+          <figcaption>Choose M (1), frame the interval with C1/C2 (2), and save it with the pink disk (3). The dark brown frame reads T-M.</figcaption>
+        </figure>
+      </div>
+      <div class="plates" style="margin-top:4mm">
+        <div>
+        <figure data-image="capture-output-browser" data-size="1022 600" data-view="0 31 615 177" data-points="156,89,29,53" aria-label="Saved shapes in Capture browser and blue SET label.">
+          <div class="plate-label">Select the saved interval</div>
+          <figcaption>Open <b>Browser → Capture browser</b>. Tap the thumbnail for the M recording, look for the blue <b>SET</b> mark (1), then tap <b>Return</b>.</figcaption>
+        </figure>
+        </div>
+        <div>
+          <figure data-image="capture-output-generator" data-size="1022 600" data-view="305 357 643 191" aria-label="Generator preview of the saved Math interval repeating.">
+            <div class="plate-label">Replay the shape</div>
+            <figcaption>Choose <b>GEN → waveform → Capture</b>. The selected interval becomes one period. GEN sets its frequency, Vpp and DC offset.</figcaption>
+          </figure>
+        </div>
+      </div>
+      <p class="after-note">M’s position and V/div preserve the recorded shape. Factory captures still play. Two-point files retain both ends, and flat captures play at the GEN offset.</p>
+    </section>
+    <section class="sheet feature" id="profiles">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
+      <div class="heading">
+        <div class="eyebrow">System → Configuration settings</div>
+        <h2>Save the Math setup with an input profile</h2>
+      </div>
+      <div class="plates">
+        <figure data-image="config-power-on" data-size="1022 600" data-view="0 45 950 313" data-points="266,126,342,83 556,172,545,144 779,235,833,143" aria-label="Configuration menu and the selected startup slot.">
+          <div class="plate-label">Choose a startup profile</div>
+          <figcaption>Open Configuration settings (1) and choose Power-on configuration (2). Here slot 2 (3) will load at startup.</figcaption>
+        </figure>
+        <figure data-image="config-after-restart" data-size="1022 600" data-view="0 73 950 421" aria-label="Saved Math trace and channel markers after restarting the simulator.">
+          <div class="plate-label">After a restart</div>
+          <figcaption>The saved M trace returns with its scale and position. A hidden input retains its marker and participates in the calculation.</figcaption>
+        </figure>
+      </div>
+      <ol class="guide-steps">
+        <li><strong>Save the experiment</strong><p>Set the formula, M zero and V/div, then choose which input lines to show. In <b>Save configuration</b>, tap a spare slot.</p></li>
+        <li><strong>Recall it now</strong><p>Change the formula or show a hidden input. Choose that slot in <b>Read configuration</b> to recover the saved view.</p></li>
+        <li><strong>Recall it at power-on</strong><p>Select the same slot in <b>Power-on configuration</b>. On the next startup it restores the inputs, timebase and Math settings together.</p></li>
+      </ol>
+      <aside class="guide-note"><h3>What happens to factory profiles?</h3><p>All five slots can hold Math on/off, the formula, M zero and V/div, and both input visibility choices. A slot saved on factory firmware restores its native settings with Math off, CH1 − CH2 selected and both visibility switches on.</p></aside>
+    </section>
+    <section class="sheet feature" id="system">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
+      <div class="heading">
+        <div class="eyebrow">System · Battery and version</div>
+        <h2>Read the battery and identify the installed build</h2>
+      </div>
+      <div class="plates">
+        <figure data-image="guide-stock-system" data-size="1022 600" data-view="0 438 387 109" aria-label="Factory System menu ends below Disk formatting.">
+          <div class="plate-label">Factory firmware</div>
+          <figcaption>The menu ends below Disk formatting.</figcaption>
+        </figure>
+        <figure data-image="system-versions-v0.1.11" data-size="1022 600" data-view="0 438 387 109" data-points="44,505,52,539 243,496,270,539" aria-label="Modified System menu with battery status and firmware identification.">
+          <div class="plate-label">With FDPOS_Tedval</div>
+          <figcaption>The bottom line adds battery charge and voltage on the left (1), and the factory and modified versions on the right (2).</figcaption>
+        </figure>
+      </div>
+      <div class="toolbar-inset">
+        <figure data-image="system-versions-v0.1.11" data-size="1022 600" data-view="0 529 387 18" aria-label="Expanded battery and firmware line.">
+          <div class="plate-label">System footer · Detail</div>
+          <figcaption>The blue icon fill and percentage follow the same estimate. The voltage is the instrument’s battery reading.</figcaption>
+        </figure>
+        <p>After an update, look for <b>FNIRSI 20250619</b> and <b>{{modName}}</b> in the black text. You can leave System open while the battery reading changes.</p>
+      </div>
+      <div class="toolbar-inset">
+        <figure data-image="function-footer-comparison" data-size="1220 272" data-view="0 0 1220 272" aria-label="Stock bottom-bar gaps after closing Function in two modified builds.">
+          <div class="plate-label">Closing Function · Earlier and corrected redraw</div>
+          <figcaption>Top: menu fragments remain in the bottom bar on an early modified build. Bottom: the gaps between the controls redraw cleanly.</figcaption>
+        </figure>
+        <p>Open the Math panel and tap the grid to dismiss it. The plot and the spaces between the CH, HOR, ACQ and TRI controls return to their normal appearance.</p>
+      </div>
+    </section>
+    <section class="sheet feature" id="install">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
+      <div class="heading">
+        <div class="eyebrow">Firmware · Installation and rollback</div>
+        <h2>Install {{version}} or return to FNIRSI firmware</h2>
+      </div>
+      <div class="tour-files">
+        <div><b>FDPOS_Tedval {{version}}</b><a href="https://raw.githubusercontent.com/ValitovTimur/FDPOS_Tedval/1d6b5a2cac2602f81687dd4db2377a1efc020c34/testing/v0.1.11/FDPOS_Tedval_v0_1_11.iso"><code>{{flashName}}</code></a></div>
+        <div><b>Factory firmware 20250619</b><a href="https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.9/DPOS350P-FNIRSI-2025619.iso"><code>DPOS350P-FNIRSI-2025619.iso</code></a></div>
+      </div>
+      <ol class="guide-steps">
+        <li><strong>Back up the instrument</strong><p>Open <b>System → USB connect</b>, connect the scope to your PC and copy the recordings and other files you want to keep. If migrating from community R21, back up DPOSPC.BIN and remove it from the scope drive if present.</p></li>
+        <li><strong>Copy the chosen image</strong><p>Place the ISO for your chosen firmware in the root of the scope drive as its only update ISO. Keep its downloaded name. The loader expects the first dot to be followed by <b>iso</b>.</p></li>
+        <li><strong>Restart and verify</strong><p>Safely eject the drive, exit <b>USB connect</b>, unplug USB and power-cycle. Wait for the update to finish. Check the version in <b>System</b>. To roll back, repeat with the factory ISO and check its original Function menu.</p></li>
+      </ol>
+      <div class="toolbar-inset install-proof">
+        <figure data-image="system-versions-v0.1.11" data-size="1022 600" data-view="0 482 387 65" aria-label="System footer identifying the stock base and this firmware build.">
+          <div class="plate-label">Check the installed version</div>
+          <figcaption>The modified scope shows both version names below Disk formatting.</figcaption>
+        </figure>
+        <div class="compact"><h3>Project and upstream work</h3>
+          <p>Marcos Rocha’s stock firmware reconstruction provides the build base. S. N. Patsinko’s DPOS350P-JS runs the simulator, and his R21 work supplies the battery charge curve.</p>
+          <p><a href="https://github.com/ValitovTimur/FDPOS_Tedval#upstream-credits">Full upstream credits</a> · <a href="https://github.com/ValitovTimur/FDPOS_Tedval/releases">Published releases</a> · <a href="https://github.com/ValitovTimur/FDPOS_Tedval/issues">Issue tracker</a></p>
+        </div>
+      </div>
+    </section>
+    <script src="guide.js"></script>
+  </body>
+</html>

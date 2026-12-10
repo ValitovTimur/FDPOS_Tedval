@@ -5,7 +5,7 @@ FDPOS_Tedval builds on FNIRSI firmware **20250619**. You can read battery voltag
 | Version | Firmware | Illustrated owner’s guide |
 | --- | --- | --- |
 | **v0.1.9** · published release | [Update and factory rollback images](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9) | [English PDF](docs/FDPOS_Tedval_v0.1.9_EN.pdf) · [Russian PDF](docs/FDPOS_Tedval_v0.1.9_RU.pdf) |
-| **v0.1.11** · hardware testing | [Download test firmware](https://raw.githubusercontent.com/ValitovTimur/FDPOS_Tedval/1d6b5a2cac2602f81687dd4db2377a1efc020c34/testing/v0.1.11/FDPOS_Tedval_v0_1_11.iso) · [Hardware checklist for v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8) · [SHA-256](docs/firmware.md#build) | [v0.1.10 English PDF](docs/FDPOS_Tedval_v0.1.10_EN.pdf) · [v0.1.10 Russian PDF](docs/FDPOS_Tedval_v0.1.10_RU.pdf) |
+| **v0.1.11** · hardware-tested candidate | [Download test firmware](https://raw.githubusercontent.com/ValitovTimur/FDPOS_Tedval/1d6b5a2cac2602f81687dd4db2377a1efc020c34/testing/v0.1.11/FDPOS_Tedval_v0_1_11.iso) · [Hardware checklist for v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8) · [SHA-256](docs/firmware.md#build) | [English PDF for review](docs/FDPOS_Tedval_v0.1.11_EN.pdf) · [Russian PDF for review](docs/FDPOS_Tedval_v0.1.11_RU.pdf) |
 
 [What changed](#what-changed-in-v019) · [Installation and rollback](#install-on-the-dpos350p) · [Upstream projects and authors](#upstream-credits) · [Report an issue](https://github.com/ValitovTimur/FDPOS_Tedval/issues/new)
 
@@ -25,7 +25,7 @@ FDPOS_Tedval builds on FNIRSI firmware **20250619**. You can read battery voltag
 | [Configuration settings](#save-and-load-a-configuration) | **11.** Save Math and trace visibility in a profile and restore them at power-on. |
 | [Capture output, Browser and GEN](#capture-an-interval-for-the-generator) | **12.** Record a segment of M. **13.** Replay it through the generator. **14.** Use factory recordings and get accurate playback of short and constant waveforms. |
 
-The development build adds [live horizontal panning of M](#horizontal-panning-in-v0110).
+The v0.1.11 candidate adds [live horizontal panning of M](#horizontal-panning-in-v0110) and [time navigation with only M visible](#pan-with-only-math-visible-in-v0111).
 
 ### Check the battery and firmware
 
@@ -98,7 +98,7 @@ Turn on **Function → Color temperature** to see how often **the calculated res
 
 ## Horizontal panning in v0.1.10
 
-On the main grid in **RUN**, drag the green **H** marker sideways. In v0.1.9, CH1 and CH2 could move while M stayed behind until release. In the development build, all three move together while your finger is still down. The simulator reproduces both behaviors on the same acquisition. [Before touching H](docs/evidence/guide-h-before.png) · [While holding H to the right](docs/evidence/guide-h-held.png)
+On the main grid in **RUN**, drag the green **H** marker sideways. In v0.1.9, CH1 and CH2 could move while M stayed behind until release. From v0.1.10 onward, all three move together while your finger is still down. The simulator reproduces both behaviors on the same acquisition. [Before touching H](docs/evidence/guide-h-before.png) · [While holding H to the right](docs/evidence/guide-h-held.png)
 
 ## Pan with only Math visible in v0.1.11
 
@@ -126,7 +126,7 @@ We plan to keep following these projects, credit the work we adopt and integrate
 
 In a prepared checkout, open `local/simulator/FDPOS_Tedval.html` in a browser. It includes the v0.1.11 ISO. The downloaded archives, build tools, browser and test runtime are under `local/`. For a fresh clone, prepare the inputs and build the simulator first. [Resources](docs/resources.md) · [Build instructions](docs/firmware.md#build) · [Simulator tests](docs/simulator.md)
 
-Simulator tests cover all three operations, disabled and hidden inputs, gestures, scales, cursors, profiles and the **Capture output → Capture browser → GEN** workflow across a restart. On-device checks of Math accuracy, update speed and the generator's analog output remain open. [Hardware checklist for v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8)
+Simulator tests cover all three operations, disabled and hidden inputs, gestures, scales, cursors, profiles and the **Capture output → Capture browser → GEN** workflow across a restart. The tester completed all 29 steps on a physical DPOS350P, including Math-only panning, generator playback and factory rollback. The two v0.1.11 guides are awaiting approval before publication. [Hardware checklist for v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8)
 
 ## Issue tracker
 
@@ -146,7 +146,7 @@ The hardware tester records results, ticks the checklist, closes the testing iss
 | --- | --- |
 | [firmware.json](firmware.json) | Factory and modified version identifiers used in System, the ISO and the simulator |
 | [testing/](testing/) | Flashable candidate images linked from bug reports and hardware checklists |
-| [Release notes](docs/releases/v0.1.9.md) | Published changes, installation and rollback images |
+| [v0.1.11 candidate notes](docs/releases/v0.1.11.md) · [v0.1.9 release notes](docs/releases/v0.1.9.md) | Changes, hardware checks, installation and rollback |
 | [Math reference](docs/math.md) | Math controls, sample calculation and test signals |
 | [Firmware](docs/firmware.md) | Installation, rollback, stock and modified builds, image verification and [changes by version](docs/firmware.md#implementation-history) |
 | [Simulator](docs/simulator.md) | Setup, test commands and results |

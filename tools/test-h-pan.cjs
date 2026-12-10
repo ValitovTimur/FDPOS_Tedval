@@ -2,14 +2,17 @@
 // the simulator's external signal settings enter the guest instrument.
 "use strict";
 const assert = require("node:assert/strict");
+const fs = require("node:fs/promises");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 
 const root = path.resolve(__dirname, "..");
 const runtime = path.join(root, "local/tools/simulator");
 const { chromium } = require(path.join(runtime, "playwright-core"));
-const player = path.resolve(process.argv[2] || path.join(root, "local/simulator/FDPOS_Tedval.html"));
-const legacy = process.argv[3] === "--expect-v019-lag";
+const args = process.argv.slice(2);
+const player = path.resolve(args.find(arg => !arg.startsWith("--")) || path.join(root, "local/simulator/FDPOS_Tedval.html"));
+const legacy = args.includes("--expect-v019-lag");
+const captureGuide = args.includes("--capture-guide");
 
 function displacement(before, after, offset, channel) {
   // Compare LCD rows, allowing quantization. Require a second hypothesis
@@ -156,8 +159,20 @@ async function run() {
             assert.ok(error<=3 && stationary>error+3,label+" LCD errors, moved/stationary: "+error+"/"+stationary);
           }
         };
+        // The guide uses the same stopped capture on both sides of the comparison.
+        const savePair = captureGuide && !before.run && pane === "main" && !onMath;
+        async function saveLCD(name) {
+          const data = await page.locator("#lcd").evaluate(canvas => canvas.toDataURL("image/png").split(",")[1]);
+          await fs.writeFile(path.join(root, "docs/evidence", name + ".png"), Buffer.from(data, "base64"));
+        }
+        if (savePair) await saveLCD("guide-m-only-before");
         await down(x,y); await move(x+dx,y);
-        verify(await state(pane));
+        const held = await state(pane);
+        verify(held);
+        if (savePair) {
+          assert.deepEqual(held.samples, before.samples, "the LCD pair must share an acquisition");
+          await saveLCD("guide-m-only-held");
+        }
         await up();
         verify(await state(pane));
         console.log("PASS",label,"drag",dx,"pixels, held and released");

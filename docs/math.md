@@ -1,6 +1,6 @@
 # Math trace M
 
-M shows the sum or difference of the two input voltages at each instant. The illustrated guides show the touchscreen controls for both versions. [v0.1.10 English](FDPOS_Tedval_v0.1.10_EN.pdf) · [v0.1.10 Russian](FDPOS_Tedval_v0.1.10_RU.pdf) · [v0.1.9 English](FDPOS_Tedval_v0.1.9_EN.pdf) · [v0.1.9 Russian](FDPOS_Tedval_v0.1.9_RU.pdf).
+M shows the sum or difference of the two input voltages at each instant. The v0.1.11 guides show how to use M with trace dragging, Zoom, voltage cursors and Capture output. [English guide](FDPOS_Tedval_v0.1.11_EN.pdf) · [Russian guide](FDPOS_Tedval_v0.1.11_RU.pdf)
 
 ## Startup settings
 
@@ -39,7 +39,7 @@ Touch any visible part of a left-hand marker to select that trace for the whole 
 
 The same rule applies to all three traces on the main grid and in both Zoom panes. A vertical marker drag preserves the time window. Inside the selection box in the upper Zoom overview, the first 6 pixels of travel from the initial touch determine the axis. A tie between horizontal and vertical travel selects horizontal. Drag sideways to pan the enlarged interval, or vertically on a trace to shift that trace. Lift your finger to choose a new direction. Touches on the plot use the distance to the drawn traces. Active stock cursors retain their priority on the plot.
 
-In v0.1.10, dragging the top **H** marker shifts CH1, CH2 and M together even when the scope is displaying the previous acquisition in RUN. In the simulator, changing direction with the finger down and releasing it preserved alignment through the next acquisition. The same gesture still needs a check on the instrument. [Hardware verification, step D4](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8)
+In v0.1.10, dragging the top **H** marker shifts CH1, CH2 and M together even when the scope is displaying the previous acquisition in RUN. In the simulator, changing direction with the finger down and releasing it preserved alignment through the next acquisition. The tester also verified this gesture on the instrument with v0.1.11. [Hardware verification, step D4](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8)
 
 Since v0.1.11, when M is the only visible trace, a sideways drag on M or the empty grid pans the current time window on the main grid and in Zoom detail. To move M vertically, start on the trace or its left marker. The gesture keeps its selected axis until release. [Issue #1](https://github.com/ValitovTimur/FDPOS_Tedval/issues/1)
 
@@ -89,7 +89,7 @@ The **CAP** format stores one 16-bit vertical value per column. For M, the minim
 | Check | Expected result |
 | --- | --- |
 | Apply +0.8 V DC to CH1 and −0.3 V DC to CH2 in the model. | The sum is +0.5 V, CH1 − CH2 is +1.1 V and CH2 − CH1 is −1.1 V. |
-| Apply identical in-phase sine waves to the two channels, select different V/div settings and separate the markers. | On the same acquisition of the ideal inputs, both differences are 0 V and the sum has twice the input amplitude. The residual difference still needs measuring on hardware. |
+| Apply identical in-phase sine waves to the two channels, select different V/div settings and separate the markers. | On the same acquisition of the ideal inputs, both differences are 0 V and the sum has twice the input amplitude. On the instrument, step C1 checks the residual for both subtraction orders. |
 | Align the source markers vertically, then separate them. | The result in volts and the position of M stay the same. Dragging M moves only M. |
 | Disable CH1, CH2 and then both. Try all three operations. | Sign and level match the table above. Disabling a channel removes any contribution from its previous record. |
 | Move CH1 or CH2 vertically while RUN is showing the previous acquisition. | Both measured voltages and M stay in place until the next acquisition. The new record accounts for the changed input position. M's marker moves with its own drag gesture. |
