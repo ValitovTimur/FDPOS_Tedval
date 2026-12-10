@@ -26,7 +26,7 @@ captureChannelSegments(channel, signal, rate, gain, zero, offset) {
     let low = 503, high = 0;
     for (let i = first; i < end; ++i) {
       const phase = ((i - trigger) / rate + epoch) * signal.hz + signal.phase / 360;
-      const volts = offset + signal.vpp * .5 * signalShape(signal.wave, phase, signal.duty / 100);
+      const volts = offset + signal.vpp * .5 * signalShape(signal.wave, phase, signal.duty / 100, signal.capture);
       const pixel = Math.max(0, Math.min(503, zero + volts * gain));
       raw[i] = Math.round(pixel * 64);
       if (segment === 0 && channel === 0) {
@@ -38,4 +38,15 @@ captureChannelSegments(channel, signal, rate, gain, zero, offset) {
     previousEnd = end;
     afterTrigger = end - trigger;
   }
+}
+
+// Generator RAM layout from the stock Capture waveform renderer. The ordinary
+// generator path supplies the absolute output amplitude and DC offset.
+capturePlayback() {
+  const c = this.c, generator = 0x42e3f984;
+  const length = c.read(generator + 0x2ef6, 2);
+  const amplitude = c.read(genBase + 0x34);
+  if (!length || length > 2000 || !amplitude) return null;
+  const words = new Uint16Array(c.m.buffer, generator + 0xfb6 - RAM, length);
+  return {words, amplitude, midpoint: c.read(genBase + 0x4c)};
 }

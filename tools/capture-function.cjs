@@ -213,6 +213,83 @@ async function loadFirmware(page, input) {
   console.log(expected);
 }
 
+// Compare the native controls and cursor graphics with the stock ISO on the same board.
+async function checkCaptureControls(page, input, output) {
+  async function enter(toggleMath, rowY) {
+    await touch(page, 157, 24);
+    if (toggleMath) await touch(page, 440, 260);
+    await touch(page, 505, rowY);
+    assert.deepEqual(await page.workers()[0].evaluate(() => panel.menu()), [1, 3, 4, 28, 5]);
+  }
+
+  async function readControls() {
+    return page.locator("#lcd").evaluate(async canvas => {
+      const ctx = canvas.getContext("2d");
+      async function hash(x, y, w, h) {
+        const pixels = ctx.getImageData(x, y, w, h).data;
+        const result = await crypto.subtle.digest("SHA-256", pixels);
+        return new Uint8Array(result).toBase64();
+      }
+      return {
+        rail: await hash(953, 0, 69, 600),
+        label: await hash(445, 288, 60, 24),
+        handle: await hash(308, 49, 17, 14)
+      };
+    });
+  }
+
+  async function sourceState() {
+    return page.workers()[0].evaluate(() => {
+      const c = panel.cpu;
+      const base = 0x40544e68 + 0x3da530;
+      return [c.read(base, 1), c.read(base + 4), c.read(base + 8)];
+    });
+  }
+
+  await loadFirmware(page, path.join(project, "build/stock/DPOS350P.iso"));
+  await enter(false, 380);
+  const ch1 = await readControls();
+  await touch(page, 987, 525);
+  const ch2 = await readControls();
+  assert.notEqual(ch2.label, ch1.label);
+  assert.notEqual(ch2.handle, ch1.handle);
+  await loadFirmware(page, input);
+  await enter(false, 440);
+  assert.deepEqual(await readControls(), ch1, "Math OFF: factory CH1 controls and frame");
+  await touch(page, 987, 525);
+  assert.deepEqual(await readControls(), ch2, "Math OFF: factory CH2 controls and frame");
+  await touch(page, 987, 225);
+
+  await enter(true, 440);
+  await touch(page, 987, 350);
+  let current = await readControls();
+  assert.equal(current.label, ch1.label);
+  assert.equal(current.handle, ch1.handle);
+  await touch(page, 987, 450);
+  current = await readControls();
+  assert.equal(current.label, ch2.label);
+  assert.equal(current.handle, ch2.handle);
+  const physical = await sourceState();
+  assert.equal(physical[0], 1);
+  await touch(page, 987, 550);
+  const math = await readControls();
+  assert.deepEqual(await sourceState(), physical, "Selecting M changed a native channel index or interval");
+  assert.notEqual(math.label, ch1.label);
+  assert.notEqual(math.label, ch2.label);
+  assert.notEqual(math.handle, ch1.handle);
+  assert.notEqual(math.handle, ch2.handle);
+  await saveFrame(page, output);
+  await touch(page, 987, 350);
+  assert.equal((await readControls()).label, ch1.label);
+  await touch(page, 987, 550);
+  await touch(page, 987, 225);
+  // Turn Math off before re-entry. Even after leaving Capture with M selected,
+  // both original controls, their hit boxes, label and handle must be restored.
+  await enter(true, 440);
+  assert.deepEqual(await readControls(), ch1, "Re-entering with Math OFF retained M");
+  console.log("PASS factory CH1/CH2 pixels, three source buttons, cursor handles and re-entry.");
+}
+
 async function checkSystem(page, input, output) {
   const { stockVersion, modName } = require("../firmware.json");
   const home = [1, 2, 3, 4, 5], system = [...home, 6];
@@ -395,12 +472,13 @@ async function checkSystem(page, input, output) {
 async function run() {
   const [input, output, ...sequence] = process.argv.slice(2);
   if (!input || !output || path.extname(output).toLowerCase() !== ".png") {
-    throw Error("Usage: node tools/capture-function.cjs <firmware.iso> <function.png> [--check-math | --check-restore | --check-system | x,y ...]");
+    throw Error("Usage: node tools/capture-function.cjs <firmware.iso> <function.png> [--check-math | --check-restore | --check-system | --check-capture-controls | x,y ...]");
   }
   const mathCheck = sequence[0] === "--check-math";
   const restoreCheck = sequence[0] === "--check-restore";
   const systemCheck = sequence[0] === "--check-system";
-  const automated = mathCheck || restoreCheck || systemCheck;
+  const captureCheck = sequence[0] === "--check-capture-controls";
+  const automated = mathCheck || restoreCheck || systemCheck || captureCheck;
   if (automated && sequence.length !== 1) throw Error("Checks run their own touch sequences");
   const points = (automated ? [] : sequence).map(pair => {
     if (!/^\d{1,4},\d{1,3}$/.test(pair)) throw Error("Invalid LCD coordinate: " + pair);
@@ -417,9 +495,13 @@ async function run() {
     const page = await browser.newPage({ viewport: { width: 1450, height: 950 }, locale: "en-US" });
     page.setDefaultTimeout(90000);
     await page.route(/^https?:\/\//i, route => route.abort());
-    const html = systemCheck ? path.join(project, "local/simulator/FDPOS_Tedval.html") : player;
+    const html = (systemCheck || captureCheck) ? path.join(project, "local/simulator/FDPOS_Tedval.html") : player;
     await page.goto(pathToFileURL(html).href);
     await page.waitForFunction(() => !document.querySelector("#loadIso").disabled);
+    if (captureCheck) {
+      await checkCaptureControls(page, input, output);
+      return;
+    }
     if (systemCheck) {
       await checkSystem(page, input, output);
       return;

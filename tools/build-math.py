@@ -25,8 +25,22 @@ FONT_ATLASES = ((0x4006DDEC, 1131), (0x40072D78, 1077),
                 (0x40076C98, 961), (0x4007A4EC, 1047), (0x4007DA1C, 939),
                 (0x400809D0, 231), (0x4008279C, 163))
 GB_BASE = 0x40000040
-GB_COUNT = 3072
+GB_COUNT = 3744
 SLOTS = {
+    ".cap_panel": (0x40028084, 0x4002831C - 0x40028084),
+    ".cap_touch": (0x4005563C, 4),
+    ".cap_frame_colour": (0x4002840C, 4),
+    ".cap_frame_label": (0x400286FC, 4),
+    ".cap_enter": (0x40052940, 4),
+    ".cap_leave": (0x40055684, 4),
+    ".cap_save_check": (0x40055660, 4),
+    ".cap_alloc_guard": (0x400373F0, 4),
+    ".cap_extract": (0x400373F4, 4),
+    ".cap_thumb_shape": (0x40037560, 0x40037704 - 0x40037560),
+    ".cap_gen_flat": (0x4004D6A8, 4),
+    ".cap_gen_preview_flat": (0x4004D430, 4),
+    ".cap_gen_scale_dac": (0x4004EC3C, 4),
+    ".cap_gen_scale_preview": (0x4004EC54, 4),
     ".config_defaults": (0x4003F020, 4),
     ".config_save": (0x40044364, 4),
     ".config_save_invalid": (0x4004437C, 4),
@@ -105,7 +119,7 @@ def build():
         (BUILD / f"font{i}.bits").write_bytes(packed)
 
     # The stock GB2312 font uses fourteen significant bits per 16-bit row.
-    # Pack the first 3072 glyphs in place. The other glyphs keep their addresses.
+    # The uncompressed suffix keeps its original glyph addresses.
     # Every row is decoded back and compared with the original before patching.
     packed = bytearray()
     for pos in range(0x40, 0x40 + GB_COUNT * 28, 28):
@@ -127,19 +141,21 @@ def build():
 
     asm = ("math_menu", "math_options", "math_touch", "math_drag", "math_render", "font_metrics",
            "math_selector", "math_scale", "status_strip", "zoom_timebase", "system_version", "heat_glyph", "math_sweep", "math_capture", "cursor_hooks",
-           "channel_visibility", "trace_visibility", "config_hooks")
+           "channel_visibility", "trace_visibility", "config_hooks", "capture_output_ui", "capture_output_bridge")
     for name in asm:
-        run(tool("as"), "-mcpu=cortex-a7", "-I", ROOT / "src", "-o", name + ".o", ROOT / "src" / (name + ".S"))
-    c_files = ("math_samples", "math_view", "math_body_pick", "cursor_panel", "math_cursor_values", "system_battery", "math_heat", "channel_controls", "math_config")
+        run(tool("as"), "-mcpu=cortex-a7", "--defsym", f"GB_PREFIX_COUNT={GB_COUNT}",
+            "-I", ROOT / "src", "-o", name + ".o", ROOT / "src" / (name + ".S"))
+    c_files = ("math_samples", "math_view", "math_body_pick", "cursor_panel", "math_cursor_values", "system_battery", "math_heat", "channel_controls", "math_config", "capture_output_data")
     for name in c_files:
         # Samples use the A7's native ARM arithmetic; Thumb-1 keeps plot input
         # and markers inside their original slots and the R21 interpreter's ISA.
-        isa = ("-mcpu=cortex-a7", "-marm") if name in ("math_samples", "math_heat", "cursor_panel", "math_cursor_values") else ("-mcpu=arm926ej-s", "-mthumb")
+        isa = ("-mcpu=cortex-a7", "-marm") if name in ("math_samples", "math_heat", "cursor_panel", "math_cursor_values", "capture_output_data") else ("-mcpu=arm926ej-s", "-mthumb")
         run(tool("gcc"), "-S", *isa, "-Os", "-ffreestanding",
             "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
             "-o", name + ".s", ROOT / "src" / (name + ".c"))
         run(tool("as"), "-mcpu=cortex-a7", "-o", name + ".o", name + ".s")
-    run(tool("ld"), "-T", ROOT / "src/math_menu.ld", "-Map=math.map", "-o", "math.elf",
+    run(tool("ld"), f"--defsym=GB_PREFIX_COUNT={GB_COUNT}", "-T", ROOT / "src/math_menu.ld",
+        "-Map=math.map", "-o", "math.elf",
         *(name + ".o" for name in (*asm, *c_files)))
     for name, (address, limit) in SLOTS.items():
         filename = name[1:] + ".bin"

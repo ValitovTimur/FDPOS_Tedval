@@ -226,6 +226,7 @@ stock_rows_end:
 percent: .asciz "%"
 .global math_label
 math_label: .asciz "Math"
+.global math_icon
 math_icon:
     .include "math_icon.inc"
 

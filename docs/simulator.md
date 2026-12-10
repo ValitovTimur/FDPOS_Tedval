@@ -7,7 +7,7 @@
 ```powershell
 $node = '.\local\tools\simulator\node\node.exe'
 & $node tools/capture-function.cjs build/stock/DPOS350P.iso build/checks/rebuilt-function.png
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.8.iso build/checks/math-function.png --check-math
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.9.iso build/checks/math-function.png --check-math
 ```
 
 Первая команда снимает штатное меню. Вторая сохраняет начальный кадр с Math OFF, затем проверяет независимые зоны нажатия. При несовпадении ожидаемого цвета переключателя, содержимого панели или набора открытых слоёв сценарий завершает процесс с кодом ошибки.
@@ -17,7 +17,7 @@ $node = '.\local\tools\simulator\node\node.exe'
 Дополнительные кадры для нужной последовательности касаний можно получить координатами в пикселях LCD. Первое нажатие в примере открывает подменю при OFF, второе выбирает CH2 − CH1. PNG каждого шага сохраняется рядом с первым кадром.
 
 ```powershell
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.8.iso build/checks/sequence.png 505,260 860,294
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.9.iso build/checks/sequence.png 505,260 860,294
 ```
 
 ## Проверка осциллограммы
@@ -63,6 +63,23 @@ $node = '.\local\tools\simulator\node\node.exe'
 
 Тест жестов также задерживает следующий захват виртуального АЦП во время перетягивания CH1 и CH2 в RUN. Касания обрабатывает прошивка. Для двух постоянных входных напряжений тест сверяет контрольные суммы записей обоих каналов и коричневые пиксели M в 19 колонках LCD. На v0.1.0 в первой проверяемой колонке M уходила со строки 349 на 393 при перемещении CH1. На v0.1.1 линия сохраняет координаты на обоих шагах жеста и после возобновления захвата. [Тест экрана](../tools/test-trace-picking.cjs) · [Проверка аппаратных путей записи на ARM](../tools/check-math-samples.cjs)
 
+## Захват и воспроизведение в генераторе
+
+Откройте `local/simulator/FDPOS_Tedval.html`. В рабочем симуляторе подключена виртуальная SD-карта на 64 МиБ. При первом запуске файловую систему создаёт сама прошивка. Записанные секторы хранятся в IndexedDB браузера и доступны после перезагрузки страницы в том же профиле. Если хранение браузером заблокировано, карта работает в текущем сеансе. Для проверки режима без карты откройте `FDPOS_Tedval.html?sd=0`. Карта симулятора независима от диска осциллографа. [Модель блочного устройства](../tools/simulator-sd.js)
+
+Проверку можно повторить из корня проекта следующими командами.
+
+```powershell
+$node = ".\local\tools\simulator\node\node.exe"
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.9.iso build/checks/capture-controls.png --check-capture-controls
+& $node tools/check-capture-output.cjs
+& $node tools/test-capture-output.cjs
+```
+
+Первая команда сравнивает штатную панель двух входов с новой при выключенной Math. Вторая исполняет ARM-код и сверяет захваченные значения, миниатюру и таблицы генератора. Третья управляет сенсорным экраном, сохраняет три формы, перезагружает страницу и выбирает каждую запись в Capture browser. Затем она проверяет слова, загруженные в генератор, и подаёт его выход на виртуальный CH1. Снимки LCD и отчёт `roundtrip.json` находятся в `build/checks/capture-output/`. [Browser с тремя записями](evidence/capture-output-browser.png) · [Воспроизведение M](evidence/capture-output-generator.png)
+
+В контрольном прогоне v0.1.9 каждая из трёх форм содержала 317 точек. После загрузки с карты все точки совпали. При выборе M генератор сформировал таблицу из 1250 кодов ЦАП, корреляция с нормированной записанной формой составила 0,9993. Четвёртую запись создала штатная FNIRSI 20250619 на той же карте, после чего v0.1.9 открыла и воспроизвела её. [Выход генератора на виртуальном CH1](evidence/capture-output-loopback.png)
+
 ## Проверка Save configuration
 
 ```powershell
@@ -91,7 +108,7 @@ $node = '.\local\tools\simulator\node\node.exe'
 ## Аккумулятор и версии в System
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.8.iso build/checks/system-versions.png --check-system
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.9.iso build/checks/system-versions.png --check-system
 ```
 
 Тест открывает System на заводском и модифицированном ISO и сравнивает штатную область меню по пикселям. Затем меняет усреднённый код АЦП при открытой панели и проверяет показания и заливку значка. При коде 41 получаем 4086 мВ и видим `91% 4.09 V`. При коде 28 получаем 3658 мВ и видим `18% 3.66 V`. Оба значения выводит код ISO. В модели `panel.setBatteryAdc(code)` задаёт вход для штатного пересчёта по калибровке. [Основной кадр](evidence/system-versions.png) · [Низкий заряд](evidence/system-battery-low.png) · [Обе строки крупно](evidence/system-battery-detail.png)
@@ -145,7 +162,7 @@ $node = '.\local\tools\simulator\node\node.exe'
 | Cursor X, Cursor Y, Measure, Browser и Function | На STOP курсоры включались по одному и вместе. После выключения курсоров и закрытия каждого из трёх меню пиксели области графика восстановились. Показания M в обычном режиме и Zoom проверяются отдельным сценарием ниже |
 | X-Y и медленная развёртка | Штатная логика выводит прибор из Zoom при X-Y, при медленной развёртке в RUN и на предельной короткой развёртке. При возврате из X-Y доступна обычная осциллограмма. Zoom можно выбрать снова |
 | Color temperature | Включение в Function переключает M на штатную температурную палитру. У математической трассы своя плотность попаданий в каждой панели. Маркеры остаются коричневыми |
-| PNG, Screenshot и Capture browser | Кнопка Save PNG сформировала снимок Zoom. Все пиксели декодированного PNG совпали с экраном, включая M. Виртуальный прибор R21 требует карту памяти для записи. Штатная Screenshot на обоих ISO достигла лимита инструкций при построении миниатюры, а при увеличенном лимите заводской ISO запросил карту. Файловый цикл Capture Output → Capture browser → генератор остаётся отдельной задачей. [Условия проверки](../TODO.md#capture-output) |
+| PNG и Screenshot | Кнопка Save PNG сохранила экран Zoom. Все пиксели декодированного PNG совпали с LCD, включая M. В исходной модели R21 без карты штатный Screenshot достиг лимита инструкций при построении миниатюры, а при увеличенном лимите заводской ISO запросил карту. |
 
 ## Цветовая температура M
 
@@ -179,7 +196,7 @@ $node = '.\local\tools\simulator\node\node.exe'
 Из корня проекта запустите проверку, которая сравнивает нижние 48 строк LCD до открытия и после закрытия Function.
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.8.iso build/checks/function-restore.png --check-restore
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.9.iso build/checks/function-restore.png --check-restore
 ```
 
 Тест охватывает четыре случая. Это открытие и закрытие при выключенной Math, закрытие Function вместе с открытым подменю после выбора операции и включения Math, повторное открытие и закрытие при включённой Math, а также закрытие после изменения масштаба CH1. В предыдущей сборке первый сценарий оставлял 2 452 пикселя меню. После исправления в каждом сценарии все 49 056 пикселей нижней полосы совпали со своим исходным кадром. [До и после исправления](evidence/function-footer-comparison.png)

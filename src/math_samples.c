@@ -34,7 +34,7 @@ SAMPLE_CODE("A") void math_init_scale(void)
 /* measure_channel (0x40032e0c) uses Q6, electrical zero and probe-scaled
  * uV/div. The common pixels/div cancels when expressed in M pixels. The
  * Q6 buffers already include calibration, coupling and digital gain. */
-static SAMPLE_CODE("D") s64 sample(const struct conversion *c, u32 index)
+SAMPLE_CODE("D") s64 math_weighted_sample(const struct conversion *c, u32 index)
 {
     return (s64)(int)channel1[index] * c->weight1
          + (s64)(int)channel2[index] * c->weight2 - c->baseline;
@@ -135,10 +135,10 @@ static SAMPLE_CODE("D") int column_range(const struct conversion *c, const struc
         /* Between samples, interpolate the already computed Math values. */
         if (position < first_q16 || position >= end_q16) return 0;
         int index = (int)(position >> 16);
-        low = sample(c, (u32)index);
+        low = math_weighted_sample(c, (u32)index);
         if (index + 1 < end) {
             unsigned fraction = ((u32)position & 65535) >> 4;
-            low += (sample(c, (u32)index + 1) - low) * fraction / 4096;
+            low += (math_weighted_sample(c, (u32)index + 1) - low) * fraction / 4096;
         }
         high = low;
     } else {
@@ -154,9 +154,9 @@ static SAMPLE_CODE("D") int column_range(const struct conversion *c, const struc
         int start = (int)((left + FRACTION - 1) >> 16);
         int stop = (int)((right + FRACTION - 1) >> 16);
         if (stop <= start) return 0;
-        low = high = sample(c, (u32)start);
+        low = high = math_weighted_sample(c, (u32)start);
         for (int i = start + 1; i < stop; ++i) {
-            s64 value = sample(c, (u32)i);
+            s64 value = math_weighted_sample(c, (u32)i);
             if (value < low) low = value;
             if (value > high) high = value;
         }

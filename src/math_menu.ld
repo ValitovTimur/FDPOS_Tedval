@@ -1,12 +1,27 @@
 /* Regions replaced within the stock ARM application (20250619 only).
  * Each isolated section is inserted into a hash-verified stock application. */
 SECTIONS {
-  /* 3072 Chinese 14x14 glyphs lose only their zero padding; glyphs past the
+  /* Compressed Chinese 14x14 glyphs lose only their zero padding; glyphs past the
    * prefix keep their original binary layout. The remaining bytes hold Math. */
-  .math_heat 0x40012c40 : { *(.text.heat_glyph) *(.text.heat_brown) *(.text.heat_sweep) *math_heat.o(.text*) *math_heat.o(.rodata*) *math_heat.o(.data*) *(.text.math_body_pick)
+  .math_heat (0x40000040 + 25 * GB_PREFIX_COUNT) : { *(.text.heat_glyph) *(.text.heat_brown) *(.text.heat_sweep) *math_heat.o(.text*) *math_heat.o(.rodata*) *math_heat.o(.data*) *(.text.math_body_pick)
     *(.text.math_touch) *(.text.channel_visibility) *channel_controls.o(.text* .rodata* .data*) *(.text.visibility_render)
     *(.text.slot_config) *math_config.o(.text* .rodata*)
+    *(.text.capture_output_bridge) *(.text.capture_output_data)
   }
+  .cap_panel 0x40028084 : { *(.text.cap_panel_entry) *(.text.cap_panel) *(.rodata.cap_buttons) *(.text.cap_actions) *(.data.cap_ui) }
+  .cap_touch 0x4005563c : { *(.text.cap_touch_hook) }
+  .cap_frame_colour 0x4002840c : { *(.text.cap_frame_colour_hook) }
+  .cap_frame_label 0x400286fc : { *(.text.cap_frame_label_hook) }
+  .cap_enter 0x40052940 : { *(.text.cap_enter_hook) }
+  .cap_leave 0x40055684 : { *(.text.cap_leave_hook) }
+  .cap_save_check 0x40055660 : { *(.text.cap_save_check) }
+  .cap_alloc_guard 0x400373f0 : { *(.text.cap_alloc_guard) }
+  .cap_extract 0x400373f4 : { *(.text.cap_extract) }
+  .cap_thumb_shape 0x40037560 : { *(.text.cap_thumb_shape) }
+  .cap_gen_flat 0x4004d6a8 : { *(.text.cap_gen_flat) }
+  .cap_gen_preview_flat 0x4004d430 : { *(.text.cap_gen_preview_flat) }
+  .cap_gen_scale_dac 0x4004ec3c : { *(.text.cap_gen_scale_dac) }
+  .cap_gen_scale_preview 0x4004ec54 : { *(.text.cap_gen_scale_preview) }
   .config_defaults 0x4003f020 : { *(.text.config_defaults_hook) }
   .config_save 0x40044364 : { *(.text.config_save_hook) }
   .config_save_invalid 0x4004437c : { *(.text.config_save_invalid_hook) }

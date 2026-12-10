@@ -15,6 +15,7 @@ struct window {
 };
 
 void conversion_setup(struct conversion *c, int q, int ch1, int ch2, int view);
+long long math_weighted_sample(const struct conversion *c, unsigned index);
 int window_setup(struct window *w, int xdiv, int stopped, int detail);
 void math_samples_render(struct plot_context *p);
 void math_samples_range(struct plot_context *p, int first, int last);

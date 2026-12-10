@@ -16,7 +16,7 @@ gb_glyph_entry:
     movw r3, #0x4141
     sub ip, ip, r3
     uxth ip, ip
-    cmp ip, #3072
+    cmp ip, #GB_PREFIX_COUNT
     pushhs {r4-r7, r9-r11, lr}     /* original instruction at 0x4002cdc4 */
     bhs 0x4002cdc8
     push {r4-r10, lr}

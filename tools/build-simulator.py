@@ -103,6 +103,19 @@ def build():
     text = text.replace(delay, delay + "/(this.panel.projectCapture?c.read(SYS+0x1c,2):1)")
     capture_model = (ROOT / "tools/simulator-capture.js").read_text(encoding="utf-8")
     text = replace_once(text, "  captureADC(){", capture_model + "\n  captureADC(){")
+    # R21 knows only its analytic generator shapes. Capture uses the final
+    # native 14-bit DAC table, including the firmware's own resampler.
+    text = replace_once(text, "function signalShape(w,p,d){", """function signalShape(w,p,d,capture){
+  if(capture){
+    const sample=capture.words[Math.floor(phaseOf(p)*capture.words.length)];
+    return (sample-capture.midpoint)/capture.amplitude;
+  }""")
+    text = replace_once(text, "    return {hz,vpp,offset,wave,phase:0,duty};",
+                        """    const capture=wave===14 && this.panel.projectCapture ? this.capturePlayback() : null;
+    return {hz,vpp,offset,wave,phase:0,duty,capture};""")
+    if text.count("sig.duty/100)") != 2:
+        raise SystemExit("Unexpected R21 generator sampling calls")
+    text = text.replace("sig.duty/100)", "sig.duty/100,sig.capture)")
     trigger = "      const triggerIndex=c.read(SYS+0x38c);"
     text = replace_once(text, trigger, """      if(this.panel.projectCapture){
         this.captureChannelSegments(k,sig,rate,gain,zero,off);
@@ -193,13 +206,25 @@ function commitProfiles(p, previousFlash) {
   if (Object.keys(changed).length) postMessage({type: 'savedProfiles', changed});
 }
 """
-    text = replace_once(text, "function getPages(){", configure + "function getPages(){")
+    text = replace_once(text, "function getPages(){", (ROOT / "tools/simulator-sd.js").read_text(encoding="utf-8") + "\n" + configure + "function getPages(){")
     text = replace_once(text, "  applySettings(p,settings);p.paint();",
-                        "  if(p.projectCapture)mountProfiles(p);\n  applySettings(p,settings);p.paint();")
+                        "  if(p.projectCapture){ mountProfiles(p); if(projectSD)await projectSD.mount(p); }\n  applySettings(p,settings);p.paint();")
     text = replace_once(text, "if(msg.type==='init')uiLanguage",
-                        "if(msg.type==='init')profileRecords=msg.profiles||{};\n        if(msg.type==='init')uiLanguage")
+                        "if(msg.type==='init'){ profileRecords=msg.profiles||{}; if(msg.sd)projectSD=new ProjectSD(); }\n        if(msg.type==='init')uiLanguage")
+    text = replace_once(text, "panel.event(x,y,phase);", """const inCapture = panel.projectCapture && panel.menu().includes(28);
+        panel.event(x,y,phase);
+        if(panel.projectCapture && !inCapture && panel.menu().includes(28)){
+          // R21 accelerates scope drawing. Run the stock preparation of the physical
+          // sample arrays consumed by Capture Output once the acquisition is frozen.
+          for(let ch=0;ch<2;ch++) {
+            if(!panel.cpu.read(SYS+(ch?0x102:0x3e),1))continue;
+            for(const fn of [0x4005f90c,0x4003c0ac,0x4003c158,0x4003c314])panel.cpu.run(fn,[ch]);
+          }
+        }""")
+    text = replace_once(text, "panel.cpu.u8.set(checkpoint.ram);",
+                        "if(panel.card)panel.card.pending.clear();panel.cpu.u8.set(checkpoint.ram);")
     text = replace_once(text, "if(phase===2)checkpoint=null;",
-                        "if(phase===2 && checkpoint){commitProfiles(panel,checkpoint.flash);checkpoint=null;}")
+                        "if(phase===2 && checkpoint){if(panel.card)await panel.card.commit();commitProfiles(panel,checkpoint.flash);checkpoint=null;}")
     text = replace_once(text, "function startWorker(){", """const profileKey = 'FDPOS_Tedval.20250619.config';
 function readProfiles() {
   try {
@@ -216,7 +241,7 @@ function startWorker(){""")
     }
     if(msg.type==='waitingIso')""")
     text = replace_once(text, "worker.postMessage({type:'init',lang:language});",
-                        "worker.postMessage({type:'init',lang:language,profiles:readProfiles()});")
+                        "worker.postMessage({type:'init',lang:language,profiles:readProfiles(),sd:new URLSearchParams(location.search).get('sd')!=='0'});")
     OUTPUT.write_bytes(text.encode("utf-8"))
     print(f"{OUTPUT}  ISO CRC32 {zlib.crc32(iso):08X}")
 
