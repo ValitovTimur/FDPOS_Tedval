@@ -20,21 +20,18 @@ The Zoom gesture animation shows which part of the display moves during a drag. 
 
 ## Rebuilding the guides and release materials
 
-Each language has an editable HTML source with its own captions and callouts. Both use project screenshots from `docs/evidence/`. The PDF builder runs the project copies of Node.js, Playwright and Edge under `local/tools/simulator/`. [v0.1.11 English layout](../tools/guide-current-en.html) · [v0.1.11 Russian layout](../tools/guide-current-ru.html) · [Screenshots](evidence/) · [PDF builder](../tools/build-guide.cjs)
+Prepare PDFs when a firmware release is ready for review. Both the owner’s guide (changes from factory firmware) and the illustrated release changes (changes since the last published release) have English and Russian editions. Each uses actual LCD captures and the project copies of Node.js, Playwright and Edge under `local/tools/simulator/`. [Owner’s guide in English](../tools/guide-current-en.html) · [Owner’s guide in Russian](../tools/guide-current-ru.html) · [v0.1.11 changes in English](../tools/guide-changes-v0.1.11-en.html) · [v0.1.11 changes in Russian](../tools/guide-changes-v0.1.11-ru.html) · [Screenshots](evidence/) · [PDF builder](../tools/build-guide.cjs)
 
-From the repository root, build both language editions for the current firmware version.
-
-```powershell
-.\local\tools\simulator\node\node.exe tools/build-guide.cjs
-```
-
-The earlier English and Russian layouts remain available for v0.1.9 and v0.1.10. Pass the desired version explicitly. [Earlier English layout](../tools/guide-en.html) · [Earlier Russian layout](../tools/guide-ru.html)
+From the repository root, build all four PDFs for the release under review. To revise just the comparison with the previous published release, use the second command on its own.
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/build-guide.cjs v0.1.9
+.\local\tools\simulator\node\node.exe tools/build-guide.cjs v0.1.11 --kind all
+.\local\tools\simulator\node\node.exe tools/build-guide.cjs v0.1.11 --kind changes
 ```
 
-The output files are `docs/FDPOS_Tedval_v<version>_EN.pdf` and `docs/FDPOS_Tedval_v<version>_RU.pdf`. Release assets include the guides, the installable ISO and the factory rollback ISO. The release descriptions list the images and checksums for their respective versions. [v0.1.11 candidate notes](releases/v0.1.11.md) · [v0.1.9 release notes](releases/v0.1.9.md)
+The default `--kind full` builds the owner’s guide. The version defaults to the current firmware version. To build a single language, pass `en` or `ru` after the version. The archived full-guide layouts also support v0.1.9 and v0.1.10. [Earlier English layout](../tools/guide-en.html) · [Earlier Russian layout](../tools/guide-ru.html)
+
+Both document types are written to `docs/`. The owner’s guide uses `FDPOS_Tedval_v<version>_EN.pdf` and `_RU.pdf`. The release comparison uses `FDPOS_Tedval_v<version>_changes_EN.pdf` and `_changes_RU.pdf`. Attach all four approved PDFs to the release alongside the installable ISO and the factory rollback ISO. [v0.1.11 candidate notes](releases/v0.1.11.md) · [v0.1.9 release notes](releases/v0.1.9.md)
 
 The project includes a local copy of Poppler 26.11.0 for Windows x64 from the Codex distribution for inspecting the PDFs. In `local/tools/poppler-26.11.0/Library/bin/`, `pdfinfo.exe` inspects PDF metadata and page counts, and `pdftoppm.exe` renders individual pages as PNGs. The package revision is recorded in `local/tools/poppler-26.11.0/manifest.json`. The SHA-256 of `pdftoppm.exe` is `c4c5667043209dc26eeb511f83efd8eb11fe789b654e913e8f33ef59c50def01`. [Poppler](https://poppler.freedesktop.org/)
 

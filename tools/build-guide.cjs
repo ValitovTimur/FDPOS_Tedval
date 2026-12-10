@@ -3,18 +3,29 @@
 const path = require("node:path");
 const fs = require("node:fs/promises");
 const { pathToFileURL } = require("node:url");
+const { parseArgs } = require("node:util");
 
 const root = path.resolve(__dirname, "..");
 const runtime = path.join(root, "local/tools/simulator");
 const { chromium } = require(path.join(runtime, "playwright-core"));
 
-async function printGuide(browser, version, lang) {
-  const title = "FDPOS_Tedval_" + version;
+function guideFiles(version, lang, kind) {
   const legacy = version === "v0.1.9" || version === "v0.1.10";
-  const source = path.join(__dirname, (legacy ? "guide-" : "guide-current-") + lang + ".html");
+  let layout = legacy ? "guide-" : "guide-current-";
+  let basename = "FDPOS_Tedval_" + version;
+  if (kind === "changes") {
+    layout = "guide-changes-" + version + "-";
+    basename += "_changes";
+  }
+  return {
+    source: path.join(__dirname, layout + lang + ".html"),
+    output: path.join(root, "docs", basename + "_" + lang.toUpperCase() + ".pdf"),
+  };
+}
+
+async function printGuide(browser, version, {source, output}) {
   const url = pathToFileURL(source);
   url.searchParams.set("version", version);
-  const output = path.join(root, "docs", title + "_" + lang.toUpperCase() + ".pdf");
   const page = await browser.newPage();
   const scriptErrors = [];
   page.on("pageerror", error => scriptErrors.push(error.message));
@@ -67,18 +78,29 @@ async function printGuide(browser, version, lang) {
 
 async function main() {
   const {modName} = require("../firmware.json");
-  const [version = modName.slice(modName.lastIndexOf("_") + 1), language, ...extra] = process.argv.slice(2);
-  if (!/^v\d+\.\d+\.\d+$/.test(version) || (language && !["en", "ru"].includes(language)) || extra.length) {
-    throw new Error("Usage: node tools/build-guide.cjs [vM.m.p] [en|ru]");
+  const { positionals, values: {kind} } = parseArgs({
+    options: { kind: {type:"string", default:"full"} },
+    allowPositionals: true,
+  });
+  const [version = modName.slice(modName.lastIndexOf("_") + 1), language, ...extra] = positionals;
+  if (!/^v\d+\.\d+\.\d+$/.test(version) || (language && !["en", "ru"].includes(language))
+      || extra.length || !["full", "changes", "all"].includes(kind)) {
+    throw new Error("Usage: node tools/build-guide.cjs [vM.m.p] [en|ru] [--kind full|changes|all]");
+  }
+  const jobs = [];
+  for (const documentKind of kind === "all" ? ["full", "changes"] : [kind]) {
+    for (const lang of language ? [language] : ["en", "ru"]) {
+      const job = guideFiles(version, lang, documentKind);
+      await fs.access(job.source);
+      jobs.push(job);
+    }
   }
   const browser = await chromium.launch({
     executablePath: path.join(runtime, "edge/msedge.exe"), headless:true,
     args:["--disable-background-networking", "--no-first-run"]
   });
   try {
-    for (const lang of language ? [language] : ["en", "ru"]) {
-      await printGuide(browser, version, lang);
-    }
+    for (const job of jobs) await printGuide(browser, version, job);
   } finally { await browser.close(); }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

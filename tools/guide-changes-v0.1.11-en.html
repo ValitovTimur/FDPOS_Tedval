@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-edition="v0.1.11" data-contents="Release changes">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FDPOS_Tedval {{version}} · Changes since v0.1.9</title>
+    <link rel="stylesheet" href="guide.css">
+  </head>
+  <body>
+    <section class="sheet feature" id="start">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>FNIRSI DPOS350P · Illustrated release changes</span></header>
+      <div class="heading">
+        <div class="eyebrow">v0.1.9 → v0.1.11 · Fixed in v0.1.10</div>
+        <h1 style="font-size:27.5pt;line-height:1.12">M follows the H marker during a drag</h1>
+        <p style="margin-top:2mm">On v0.1.9, dragging the green H marker in RUN could move CH1 and CH2 while M stayed behind until release. Now the two inputs and their calculated trace scroll together while your finger is still on the screen.</p>
+      </div>
+      <div class="plates">
+        <figure data-image="guide-h-before" data-size="1022 600" data-view="260 46 560 335" data-points="429,81,475,55 560,201,594,232 566,110,519,137 658,291,625,335" aria-label="The green H marker (1) is above the grid. The other pointers mark reference points on CH1 (2), CH2 (3) and their difference M (4).">
+          <div class="plate-label">Before touching H</div>
+          <figcaption>The green H marker (1) is above the grid. The other pointers mark reference points on CH1 (2), CH2 (3) and their difference M (4).</figcaption>
+        </figure>
+        <figure data-image="guide-h-held" data-size="1022 600" data-view="260 46 560 335" data-points="481,81,527,55 612,201,646,232 618,110,571,137 710,291,677,335" aria-label="On the same acquisition, all four reference points have moved 52 pixels to the right. Their spacing along the time axis is unchanged.">
+          <div class="plate-label">Holding H to the right</div>
+          <figcaption>On the same acquisition, all four reference points have moved 52 pixels to the right. Their spacing along the time axis is unchanged.</figcaption>
+        </figure>
+      </div>
+      <p class="small" style="margin-top:2mm">Simulator LCD · v0.1.10, where the correction first appeared</p>
+      <aside class="guide-note"><h3>Try it on a live signal</h3><p>Show CH1, CH2 and a Math waveform with a recognizable edge or crest. In RUN, move H left, reverse direction and pause before lifting your finger. Follow that feature on M through the pause, release and next acquisition.</p></aside>
+      <p style="margin-top:4mm"><a href="#math-only">Math-only panning →</a></p>
+    </section>
+    <section class="sheet feature" id="math-only">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>FNIRSI DPOS350P · Illustrated release changes</span></header>
+      <div class="heading">
+        <div class="eyebrow">v0.1.9 → v0.1.11 · Fixed in v0.1.11</div>
+        <h2>Pan the waveform when only M is visible</h2>
+        <p style="margin-top:2mm">With both input traces hidden, v0.1.10 could leave the main grid and the lower Zoom pane stuck at one time position. The overview window still moved. In v0.1.11 a sideways drag scrolls the waveform in both affected views.</p>
+      </div>
+      <div class="plates">
+        <figure data-image="guide-m-only-before" data-size="1022 600" data-view="0 267 530 240" data-points="120,301,186,325" aria-label="The crest (1) is just left of a vertical grid line. Both physical inputs are enabled and continue to supply samples to M.">
+          <div class="plate-label">M alone · Before the drag</div>
+          <figcaption>The crest (1) is just left of a vertical grid line. Both physical inputs are enabled and continue to supply samples to M.</figcaption>
+        </figure>
+        <figure data-image="guide-m-only-held" data-size="1022 600" data-view="0 267 530 240" data-points="150,301,216,325" aria-label="A 30-pixel drag to the right on empty grid moves the same crest past the grid line. M’s zero marker stays at the same height.">
+          <div class="plate-label">M alone · Finger still down</div>
+          <figcaption>A 30-pixel drag to the right on empty grid moves the same crest past the grid line. M’s zero marker stays at the same height.</figcaption>
+        </figure>
+      </div>
+      <p class="small" style="margin-top:2mm">Simulator LCD · v0.1.11, same stopped acquisition in both frames</p>
+      <ol class="guide-steps">
+        <li><strong>Main grid</strong><p>Hide CH1 and CH2 in <b>Function → Math → Display</b>. In RUN or STOP, start a sideways drag on M or on empty grid. A vertical drag starting on M still moves its zero level.</p></li>
+        <li><strong>Zoom detail</strong><p>Drag sideways in the lower pane. M follows your finger at that pane’s time scale and stays at the chosen position after release.</p></li>
+        <li><strong>Zoom overview</strong><p>Drag the selection window sideways in the upper pane to choose the interval shown below. This gesture also worked in the earlier build.</p></li>
+      </ol>
+      <p class="small" style="margin-top:4mm"><a href="https://github.com/ValitovTimur/FDPOS_Tedval/issues/1">Original report</a> · <a href="https://github.com/ValitovTimur/FDPOS_Tedval/issues/8">Hardware checklist</a></p>
+    </section>
+    <script src="guide.js"></script>
+  </body>
+</html>

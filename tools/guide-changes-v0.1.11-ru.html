@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru" data-edition="v0.1.11" data-contents="Изменения выпуска">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FDPOS_Tedval {{version}} · Изменения с v0.1.9</title>
+    <link rel="stylesheet" href="guide.css">
+  </head>
+  <body>
+    <section class="sheet feature" id="start">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>FNIRSI DPOS350P · Обзор изменений выпуска</span></header>
+      <div class="heading">
+        <div class="eyebrow">v0.1.9 → v0.1.11 · Исправлено в v0.1.10</div>
+        <h1 style="font-size:27.5pt;line-height:1.12">M перемещается вместе с меткой H</h1>
+        <p style="margin-top:2mm">В v0.1.9 при перетаскивании зелёной метки H в режиме RUN входные трассы могли сдвинуться, а M оставалась на месте до отпускания пальца. Теперь оба входа и результат расчёта прокручиваются вместе уже во время жеста.</p>
+      </div>
+      <div class="plates">
+        <figure data-image="guide-h-before" data-size="1022 600" data-view="260 46 560 335" data-points="429,81,475,55 560,201,594,232 566,110,519,137 658,291,625,335" aria-label="Сверху над сеткой видна зелёная метка H (1). Остальные указатели отмечают ориентиры на CH1 (2), CH2 (3) и их разности M (4).">
+          <div class="plate-label">До касания H</div>
+          <figcaption>Сверху над сеткой видна зелёная метка H (1). Остальные указатели отмечают ориентиры на CH1 (2), CH2 (3) и их разности M (4).</figcaption>
+        </figure>
+        <figure data-image="guide-h-held" data-size="1022 600" data-view="260 46 560 335" data-points="481,81,527,55 612,201,646,232 618,110,571,137 710,291,677,335" aria-label="На той же записи все четыре ориентира сдвинулись на 52 пикселя вправо. Расстояния между ними по оси времени сохранились.">
+          <div class="plate-label">Палец удерживает H справа</div>
+          <figcaption>На той же записи все четыре ориентира сдвинулись на 52 пикселя вправо. Расстояния между ними по оси времени сохранились.</figcaption>
+        </figure>
+      </div>
+      <p class="small" style="margin-top:2mm">Кадры симулятора · v0.1.10, в которой появилось исправление</p>
+      <aside class="guide-note"><h3>Попробуйте на живом сигнале</h3><p>Выведите CH1, CH2 и результат с заметным фронтом или вершиной. В RUN потяните H влево, смените направление и остановите палец на экране. Проследите за выбранным участком M во время паузы, при отпускании и при следующем захвате.</p></aside>
+      <p style="margin-top:4mm"><a href="#math-only">Прокрутка, когда видна только M →</a></p>
+    </section>
+    <section class="sheet feature" id="math-only">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>FNIRSI DPOS350P · Обзор изменений выпуска</span></header>
+      <div class="heading">
+        <div class="eyebrow">v0.1.9 → v0.1.11 · Исправлено в v0.1.11</div>
+        <h2>Прокрутка, когда видна только M</h2>
+        <p style="margin-top:2mm">Если скрыть обе входные трассы, в v0.1.10 прокрутка по времени могла перестать работать на главной сетке и в нижней области Zoom. Окно в миниатюре продолжало двигаться. В v0.1.11 горизонтальный жест снова прокручивает сигнал в обеих областях.</p>
+      </div>
+      <div class="plates">
+        <figure data-image="guide-m-only-before" data-size="1022 600" data-view="0 267 530 240" data-points="120,301,186,325" aria-label="Вершина (1) находится чуть левее вертикальной линии сетки. Оба физических входа включены и продолжают передавать отсчёты для расчёта M.">
+          <div class="plate-label">На экране только M · До жеста</div>
+          <figcaption>Вершина (1) находится чуть левее вертикальной линии сетки. Оба физических входа включены и продолжают передавать отсчёты для расчёта M.</figcaption>
+        </figure>
+        <figure data-image="guide-m-only-held" data-size="1022 600" data-view="0 267 530 240" data-points="150,301,216,325" aria-label="Жест на пустой сетке сдвинул ту же вершину на 30 пикселей вправо за линию сетки. Нулевой маркер M остался на прежней высоте.">
+          <div class="plate-label">На экране только M · Палец удерживается</div>
+          <figcaption>Жест на пустой сетке сдвинул ту же вершину на 30 пикселей вправо за линию сетки. Нулевой маркер M остался на прежней высоте.</figcaption>
+        </figure>
+      </div>
+      <p class="small" style="margin-top:2mm">Кадры симулятора · v0.1.11, одна и та же запись в режиме STOP</p>
+      <ol class="guide-steps">
+        <li><strong>Главная сетка</strong><p>Скройте CH1 и CH2 в <b>Function → Math → Display</b>. В RUN или STOP потяните вбок за M или пустую сетку. Вертикальный жест, начатый на M, по-прежнему сдвигает её ноль.</p></li>
+        <li><strong>Нижняя область Zoom</strong><p>Проведите вбок в нижней области. M следует за пальцем в её масштабе времени и сохраняет выбранную позицию после отпускания.</p></li>
+        <li><strong>Верхняя миниатюра</strong><p>Сдвиньте вбок окно в верхней области, чтобы выбрать участок сигнала для просмотра внизу. Этот жест работал и в предыдущей сборке.</p></li>
+      </ol>
+      <p class="small" style="margin-top:4mm"><a href="https://github.com/ValitovTimur/FDPOS_Tedval/issues/1">Описание ошибки</a> · <a href="https://github.com/ValitovTimur/FDPOS_Tedval/issues/8">Проверка на приборе</a></p>
+    </section>
+    <script src="guide.js"></script>
+  </body>
+</html>

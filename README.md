@@ -2,10 +2,10 @@
 
 FDPOS_Tedval builds on FNIRSI firmware **20250619**. You can read battery voltage in **System**, hide an input trace while still measuring it, and display the sum or difference of both channels as a third trace, **M**. M works with the scope’s Zoom, cursors, saved configurations and waveform generator.
 
-| Version | Firmware | Illustrated owner’s guide |
+| Version | Firmware | Illustrated guides |
 | --- | --- | --- |
 | **v0.1.9** · published release | [Update and factory rollback images](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9) | [English PDF](docs/FDPOS_Tedval_v0.1.9_EN.pdf) · [Russian PDF](docs/FDPOS_Tedval_v0.1.9_RU.pdf) |
-| **v0.1.11** · hardware-tested candidate | [Download test firmware](https://raw.githubusercontent.com/ValitovTimur/FDPOS_Tedval/1d6b5a2cac2602f81687dd4db2377a1efc020c34/testing/v0.1.11/FDPOS_Tedval_v0_1_11.iso) · [Hardware checklist for v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8) · [SHA-256](docs/firmware.md#build) | [English PDF for review](docs/FDPOS_Tedval_v0.1.11_EN.pdf) · [Russian PDF for review](docs/FDPOS_Tedval_v0.1.11_RU.pdf) |
+| **v0.1.11** · hardware-tested candidate | [Download test firmware](https://raw.githubusercontent.com/ValitovTimur/FDPOS_Tedval/1d6b5a2cac2602f81687dd4db2377a1efc020c34/testing/v0.1.11/FDPOS_Tedval_v0_1_11.iso) · [Hardware checklist for v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8) · [SHA-256](docs/firmware.md#build) | Owner’s guide [EN](docs/FDPOS_Tedval_v0.1.11_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_RU.pdf)<br>Changes since v0.1.9 [EN](docs/FDPOS_Tedval_v0.1.11_changes_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_changes_RU.pdf) |
 
 [What changed](#what-changed-in-v019) · [Installation and rollback](#install-on-the-dpos350p) · [Upstream projects and authors](#upstream-credits) · [Report an issue](https://github.com/ValitovTimur/FDPOS_Tedval/issues/new)
 
@@ -126,7 +126,7 @@ We plan to keep following these projects, credit the work we adopt and integrate
 
 In a prepared checkout, open `local/simulator/FDPOS_Tedval.html` in a browser. It includes the v0.1.11 ISO. The downloaded archives, build tools, browser and test runtime are under `local/`. For a fresh clone, prepare the inputs and build the simulator first. [Resources](docs/resources.md) · [Build instructions](docs/firmware.md#build) · [Simulator tests](docs/simulator.md)
 
-Simulator tests cover all three operations, disabled and hidden inputs, gestures, scales, cursors, profiles and the **Capture output → Capture browser → GEN** workflow across a restart. The tester completed all 29 steps on a physical DPOS350P, including Math-only panning, generator playback and factory rollback. The two v0.1.11 guides are awaiting approval before publication. [Hardware checklist for v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8)
+Simulator tests cover all three operations, disabled and hidden inputs, gestures, scales, cursors, profiles and the **Capture output → Capture browser → GEN** workflow across a restart. The tester completed all 29 steps on a physical DPOS350P, including Math-only panning, generator playback and factory rollback. Both illustrated guides are ready for review in English and Russian. [Hardware checklist for v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8)
 
 ## Issue tracker
 
