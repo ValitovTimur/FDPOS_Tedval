@@ -1,0 +1,95 @@
+/* Scale controls for the native right-hand selector, stock 20250619. */
+.syntax unified
+.arm
+
+/* The stock front end offers 2 mV..20 V/div at x1, and the same steps
+ * multiplied by ten or one hundred for the other probes. Math has no
+ * probe of its own: expose the union of the displayed physical values. */
+.section .text.math_scale_step, "ax"
+.balign 4
+.global math_scale_step
+math_scale_step:
+    ldr r1, =math_scale_uv
+    ldr r2, [r1]
+    adr r3, .Lscale_first
+.Lfind:
+    ldr ip, [r3], #4
+    cmp ip, #0                   /* uninitialized or unsupported scale */
+    bxeq lr
+    cmp ip, r2
+    bne .Lfind
+    cmp r0, #0                   /* + enlarges the trace: previous V/div */
+    ldrgt r2, [r3, #-8]
+    ldrle r2, [r3]
+    cmp r2, #0                   /* saturate at the end of the range */
+    strne r2, [r1]
+    bx lr
+.balign 4
+    .word 0
+.Lscale_first:
+    .word 2000, 5000, 10000, 20000, 50000, 100000
+    .word 200000, 500000, 1000000, 2000000, 5000000, 10000000
+    .word 20000000, 50000000, 100000000, 200000000, 500000000, 1000000000
+    .word 2000000000, 0
+.ltorg
+
+.section .text.math_scale_draw_hook, "ax"
+    b math_draw_selected
+
+/* Side-menu window #2 has just registered the stock CH button. r4,r5
+ * are the button column origin, r9 the flags, r10 the factory theme.
+ * Painting here preserves the selected letter during the long press. */
+.section .text.math_scale_draw, "ax"
+.balign 4
+math_draw_selected:
+    ldrb r1, [r9, #0x85]         /* the displaced stock instruction */
+    ldr ip, =math_selected
+    ldrb ip, [ip]
+    cmp ip, #0
+    beq 0x4001aa8c               /* stock CH1/CH2 pressed feedback */
+    cmp r1, #1
+    ldreq r0, [r10, #16]
+    ldrne r0, =0x282828          /* factory background of vertical controls */
+    bl stock_colour
+    mov r0, r4
+    movw r1, #0x127
+    add r1, r1, r5
+    mov r2, #64
+    mov r3, #78
+    bl stock_fill_rect
+
+    /* Save the active drawing font, spacing and centering. The larger
+     * stock font draws M, the small stock label font fits the numeric value. */
+    push {r4-r8, lr}
+    add r4, r4, #32             /* centre in the 64 px column */
+    add r5, r5, #320            /* stock label Y */
+    ldr r6, =0x42e68c74
+    ldr r7, [r6]
+    ldr r8, =0x42e68be0
+    ldr r0, [r8]
+    push {r0, r1}
+    mov r0, #0
+    str r0, [r8]
+    ldr r0, =0x42e65d98        /* proportional 17 px font */
+    str r0, [r6]
+    ldr r0, =0xb97a57
+    bl stock_colour
+    adr r2, .Lmath
+    mov r0, r4
+    sub r1, r5, #2
+    bl centered_text
+    ldr r0, =0x42e65418        /* small proportional 12 px font */
+    str r0, [r6]
+    mov r0, r4
+    add r1, r5, #22
+    ldr r2, =math_scale_uv
+    ldr r2, [r2]
+    mov r3, #1                 /* compact side label */
+    bl math_draw_vdiv
+    pop {r0, r1}
+    str r0, [r8]
+    str r7, [r6]
+    pop {r4-r8, lr}
+    b 0x4001aab4               /* resume before minus button */
+.Lmath: .asciz "M"
+.ltorg

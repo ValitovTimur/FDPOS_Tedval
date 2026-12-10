@@ -34,6 +34,14 @@ def build():
     text = replace_once(text, detect,
                         f"p.tedval=!!iso&&crc32(iso)===0x{zlib.crc32(iso):08x};"
                         + detect[:-1] + "||p.tedval;")
+    # Real hardware polls a stationary touch. R21 otherwise sends only a press
+    # and release for this button. Feed one additional held sample using the
+    # same pointer queue and clock as the stock centre-button long press.
+    stock_hold = "lastPoint[0]>=955 && lastPoint[1]>=150 && lastPoint[1]<225"
+    selector_hold = (f"lastFrame.isoCRC==='{zlib.crc32(iso):08X}' && "
+                     "lastPoint[1]>=295 && lastPoint[1]<=365")
+    text = replace_once(text, stock_hold, "lastPoint[0]>=955 && "
+                        f"((lastPoint[1]>=150 && lastPoint[1]<225) || ({selector_hold}))")
     # Stock stores a horizontal delay in pixel steps of time/div. Both
     # virtual signal paths must reference the same physical time in seconds.
     delay = "Number(c.m.getBigInt64(SYS-RAM+0x570,true))*1e-12"

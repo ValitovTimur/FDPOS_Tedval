@@ -39,6 +39,7 @@ math_touch:
     strb r3, [r5]
     cmp r3, #0
     blne math_init_display
+    bl math_selector_reset       /* each Math enable starts with the physical CH selector */
     b .Lredraw
 
 .Larrow:

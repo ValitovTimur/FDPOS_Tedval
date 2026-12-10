@@ -17,13 +17,15 @@ STOCK_SHA256 = "6635ddd661fa6aa6a36672c1428e74d0f78913a24fd5a425cebedff0acefd58c
 
 # Addresses apply only to the verified FNIRSI 20250619 application.
 FONT_ATLASES = ((0x4006DDEC, 1131), (0x40072D78, 1077),
-                (0x40076C98, 961), (0x4007A4EC, 1047))
+                (0x40076C98, 961), (0x4007A4EC, 1047), (0x4007DA1C, 939))
 SLOTS = {
     ".height": (0x4001CE48, 4),
     ".rows": (0x4001CE90, 0x4001D5AC - 0x4001CE90),
     ".touch": (0x400527C8, 4),
     ".wave": (0x400346D8, 4),
     ".markers": (0x400346E4, 4),
+    ".selector_touch": (0x4005228C, 4),
+    ".selector_draw": (0x4001AA88, 4),
     ".plot_touch": (0x40051F60, 4),
     ".metrics": (0x4002DCFC, 4),
     **{f".font{i}": (atlas + 4, width) for i, (atlas, width) in enumerate(FONT_ATLASES)},
@@ -58,7 +60,8 @@ def build():
                 packed[column // 8] |= 1 << (column % 8)
         (BUILD / f"font{i}.bits").write_bytes(packed)
 
-    asm = ("math_menu", "math_options", "math_touch", "math_drag", "math_render", "font_metrics")
+    asm = ("math_menu", "math_options", "math_touch", "math_drag", "math_render", "font_metrics",
+           "math_selector", "math_scale")
     for name in asm:
         run(tool("as"), "-mcpu=cortex-a7", "-I", ROOT / "src", "-o", name + ".o", ROOT / "src" / (name + ".S"))
     run(tool("gcc"), "-S", "-mcpu=cortex-a7", "-marm", "-Os", "-ffreestanding",

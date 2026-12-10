@@ -172,3 +172,60 @@ for (const [microvolts, expected] of [
 }
 
 console.log("Passed ARM scale label and sample checks for DC, enable mask, scale, synchronous cancellation, impulses, STOP pan, interpolation and extreme ranges.");
+
+/* Exercise the complete stock side-button dispatcher, including release fall-through.
+ * Poll at exact ticks to distinguish 999 ms from 1000 ms even across timer rollover. */
+const touch = 0x42e68bb0, button = 0x42e6207c;
+const target = symbol("math_selected");
+for (const [offset, bound] of [[2,955],[4,295],[6,1019],[8,365]])
+    cpu.write(button + offset, bound, 2);
+cpu.write(symbol("math_enabled"), 1, 1);
+write(0x664, 0, 1);
+function selectEvent(phase, ms, x = 985, y = 333) {
+    cpu.write(0x42e68cd8, ms >>> 0);
+    cpu.write(touch + 12, phase, 1);
+    cpu.write(touch + 13, phase === 2 ? 0 : 1, 1);
+    cpu.write(touch, phase === 2 ? 0 : x, 2);
+    cpu.write(touch + 2, phase === 2 ? 0 : y, 2);
+    if (phase) {
+        const offset = phase === 1 ? 4 : 8;
+        cpu.write(touch + offset, x, 2);
+        cpu.write(touch + offset + 2, y, 2);
+    }
+    cpu.run(0x40052280);
+}
+function expectTarget(m, ch, reason) {
+    assert.equal(cpu.read(target, 1), m, reason);
+    assert.equal(cpu.read(sys + 0x664, 1), ch, reason);
+}
+const wrapStart = 0xfffffe00;
+selectEvent(1, wrapStart);
+selectEvent(0, wrapStart + 999);
+expectTarget(0, 0, "Early hold");
+selectEvent(0, wrapStart + 1000);
+expectTarget(1, 0, "Hold at 1000 ms across wrap");
+selectEvent(0, wrapStart + 2500);
+selectEvent(2, wrapStart + 3000);
+expectTarget(1, 0, "One action per hold, including release");
+selectEvent(1, 4100);
+selectEvent(2, 4200);
+expectTarget(0, 0, "Tap to leave M");
+selectEvent(1, 5000);
+selectEvent(2, 5999);
+expectTarget(0, 1, "999 ms remains a normal CH tap");
+selectEvent(1, 6000);
+selectEvent(0, 6900, 950, 333);
+selectEvent(2, 7500);
+expectTarget(0, 1, "Leaving the key before threshold cancels the gesture");
+selectEvent(1, 8000);
+selectEvent(2, 9500, 0, 0);
+expectTarget(0, 1, "Cancelled pointer");
+selectEvent(1, 10000);
+selectEvent(2, 11000);
+expectTarget(1, 1, "Hold without an intermediate poll");
+selectEvent(1, 12000);
+selectEvent(0, 13000);
+selectEvent(0, 13500);
+selectEvent(2, 14000);
+expectTarget(0, 1, "Second hold returns to CH2");
+console.log("Passed ARM selector checks for exact hold timing, timer wrap, single delivery, cancellation and CH restore.");

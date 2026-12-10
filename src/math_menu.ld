@@ -8,6 +8,8 @@ SECTIONS {
   .touch 0x400527c8 : { *(.text.math_touch_hook) }
   .wave 0x400346d8 : { *(.text.math_wave_hook) }
   .markers 0x400346e4 : { *(.text.math_marker_hook) }
+  .selector_touch 0x4005228c : { *(.text.math_selector_hook) }
+  .selector_draw 0x4001aa88 : { *(.text.math_scale_draw_hook) }
   .plot_touch 0x40051f60 : { *(.text.math_drag_hook) }
   .metrics 0x4002dcfc : { *(.text.font_metric_hook) }
   /* Each atlas keeps its header, pixel planes and original address. Only its
@@ -15,14 +17,15 @@ SECTIONS {
    * the remaining bytes before the first rendered row. */
   .font0 0x4006ddf0 : { *(.rodata.separators0) *(.text.math_samples.C) *(.text.math_samples.B) *(.text.font_metrics) }
   .font1 0x40072d7c : { *(.rodata.separators1) *(.text.math_samples.A) *(.text.math_scale_label) }
-  .font2 0x40076c9c : { *(.rodata.separators2) *(.text.math_render) }
+  .font2 0x40076c9c : { *(.rodata.separators2) *(.text.math_render) *(.text.math_scale_step) }
   .font3 0x4007a4f0 : { *(.rodata.separators3) *(.text.math_samples.D) *(.text.math_drag) *(.data.math_samples) *(.data.math_drag) }
+  .font4 0x4007da20 : { *(.rodata.separators4) *(.text.math_selector) *(.text.math_scale_draw) *(.data.math_selector) }
   /DISCARD/ : { *(.ARM.attributes) *(.comment) *(.note*) }
 }
 ASSERT(math_popup_open == math_enabled + 1 && math_operation == math_enabled + 2, "Menu state layout changed")
 ASSERT(ADDR(.rows) + SIZEOF(.rows) <= 0x4001d5ac, "Math exceeds original row code")
 ASSERT(SIZEOF(.height) == 4 && SIZEOF(.touch) == 4, "Bad hook width")
-ASSERT(SIZEOF(.font0) <= 1131 && SIZEOF(.font1) <= 1077 && SIZEOF(.font2) <= 961 && SIZEOF(.font3) <= 1047, "Font metadata capacity exceeded")
+ASSERT(SIZEOF(.font0) <= 1131 && SIZEOF(.font1) <= 1077 && SIZEOF(.font2) <= 961 && SIZEOF(.font3) <= 1047 && SIZEOF(.font4) <= 939, "Font metadata capacity exceeded")
 __aeabi_ldivmod = 0x4003453c;
 __aeabi_uldivmod = 0x40034590;
 stock_wave_draw = 0x4003c970;
