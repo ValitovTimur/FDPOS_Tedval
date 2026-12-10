@@ -25,6 +25,10 @@ FONT_ATLASES = ((0x4006DDEC, 1131), (0x40072D78, 1077),
                 (0x40076C98, 961), (0x4007A4EC, 1047), (0x4007DA1C, 939),
                 (0x400809D0, 231), (0x4008279C, 163))
 SLOTS = {
+    ".cursor_background_hook": (0x40031A4C, 0x48),
+    ".cursor_background": (0x40031A9C, 0x40031CA8 - 0x40031A9C),
+    ".cursor_voltages": (0x40032250, 0x40032568 - 0x40032250),
+    ".cursor_row": (0x4003270C, 0x40032A4C - 0x4003270C),
     ".system_disk_height": (0x4001CDA4, 4),
     ".system_menu_end": (0x4001CDD0, 0x4001CE00 - 0x4001CDD0),
     ".channel_copy": (0x40041094, 0x84),
@@ -83,14 +87,14 @@ def build():
     (BUILD / "system_version.txt").write_text(f"FNIRSI {STOCK_VERSION}  /  {MOD_NAME}", encoding="ascii")
 
     asm = ("math_menu", "math_options", "math_touch", "math_drag", "math_render", "font_metrics",
-           "math_selector", "math_scale", "status_strip", "zoom_timebase", "system_version", "math_capture")
+           "math_selector", "math_scale", "status_strip", "zoom_timebase", "system_version", "math_capture", "cursor_hooks")
     for name in asm:
         run(tool("as"), "-mcpu=cortex-a7", "-I", ROOT / "src", "-o", name + ".o", ROOT / "src" / (name + ".S"))
-    c_files = ("math_samples", "math_view", "math_body_pick")
+    c_files = ("math_samples", "math_view", "math_body_pick", "cursor_panel", "math_cursor_values")
     for name in c_files:
         # Samples use the A7's native ARM arithmetic; Thumb-1 keeps plot input
         # and markers inside their original slots and the R21 interpreter's ISA.
-        isa = ("-mcpu=cortex-a7", "-marm") if name == "math_samples" else ("-mcpu=arm926ej-s", "-mthumb")
+        isa = ("-mcpu=cortex-a7", "-marm") if name in ("math_samples", "cursor_panel", "math_cursor_values") else ("-mcpu=arm926ej-s", "-mthumb")
         run(tool("gcc"), "-S", *isa, "-Os", "-ffreestanding",
             "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
             "-o", name + ".s", ROOT / "src" / (name + ".c"))

@@ -1,6 +1,12 @@
 /* Regions replaced within the stock ARM application (20250619 only).
  * Each isolated section is inserted into a hash-verified stock application. */
 SECTIONS {
+  /* Reuse the stock panel's repeated background and Y drawing paths. Leave
+   * shared PC-relative literals, original measurement and HOR code in place. */
+  .cursor_background_hook 0x40031a4c : { *(.text.cursor_background_hook) }
+  .cursor_background 0x40031a9c : { *(.text.cursor_background) *cursor_panel.o(.text) }
+  .cursor_voltages 0x40032250 : { *(.text.cursor_voltage_hook) *(.text.cursor_voltages) *(.text.cursor_geometry) *(.text.math_cursor_values) }
+  .cursor_row 0x4003270c : { *(.text.cursor_row) *cursor_panel.o(.rodata*) }
   .system_disk_height 0x4001cda4 : { *(.text.system_disk_height) }
   .system_menu_end 0x4001cdd0 : { *(.text.system_menu_end) }
   .channel_copy 0x40041094 : { *(.text.math_channel_copy) *(.text.math_capture_source) }
@@ -40,6 +46,8 @@ SECTIONS {
   .font6 0x400827a0 : { *(.rodata.separators6) *(.text.math_view.geometry) *(.text.math_capture_live) }
   /DISCARD/ : { *(.ARM.attributes) *(.comment) *(.note*) }
 }
+ASSERT(SIZEOF(.cursor_background_hook) <= 0x48 && SIZEOF(.cursor_background) <= 0x20c, "Cursor background overlaps stock code")
+ASSERT(SIZEOF(.cursor_voltages) <= 0x318 && SIZEOF(.cursor_row) <= 0x340, "Cursor readout overlaps stock data")
 ASSERT(SIZEOF(.drag_press) <= 0x1e0, "Drag baseline section exceeds stock handler")
 ASSERT(SIZEOF(.lens) <= 0x268, "Zoom overview exceeds stock painter")
 ASSERT(SIZEOF(.zoom_toggle) <= 0x28 && SIZEOF(.zoom_prepare) <= 0x4c && SIZEOF(.zoom_limit) == 4, "Zoom code exceeds original handler")
@@ -82,3 +90,7 @@ stock_font_set = 0x4002cccc;
 stock_span = 0x4002eba8;
 
 stock_vline = 0x4002ebc8;
+stock_cursor_shade = 0x40031710;
+stock_cursor_scale = 0x400301e0;
+stock_cursor_signed = 0x4002d6d4;
+stock_cursor_magnitude = 0x4002d6f8;

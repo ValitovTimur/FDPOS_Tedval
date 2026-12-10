@@ -7,7 +7,7 @@
 ```powershell
 $node = '.\local\tools\simulator\node\node.exe'
 & $node tools/capture-function.cjs build/stock/DPOS350P.iso build/checks/rebuilt-function.png
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.2.iso build/checks/math-function.png --check-math
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.3.iso build/checks/math-function.png --check-math
 ```
 
 Первая команда снимает штатное меню. Вторая сохраняет начальный кадр с Math OFF, затем проверяет независимые зоны нажатия. При несовпадении ожидаемого цвета переключателя, содержимого панели или набора открытых слоёв сценарий завершает процесс с кодом ошибки.
@@ -17,7 +17,7 @@ $node = '.\local\tools\simulator\node\node.exe'
 Дополнительные кадры для нужной последовательности касаний можно получить координатами в пикселях LCD. Первое нажатие в примере открывает подменю при OFF, второе выбирает CH2 − CH1. PNG каждого шага сохраняется рядом с первым кадром.
 
 ```powershell
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.2.iso build/checks/sequence.png 505,260 860,294
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.3.iso build/checks/sequence.png 505,260 860,294
 ```
 
 ## Проверка осциллограммы
@@ -66,10 +66,10 @@ $node = '.\local\tools\simulator\node\node.exe'
 ## Версии в System
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.2.iso build/checks/system-versions.png --check-system
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.3.iso build/checks/system-versions.png --check-system
 ```
 
-Сценарий открывает System на заводском и модифицированном ISO и сравнивает всю панель по пикселям. В текущей сборке различаются 802 чёрных пикселя подписи высотой 8 пикселей. Проверяются английский и русский интерфейсы, касание самой строки, открытие соседнего диалога форматирования и восстановление осциллограммы после закрытия меню. [Кадр из симулятора](evidence/system-versions.png)
+Сценарий открывает System на заводском и модифицированном ISO и сравнивает всю панель по пикселям. В текущей сборке различаются 803 чёрных пикселя подписи высотой 8 пикселей. Проверяются английский и русский интерфейсы, касание самой строки, открытие соседнего диалога форматирования и восстановление осциллограммы после закрытия меню. [Кадр из симулятора](evidence/system-versions.png)
 
 ## Двухпанельный Zoom
 
@@ -111,17 +111,29 @@ $node = '.\local\tools\simulator\node\node.exe'
 
 | Инструмент | Что проверено |
 | --- | --- |
-| Cursor X, Cursor Y, Measure, Browser и Function | На STOP курсоры включались по одному и вместе. После выключения курсоров и закрытия каждого из трёх меню пиксели области графика восстановились. Добавление показаний M в таблицу Cursor Y остаётся в TODO |
+| Cursor X, Cursor Y, Measure, Browser и Function | На STOP курсоры включались по одному и вместе. После выключения курсоров и закрытия каждого из трёх меню пиксели области графика восстановились. Показания M в обычном режиме и Zoom проверяются отдельным сценарием ниже |
 | X-Y и медленная развёртка | Штатная логика выводит прибор из Zoom при X-Y, при медленной развёртке в RUN и на предельной короткой развёртке. При возврате из X-Y доступна обычная осциллограмма. Zoom можно выбрать снова |
 | Color temperature | На обеих панелях проверена смена палитры физических трасс. Собственная температурная окраска M остаётся в TODO |
 | PNG, Screenshot и Capture browser | Кнопка Save PNG сформировала снимок Zoom. Все пиксели декодированного PNG совпали с экраном, включая M. Виртуальный прибор R21 требует карту памяти для записи. Штатная Screenshot на обоих ISO достигла лимита инструкций при построении миниатюры, а при увеличенном лимите заводской ISO запросил карту. Файловый цикл Capture Output → Capture browser → генератор остаётся отдельной задачей. [Условия проверки](../TODO.md#capture-output) |
+
+## Совместная проверка Cursor X, Cursor Y и Math
+
+Включите Math и оба курсора. В левом столбце видны окна HOR, CH1, CH2 и M. Тест перетаскивает V1, V2, H1 и ноль M, меняет только масштаб M, затем проверяет обычную сетку, Zoom и отключение обоих входов. На контрольном кадре M показывает +241 мВ и −61,9 мВ. Расстояние между уровнями — 303 мВ. При входе в Zoom все три числа сохраняются. [Обычный экран](evidence/math-cursors.png) · [Zoom](evidence/math-cursors-zoom.png)
+
+```powershell
+& $node tools/test-math-cursors.cjs build/checks/cursors
+& $node tools/check-cursor-panels.cjs
+& $node tools/check-math-samples.cjs
+```
+
+Первая команда записывает кадры LCD в указанную папку. Вторая сравнивает штатные показания и пиксели с заводским образом, а также проверяет, что видимые автоизмерения помещаются под столбцом курсоров. Третья сверяет уровни M с заводским расчётом при одинаковом нуле и В/дел, включая совпадающие и переставленные курсоры. [Проверка экрана](../tools/test-math-cursors.cjs) · [Сравнение с оригиналом](../tools/check-cursor-panels.cjs)
 
 ## Восстановление нижней полосы
 
 Из корня проекта запустите проверку, которая сравнивает нижние 48 строк LCD до открытия и после закрытия Function.
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.2.iso build/checks/function-restore.png --check-restore
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.3.iso build/checks/function-restore.png --check-restore
 ```
 
 Тест охватывает четыре случая. Это открытие и закрытие при выключенной Math, закрытие Function вместе с открытым подменю после выбора операции и включения Math, повторное открытие и закрытие при включённой Math, а также закрытие после изменения масштаба CH1. В предыдущей сборке первый сценарий оставлял 2 452 пикселя меню. После исправления в каждом сценарии все 49 056 пикселей нижней полосы совпали со своим исходным кадром. [До и после исправления](evidence/function-footer-comparison.png)

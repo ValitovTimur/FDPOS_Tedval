@@ -517,3 +517,56 @@ function checkCaptureWhileDragging() {
 }
 checkCaptureWhileDragging();
 console.log("Passed ARM CH drag with frozen Q6, three Math operations, RUN/STOP, both Zoom panes, roll, saved waves and re-enabled inputs.");
+
+// Check M against the factory cursor calculator with a physical channel aligned
+// to the same zero and gain. Stop the factory painter after it commits Y1/Y2/Δ,
+// before it reads any timebase or draws widgets.
+function checkMathCursorValues() {
+    const stockView = new DataView(new ArrayBuffer(0x4000000));
+    const factory = fs.readFileSync(path.join(root, "build/stock/app.bin"));
+    new Uint8Array(stockView.buffer).set(factory);
+    const stock = new decoder.DisplayCPU(stockView, new Map([
+        [0x40031998, guest => { guest.resumeAt = 0xfffffff0; }]
+    ]));
+    const valuesAt = (view, address) => view.getBigInt64(address - 0x40000000, true);
+    const calculate = symbol("math_cursor_values");
+    const zeroY = symbol("math_zero_y");
+    const top = 48, height = 503;
+    const cases = [
+        // zero relative to top+1, cursor offsets from zero, µV/div, pixels/div
+        [250, 0, 0, 500000, 63],
+        [250, -63, 63, 500000, 63],
+        [250, 63, -63, 500000, 63],
+        [161, -2, -3, 2000, 63],
+        [161, 3, 2, 2000, 63],
+        [351, -225, 71, 2000000000, 63],
+        [118, 260, -86, 1000000000, 61],
+    ];
+    for (const zoom of [0, 1]) {
+        for (const [zero, a, b, gain, division] of cases) {
+            for (const guest of [cpu, stock]) {
+                guest.write(sys + 6, top, 2);
+                guest.write(sys + 10, height, 2);
+                guest.write(sys + 0x20, division, 2);
+                guest.write(sys + 0x2aa, zoom, 1);
+                guest.write(sys + 0x810, zero + a);
+                guest.write(sys + 0x814, zero + b);
+            }
+            stock.write(sys + 0x803, 1, 1);
+            stock.write(sys + 0x60, height - 2 - zero);
+            stockView.setBigInt64(sys - 0x40000000 + 0x50, BigInt(gain), true);
+            stock.run(0x40031794);
+            const factoryValues = [0x838, 0x840, 0x858].map(off => valuesAt(stockView, sys + off));
+            const [y1, y2] = [a, b].map(dy => -BigInt(dy) * BigInt(gain) / BigInt(division));
+            assert.deepEqual(factoryValues, [y1, y2, y2-y1]);
+
+            cpu.write(zeroY, top + 1 + zero);
+            cpu.write(scale, gain);
+            cpu.run(calculate, [context]);
+            assert.deepEqual([0,8,16].map(off => valuesAt(memory, context+off)), factoryValues,
+                "Math cursor readings vs factory: "+[zoom, zero, a, b, gain, division]);
+        }
+    }
+}
+checkMathCursorValues();
+console.log("Passed ARM Y1, Y2 and delta in normal and Zoom modes against factory readings, including signed 64-bit scales.");
