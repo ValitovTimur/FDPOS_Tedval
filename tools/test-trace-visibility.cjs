@@ -92,8 +92,8 @@ async function run() {
         return {layers:panel.menu(), x1,y1,x2,y2,count};
       }, {x:cardX(ch),ch,ink:eyeInk[state]});
       assert.deepEqual(info.layers,[...main,13+ch]);
-      assert.deepEqual([info.x1,info.y1,info.x2,info.y2],[0,0,59,27],"Eye occupies same 60×28 slot as ON/OFF");
-      assert.ok(info.count>60 && info.count<1000,"Expected an eye silhouette in " + state + " color");
+      assert.deepEqual([info.x1,info.y1,info.x2,info.y2],[12,5,47,22],"36×18 eye centered in its 60×28 touch area");
+      assert.ok(info.count>60 && info.count<36*18,"Expected an eye silhouette in " + state + " color");
     }
     async function change(ch, via) {
       if (via==="card") { await card(ch); await eye(ch); } else { await options(); await tile(ch); }
@@ -169,15 +169,27 @@ async function run() {
 
     await move(10,300,-120); await tap(985,407); await inputs(ch1,ch2);
     await switches(0,3,0);
-    await card(0); await checkEye(0,"visible");
-    const eyeRow = () => crop(1,63,450,47);
-    const visibleRow = await eyeRow();
-    await eye(0); await checkEye(0,"hidden"); const hiddenRow = await eyeRow();
-    await tap(cardX(0)+356,85); await switches(1,3,0); // Gap before hardware switch.
-    await tap(395,85); await checkEye(0,"disabled"); const disabledRow=await eyeRow();
-    await eye(0); await switches(1,2,0); await close();
-    await options(); await checkTiles([false,true]); await tile(0); await switches(1,2,0); await close();
-    await card(0); await tap(395,85); await checkEye(0,"hidden"); await close();
+    async function exerciseEye(ch) {
+      const x = cardX(ch), hidden = 1 << ch, enabled = 3 ^ hidden;
+      const row = () => crop(x,63,450,47);
+      await card(ch); await checkEye(ch,"visible");
+      const visibleRow = await row();
+      // Both corners lie inside the legacy hit area, outside the smaller drawing.
+      await tap(x+288,73); await switches(hidden,3,0); await checkEye(ch,"hidden");
+      const hiddenRow = await row();
+      await tap(x+343,96); await switches(0,3,0);
+      await eye(ch); await switches(hidden,3,0);
+      await tap(x+356,85); await switches(hidden,3,0); // Gap before hardware switch.
+      await tap(x+394,85); await switches(hidden,enabled,0); await checkEye(ch,"disabled");
+      const disabledRow = await row();
+      await eye(ch); await switches(hidden,enabled,0); await close();
+      await options(); await checkTiles([ch!==0,ch!==1]);
+      await tile(ch); await switches(hidden,enabled,0); await close();
+      await card(ch); await tap(x+394,85); await switches(hidden,3,0);
+      await checkEye(ch,"hidden"); await close();
+      return [visibleRow,hiddenRow,disabledRow];
+    }
+    const cardRows = await exerciseEye(0);
     checkTraces(await graph(),1,0);
     await options(); await tile(0); await tile(1); await checkTiles([true,false]); await close();
     checkTraces(await graph(),2,0);
@@ -212,6 +224,8 @@ async function run() {
     assert.notEqual(after.panes[0].hash[2],before.panes[0].hash[2],"Math stopped following the hidden input");
     await math(); checkTraces(await graph(),3,0);
     await change(0,"card"); await change(1,"math"); checkTraces(await graph(),0,0);
+    await exerciseEye(1);
+    await change(1,"card"); await switches(0,3,0);
 
     // Lossless crops of the actual Math submenu and all three states of one card.
     const montage=await page.evaluate(async ({optsImage, rows})=>{
@@ -221,7 +235,7 @@ async function run() {
       ctx.drawImage(await source(optsImage),0,0);
       for(let i=0;i<rows.length;i++) ctx.drawImage(await source(rows[i]),405,51*i);
       return canvas.toDataURL("image/png");
-    },{optsImage,rows:[visibleRow,hiddenRow,disabledRow]});
+    },{optsImage,rows:cardRows});
     await fs.writeFile(path.join(output,"trace-visibility-controls.png"),Buffer.from(montage.split(",")[1],"base64"));
     console.log("PASS",expectedCrc,"synchronized tiles/eyes, three eye colors, all masks in both modes, unchanged Q6 and M in STOP and heat, new hidden CH2 capture in RUN.");
   } finally { await browser.close(); }

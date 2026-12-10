@@ -6,7 +6,10 @@
 #define TOUCH ((volatile unsigned char *)0x42e68bb0u)
 #define TOUCH_HALF(off) (*(const volatile unsigned short *)(TOUCH + (off)))
 
-enum { EYE_X = 286, EYE_Y = 22, EYE_WIDTH = 60, EYE_HEIGHT = 28, SWITCH_X = 370 };
+enum {
+    EYE_X = 286, EYE_Y = 22, EYE_WIDTH = 60, EYE_HEIGHT = 28, SWITCH_X = 370,
+    GLYPH_WIDTH = 36, GLYPH_HEIGHT = 18
+};
 unsigned char math_trace_hidden_mask __attribute__((section(".data.channel_visibility"))) = 0;
 
 extern void stock_colour(unsigned int colour);
@@ -35,26 +38,27 @@ void draw_channel_eye(int switch_x, int switch_y, unsigned int enabled, unsigned
 {
     /* Upper lid, mirrored at its centre. Separate spans leave the background
      * of the native row visible around the pupil in every button state. */
-    static const unsigned char rim[] = {22,18,15,13,11,9,8,7,5,4,3,2,1,0};
-    static const unsigned char pupil[] = {2,4,5,6,6,7,7};
+    static const unsigned char rim[] = {13, 10, 8, 6, 4, 3, 2, 1, 0};
+    static const unsigned char pupil[] = {2, 3, 4, 4};
     unsigned int colour = WORD(0x3dd570); /* factory disabled switch */
     if (enabled)
         colour = (math_trace_hidden_mask & (1u << ch)) ? 0x880015u : WORD(0x3dd56c);
     stock_colour(colour);
-    int x = switch_x + EYE_X - SWITCH_X;
-    int y = switch_y + 2;  /* stock switch's coloured body starts at +2 */
-    for (int row = 0; row < EYE_HEIGHT; ++row) {
-        int j = row < EYE_HEIGHT / 2 ? row : EYE_HEIGHT - 1 - row;
+    /* Centre the glyph in the original touch area. The switch body starts at +2. */
+    int x = switch_x + EYE_X - SWITCH_X + (EYE_WIDTH - GLYPH_WIDTH) / 2;
+    int y = switch_y + 2 + (EYE_HEIGHT - GLYPH_HEIGHT) / 2;
+    for (int row = 0; row < GLYPH_HEIGHT; ++row) {
+        int j = row < GLYPH_HEIGHT / 2 ? row : GLYPH_HEIGHT - 1 - row;
         int left = rim[j];
         if (j < 2) {
-            stock_span(y + row, x + left, x + EYE_WIDTH - 1 - left);
+            stock_span(y + row, x + left, x + GLYPH_WIDTH - 1 - left);
         } else {
-            int inside = rim[j - 2] + 2;
+            int inside = rim[j - 2];
             stock_span(y + row, x + left, x + inside);
-            stock_span(y + row, x + EYE_WIDTH - 1 - inside, x + EYE_WIDTH - 1 - left);
-            if (j >= 7) {
-                int radius = pupil[j - 7];
-                stock_span(y + row, x + EYE_WIDTH / 2 - radius, x + EYE_WIDTH / 2 - 1 + radius);
+            stock_span(y + row, x + GLYPH_WIDTH - 1 - inside, x + GLYPH_WIDTH - 1 - left);
+            if (j >= 5) {
+                int radius = pupil[j - 5];
+                stock_span(y + row, x + GLYPH_WIDTH / 2 - radius, x + GLYPH_WIDTH / 2 - 1 + radius);
             }
         }
     }
