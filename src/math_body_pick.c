@@ -1,7 +1,7 @@
 /* Select M from the last presented 1022 x 600 RGB565 LCD. This sees the
  * same clipping, pan and Zoom shading as the user, including under STOP.
  * Call on first contact after testing the three left tags. */
-#include "math_view.h"
+#include "math_samples.h"
 
 #define SYS_HALF(offset) (*(const volatile unsigned short *)(0x40544e68u + (offset)))
 #define LCD_WIDTH 1022
@@ -25,15 +25,19 @@ int pick_math_body(int x, int y, int view)
     int radius = PICK_RADIUS;
     if (x >= right - 19 || y < top + 19) radius = 0;
     int nearest = radius * radius + 1;
-    for (int dy = -radius; dy <= radius; ++dy) {
-        int row = y + dy;
-        if (row < top || row > bottom) continue;
-        for (int dx = -radius; dx <= radius; ++dx) {
-            int col = x + dx, squared = dx * dx + dy * dy;
-            if (col < left + 19 || col > right || squared >= nearest) continue;
-            unsigned short ink = lcd[row * LCD_WIDTH + col];
-            if (ink == TRACE_INK || (view == VIEW_OVERVIEW && ink == OVERVIEW_INK))
-                nearest = squared;
+    if (*(const volatile unsigned char *)(0x40544e68u + 0x653)) {
+        nearest = math_heat_distance(x, y, view, radius);
+    } else {
+        for (int dy = -radius; dy <= radius; ++dy) {
+            int row = y + dy;
+            if (row < top || row > bottom) continue;
+            for (int dx = -radius; dx <= radius; ++dx) {
+                int col = x + dx, squared = dx * dx + dy * dy;
+                if (col < left + 19 || col > right || squared >= nearest) continue;
+                unsigned short ink = lcd[row * LCD_WIDTH + col];
+                if (ink == TRACE_INK || (view == VIEW_OVERVIEW && ink == OVERVIEW_INK))
+                    nearest = squared;
+            }
         }
     }
     if (nearest > radius * radius) return 0;

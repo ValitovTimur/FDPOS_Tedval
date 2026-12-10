@@ -31,6 +31,7 @@ wave_and_math:
     pop {r4, lr}
     b math_render
 
+.global markers_and_math
 markers_and_math:
     push {r4, lr}
     bl stock_marker_draw
@@ -39,7 +40,7 @@ markers_and_math:
 
 .global math_render, math_draw_marker
 math_render:
-    ldr r0, =math_samples_render
+    ldr r0, =math_wave_in_view
     b math_for_each_view
 math_draw_marker:
     adr r0, math_marker_in_view

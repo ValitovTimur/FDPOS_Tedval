@@ -7,7 +7,7 @@
 ```powershell
 $node = '.\local\tools\simulator\node\node.exe'
 & $node tools/capture-function.cjs build/stock/DPOS350P.iso build/checks/rebuilt-function.png
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.4.iso build/checks/math-function.png --check-math
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.5.iso build/checks/math-function.png --check-math
 ```
 
 Первая команда снимает штатное меню. Вторая сохраняет начальный кадр с Math OFF, затем проверяет независимые зоны нажатия. При несовпадении ожидаемого цвета переключателя, содержимого панели или набора открытых слоёв сценарий завершает процесс с кодом ошибки.
@@ -17,7 +17,7 @@ $node = '.\local\tools\simulator\node\node.exe'
 Дополнительные кадры для нужной последовательности касаний можно получить координатами в пикселях LCD. Первое нажатие в примере открывает подменю при OFF, второе выбирает CH2 − CH1. PNG каждого шага сохраняется рядом с первым кадром.
 
 ```powershell
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.4.iso build/checks/sequence.png 505,260 860,294
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.5.iso build/checks/sequence.png 505,260 860,294
 ```
 
 ## Проверка осциллограммы
@@ -66,7 +66,7 @@ $node = '.\local\tools\simulator\node\node.exe'
 ## Аккумулятор и версии в System
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.4.iso build/checks/system-versions.png --check-system
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.5.iso build/checks/system-versions.png --check-system
 ```
 
 Тест открывает System на заводском и модифицированном ISO и сравнивает штатную область меню по пикселям. Затем меняет усреднённый код АЦП при открытой панели и проверяет показания и заливку значка. При коде 41 получаем 4086 мВ и видим `91% 4.09 V`. При коде 28 получаем 3658 мВ и видим `18% 3.66 V`. Оба значения выводит код ISO. В модели `panel.setBatteryAdc(code)` задаёт вход для штатного пересчёта по калибровке. [Основной кадр](evidence/system-versions.png) · [Низкий заряд](evidence/system-battery-low.png) · [Обе строки крупно](evidence/system-battery-detail.png)
@@ -119,8 +119,23 @@ $node = '.\local\tools\simulator\node\node.exe'
 | --- | --- |
 | Cursor X, Cursor Y, Measure, Browser и Function | На STOP курсоры включались по одному и вместе. После выключения курсоров и закрытия каждого из трёх меню пиксели области графика восстановились. Показания M в обычном режиме и Zoom проверяются отдельным сценарием ниже |
 | X-Y и медленная развёртка | Штатная логика выводит прибор из Zoom при X-Y, при медленной развёртке в RUN и на предельной короткой развёртке. При возврате из X-Y доступна обычная осциллограмма. Zoom можно выбрать снова |
-| Color temperature | На обеих панелях проверена смена палитры физических трасс. Собственная температурная окраска M остаётся в TODO |
+| Color temperature | Включение в Function переключает M на штатную температурную палитру. У математической трассы своя плотность попаданий в каждой панели. Маркеры остаются коричневыми |
 | PNG, Screenshot и Capture browser | Кнопка Save PNG сформировала снимок Zoom. Все пиксели декодированного PNG совпали с экраном, включая M. Виртуальный прибор R21 требует карту памяти для записи. Штатная Screenshot на обоих ISO достигла лимита инструкций при построении миниатюры, а при увеличенном лимите заводской ISO запросил карту. Файловый цикл Capture Output → Capture browser → генератор остаётся отдельной задачей. [Условия проверки](../TODO.md#capture-output) |
+
+## Цветовая температура M
+
+Включите **Function → Math** и **Color temperature**. Рабочий HTML исполняет температурный отрисовщик M из ISO. Симулятор R21 ускоряет вывод физических CH1 и CH2 и даёт каждому из них один цвет. Поэтому по цветам этих двух трасс в HTML нельзя судить о том, как выглядят физические каналы на дисплее прибора.
+
+```powershell
+& $node tools/test-math-temperature.cjs build/checks/temperature
+& $node tools/check-math-sweep.cjs
+```
+
+В контрольном кадре на оба входа подаётся одинаковый сигнал 75 кГц. В трёх сегментах **CH1 − CH2** даёт 0 В. В четвёртом тест поднимает CH2 на 200 мВ на уровне входных отсчётов, поэтому разность равна −200 мВ. В результате частая нулевая линия красная, редкая нижняя — голубая. [Два уровня разности](evidence/math-temperature-density.png)
+
+Для суммы тот же тест переключает OFF/ON на замороженной записи, меняет **Waveform light**, тянет цветную линию и проверяет обе панели Zoom. [OFF](evidence/math-temperature-off.png) · [ON](evidence/math-temperature-on.png) · [Zoom](evidence/math-temperature-zoom.png)
+
+Первый тест управляет тумблерами в Function и читает пиксели LCD. Второй исполняет обработчик частичного обновления Roll и проверяет вывод полосы. Дополнительно он сверяет положение M с расчётом для трёх операций и четырёх сочетаний включённых входов при разных В/дел CH1, CH2 и M. [Проверка экрана](../tools/test-math-temperature.cjs) · [Проверка Roll](../tools/check-math-sweep.cjs)
 
 ## Совместная проверка Cursor X, Cursor Y и Math
 
@@ -139,7 +154,7 @@ $node = '.\local\tools\simulator\node\node.exe'
 Из корня проекта запустите проверку, которая сравнивает нижние 48 строк LCD до открытия и после закрытия Function.
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.4.iso build/checks/function-restore.png --check-restore
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.5.iso build/checks/function-restore.png --check-restore
 ```
 
 Тест охватывает четыре случая. Это открытие и закрытие при выключенной Math, закрытие Function вместе с открытым подменю после выбора операции и включения Math, повторное открытие и закрытие при включённой Math, а также закрытие после изменения масштаба CH1. В предыдущей сборке первый сценарий оставлял 2 452 пикселя меню. После исправления в каждом сценарии все 49 056 пикселей нижней полосы совпали со своим исходным кадром. [До и после исправления](evidence/function-footer-comparison.png)

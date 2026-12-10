@@ -1,5 +1,5 @@
 /* Stock 20250619. A complete Y(t) capture segment supplies both operands. */
-#include "math_view.h"
+#include "math_samples.h"
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -31,12 +31,6 @@ SAMPLE_CODE("A") void math_init_scale(void)
     math_scale_uv = BYTE(0x102) && (!BYTE(0x3e) || ch2 > ch1) ? ch2 : ch1;
 }
 
-struct conversion {
-    int weight1, weight2;
-    s64 baseline;
-    s64 divisor;
-};
-
 /* measure_channel (0x40032e0c) uses Q6, electrical zero and probe-scaled
  * uV/div. The common pixels/div cancels when expressed in M pixels. The
  * Q6 buffers already include calibration, coupling and digital gain. */
@@ -51,12 +45,6 @@ static inline int pixels(s64 value, s64 divisor)
     return (int)((value >= 0 ? value + divisor / 2 : value - divisor / 2) / divisor);
 }
 
-struct window {
-    s64 position, step;
-    s64 first_q16, end_q16;
-    int end;
-};
-
 struct channel_calibration {
     u32 gain;
     int zero;
@@ -65,7 +53,7 @@ struct channel_calibration {
 struct channel_calibration math_capture_calibration[2]
     __attribute__((section(".data.math_capture"))) = {{~0u, 0}, {0, 0}};
 
-static SAMPLE_CODE("B") void conversion_setup(struct conversion *c, int q,
+SAMPLE_CODE("B") void conversion_setup(struct conversion *c, int q,
                                               int ch1, int ch2, int view)
 {
     /* A completed first segment or sweep owns its vertical calibration until
@@ -97,7 +85,7 @@ static SAMPLE_CODE("B") void conversion_setup(struct conversion *c, int q,
     c->divisor = (s64)(math_scale_uv / 1000) * (view ? 3 * q : q);
 }
 
-static SAMPLE_CODE("C") int window_setup(struct window *w, int xdiv, int stopped, int detail)
+SAMPLE_CODE("C") int window_setup(struct window *w, int xdiv, int stopped, int detail)
 {
     /* SYS+0x530 is the rate of the Q6 arrays in mHz. acquisition_timing_setup
      * exits before modifying it under STOP. At 5 ns/div stock resamples up to
@@ -178,16 +166,17 @@ static SAMPLE_CODE("D") int column_range(const struct conversion *c, const struc
     return 1;
 }
 
-SAMPLE_CODE("A") void math_samples_render(struct plot_context *context)
+__attribute__((section(".text.heat_brown")))
+void math_samples_range(struct plot_context *context, int first, int last)
 {
-    int width = HALF(8), x0 = HALF(4), xdiv = HALF(0x1c);
+    int width = HALF(8), origin = HALF(4)+1, xdiv = HALF(0x1c);
     int q = (int)WORD(0x1c0), stopped = BYTE(0x3c);
     if (!math_scale_uv || width < 3 || width > 1022 || !xdiv || q <= 0 || q > 128) return;
 
     int ch1 = BYTE(0x3e), ch2 = BYTE(0x102);
     if (!ch1 && !ch2) {
-        for (int x = 1; x < width; ++x)
-            math_plot_column(x0 + x, 0, 0, context);
+        for (int x = first; x <= last; ++x)
+            math_plot_column(x, 0, 0, context);
         return;
     }
 
@@ -195,12 +184,26 @@ SAMPLE_CODE("A") void math_samples_render(struct plot_context *context)
     struct window w;
     conversion_setup(&c, q, ch1, ch2, context->view);
     if (!c.divisor || !window_setup(&w, xdiv, stopped, context->view == VIEW_DETAIL)) return;
-    s64 position = w.position;
-    for (int x = 1; x < width; ++x, position += w.step) {
+    int start = first > origin ? first - 1 : first;
+    s64 position = w.position + (start-origin)*w.step;
+    for (int x = start; x <= last; ++x, position += w.step) {
         s64 low, high;
         if (!column_range(&c, &w, position, &low, &high)) continue;
         int a = pixels(low, c.divisor);
         int b = low == high ? a : pixels(high, c.divisor);
-        math_plot_column(x0 + x, a, b, context);
+        if (x == first-1) {
+            context->previous_x = x;
+            context->previous_top = context->zero - b;
+            context->previous_bottom = context->zero - a;
+        } else {
+            math_plot_column(x, a, b, context);
+        }
     }
+}
+
+
+SAMPLE_CODE("A") void math_samples_render(struct plot_context *context)
+{
+    int first = HALF(4) + 1;
+    math_samples_range(context, first, first + HALF(8) - 2);
 }

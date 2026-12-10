@@ -33,6 +33,9 @@ def build():
     calibration = re.search(r"^\s*(0x[0-9a-fA-F]+)\s+math_capture_calibration\s*$", link_map, re.MULTILINE)
     if not calibration:
         raise SystemExit("Missing Math capture calibration in math.map. Rebuild the Math ISO first.")
+    math_enabled = re.search(r"^\s*(0x[0-9a-fA-F]+)\s+math_enabled\s*$", link_map, re.MULTILINE)
+    if not math_enabled:
+        raise SystemExit("Missing Math enable flag in math.map.")
     image = base64.b64encode(iso).decode("ascii")
     text = replace_once(text, "let selectedIso=bundledIso, isoName=null;",
                         f"let selectedIso=from64('{image}'), isoName='{ISO.name}';")
@@ -45,6 +48,7 @@ def build():
                         "const projectCrc=iso?crc32(iso):null;"
                         f"p.mathCaptureCalibration=projectCrc===0x{zlib.crc32(iso):08x}?{calibration[1]}:0;"
                         "p.projectCapture=projectCrc===0x0c65d29e||!!p.mathCaptureCalibration;"
+                        f"c.projectMathEnabled=p.mathCaptureCalibration?{math_enabled[1]}:0;"
                         + detect[:-1] + """||p.projectCapture;
   if(p.projectCapture){
     // R21 resumes from a running instrument checkpoint and omits the power
@@ -65,6 +69,23 @@ def build():
     p.hooks.set(0x40041918,acquire);  // full acquisition
     p.hooks.set(0x4004191c,acquire);  // slow sweep
   }""")
+    # GCC uses the ARM-state multiply-subtract instruction in the integer
+    # scale reduction. The original R21 display CPU only decodes Thumb MLS.
+    multiply = "    if((w&0xfc000f0)===0x0000090)"
+    text = replace_once(text, multiply, """    if((w&0x0ff000f0)===0x00600090){
+      r[n]=r[d]-Math.imul(r[m],r[(w>>>8)&15]);
+      return;
+    }
+""" + multiply)
+    # R21 normally replaces both physical painters with a fast display model.
+    # Our ISO runs its native density calculation over up to 201000 pairs in
+    # each pane. Two dense Zoom panes can exceed the normal UI step budget.
+    runner = "  run(entry,args=[],max=15000000) {"
+    text = replace_once(text, runner, runner + """
+    if ((entry===0x4003ca88 || entry===0x40052098) && this.projectMathEnabled &&
+        this.read(this.projectMathEnabled,1) && this.read(0x40544e68+0x653,1))
+      max=Math.max(max,250000000);
+""")
     # Real hardware polls a stationary touch. R21 otherwise sends only a press
     # and release for this button. Feed one additional held sample using the
     # same pointer queue and clock as the stock centre-button long press.
@@ -79,8 +100,14 @@ def build():
     if text.count(delay) != 2:
         raise SystemExit("Unexpected R21 horizontal delay conversion")
     text = text.replace(delay, delay + "/(this.panel.projectCapture?c.read(SYS+0x1c,2):1)")
-    epoch = "(this.acqCenter||0)"
-    text = replace_once(text, epoch, epoch + "-(this.panel.projectCapture?(this.acqPan||0):0)")
+    capture_model = (ROOT / "tools/simulator-capture.js").read_text(encoding="utf-8")
+    text = replace_once(text, "  captureADC(){", capture_model + "\n  captureADC(){")
+    trigger = "      const triggerIndex=c.read(SYS+0x38c);"
+    text = replace_once(text, trigger, """      if(this.panel.projectCapture){
+        this.captureChannelSegments(k,sig,rate,gain,zero,off);
+        continue;
+      }
+""" + trigger)
     # captureADC returns early on STOP, an empty buffer or an invalid rate.
     # A virtual sweep fills all n words at once. The native dispatcher commits
     # period, horizontal index, delay, sample rate, gains and zeros together.

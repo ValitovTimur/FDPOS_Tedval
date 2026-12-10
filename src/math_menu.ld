@@ -1,6 +1,12 @@
 /* Regions replaced within the stock ARM application (20250619 only).
  * Each isolated section is inserted into a hash-verified stock application. */
 SECTIONS {
+  /* 3072 Chinese 14x14 glyphs lose only their zero padding; glyphs past the
+   * prefix keep their original binary layout. The remaining bytes hold Math. */
+  .math_heat 0x40012c40 : { *(.text.heat_glyph) *(.text.heat_brown) *(.text.heat_sweep) *math_heat.o(.text*) *math_heat.o(.rodata*) *math_heat.o(.data*) *(.text.math_body_pick) }
+  .sweep_markers 0x4003c530 : { *(.text.math_sweep_markers_hook) }
+  .sweep_progress 0x400419a0 : { *(.text.math_sweep_progress_hook) }
+  .gb_hook 0x4002cdc4 : { *(.text.gb_hook) }
   /* Reuse the stock panel's repeated background and Y drawing paths. Leave
    * shared PC-relative literals, original measurement and HOR code in place. */
   .battery_hook 0x4004a308 : { *(.text.battery_hook) }
@@ -39,7 +45,7 @@ SECTIONS {
    * first row (the glyph separators) is packed; the linker inserts code in
    * the remaining bytes before the first rendered row. */
   .font0 0x4006ddf0 : { *(.rodata.separators0) *(.text.math_render) *(.text.math_scale_draw) *(.text.math_scale_label) *(.text.math_drag) *(.data.math_selector) }
-  .font1 0x40072d7c : { *(.rodata.separators1) *(.text.math_selector) *(.text.math_body_pick) *(.text.system_version) }
+  .font1 0x40072d7c : { *(.rodata.separators1) *(.text.math_selector) *(.text.system_version) }
   .font2 0x40076c9c : { *(.rodata.separators2) *(.text.math_samples.A) *(.text.math_scale_step) *(.data.math_samples) *(.data.math_capture) }
   .font3 0x4007a4f0 : { *(.rodata.separators3) *(.text.math_samples.D) *(.text.math_samples.B) *(.text.status_strip) *(.data.math_drag) }
   .font4 0x4007da20 : { *(.rodata.separators4) *(.text.math_samples.C) *(.text.font_metrics) }
@@ -97,3 +103,6 @@ stock_cursor_shade = 0x40031710;
 stock_cursor_scale = 0x400301e0;
 stock_cursor_signed = 0x4002d6d4;
 stock_cursor_magnitude = 0x4002d6f8;
+
+memset = 0x400356e4;
+memcpy = 0x40035724;

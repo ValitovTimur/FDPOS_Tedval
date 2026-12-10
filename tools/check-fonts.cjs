@@ -28,10 +28,34 @@ function nativeFonts(file) {
     const width = app.readUInt16BE(base), height = app.readUInt16BE(base + 2);
     return app.subarray(base + 4 + width, base + 4 + height * width);
   });
-  return {descriptors, pixels};
+  return {descriptors, pixels, cpu};
 }
 const original = nativeFonts("build/stock/app.bin");
 const modified = nativeFonts("build/math/app.bin");
 assert.deepEqual(modified.descriptors, original.descriptors);
 for (let index = 0; index < 9; ++index) assert.deepEqual(modified.pixels[index], original.pixels[index]);
 console.log("PASS All nine native font descriptors and all nine glyph pixel planes match stock byte-for-byte.");
+
+// The 14x14 GB2312 glyphs have their own painter. Capture its pixel_put calls
+// from stock and mod, including the boundary between the two storage formats.
+function glyphPainter(cpu) {
+  const rows = new Uint16Array(14);
+  let origin;
+  cpu.hooks.set(0x4002eb70, c => {
+    const x = (c.r[0] - origin) & 0xffff, y = (c.r[1] - origin) & 0xffff;
+    assert.ok(x < 14 && y < rows.length, "Glyph pixel outside its 14x14 cell");
+    rows[y] |= 1 << x;
+  });
+  return function paint(index) {
+    origin = index % 2 ? 18 : 65530;
+    rows.fill(0);
+    const code = ((0xb0 + Math.floor(index / 94)) << 8) | (0xa1 + index % 94);
+    cpu.run(0x4002cdc4, [origin, origin, code]);
+    return rows;
+  };
+}
+const stockGlyph = glyphPainter(original.cpu), modGlyph = glyphPainter(modified.cpu);
+for (let index = 0; index < 3755; index++) {
+  assert.deepEqual(modGlyph(index), stockGlyph(index), "14x14 glyph " + index);
+}
+console.log("PASS All 3755 GB2312 glyphs paint the same pixels as stock.");
