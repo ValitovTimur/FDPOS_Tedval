@@ -3,9 +3,12 @@
 SECTIONS {
   .system_disk_height 0x4001cda4 : { *(.text.system_disk_height) }
   .system_menu_end 0x4001cdd0 : { *(.text.system_menu_end) }
+  .channel_copy 0x40041094 : { *(.text.math_channel_copy) *(.text.math_capture_source) }
+  .record_decode 0x400456d0 : { *(.text.math_decode) }
+  .sweep_capture 0x400418c4 : { *(.text.math_sweep_hook) }
   .height 0x4001ce48 : { *(.text.math_height_hook) }
   .rows 0x4001ce90 : {
-    *(.text.math_menu) *(.text.math_options) *(.text.math_touch) *(.data.math_menu)
+    *(.text.math_menu) *(.text.math_options) *(.text.math_touch) *(.data.math_menu) *(.text.math_sweep_calibration)
   }
   .touch 0x400527c8 : { *(.text.math_touch_hook) }
   .wave 0x400346d8 : { *(.text.math_wave_hook) }
@@ -19,20 +22,20 @@ SECTIONS {
   .status_strip 0x4003d760 : { *(.text.status_strip_hook) }
   /* The two disjoint stock channel-tag blocks end before T/H rendering.
    * Their shared painter keeps the factory fonts, silhouette and draw order. */
-  .physical_tags 0x40023eb0 : { *(.text.physical_tags_hook) *(.text.math_view.begin) *(.text.math_view.paint_tag) *(.text.math_view.control) *(.text.math_view.tag_hit) *(.rodata.str1.*) }
+  .physical_tags 0x40023eb0 : { *(.text.physical_tags_hook) *(.text.math_view.begin) *(.text.math_view.paint_tag) *(.text.math_view.control) *(.text.math_view.tag_hit) *(.rodata.str1.*) *(.text.math_capture_channel) }
   .physical_gesture 0x40024294 : { *(.text.math_view.gesture) *(.text.math_view.center) }
-  .closest_trace 0x40069c6c : { *(.text.closest_trace) *(.text.math_view.channels) }
+  .closest_trace 0x40069c6c : { *(.text.closest_trace) *(.text.math_view.channels) *(.text.math_capture_restored) }
   .metrics 0x4002dcfc : { *(.text.font_metric_hook) }
   /* Each atlas keeps its header, pixel planes and original address. Only its
    * first row (the glyph separators) is packed; the linker inserts code in
    * the remaining bytes before the first rendered row. */
   .font0 0x4006ddf0 : { *(.rodata.separators0) *(.text.math_render) *(.text.math_scale_draw) *(.text.math_scale_label) *(.text.math_drag) *(.data.math_selector) }
   .font1 0x40072d7c : { *(.rodata.separators1) *(.text.math_selector) *(.data.math_view) *(.text.math_body_pick) *(.text.system_version) }
-  .font2 0x40076c9c : { *(.rodata.separators2) *(.text.math_samples.A) *(.text.math_scale_step) *(.data.math_samples) }
+  .font2 0x40076c9c : { *(.rodata.separators2) *(.text.math_samples.A) *(.text.math_scale_step) *(.data.math_samples) *(.data.math_capture) }
   .font3 0x4007a4f0 : { *(.rodata.separators3) *(.text.math_samples.D) *(.text.math_samples.B) *(.text.status_strip) *(.data.math_drag) }
   .font4 0x4007da20 : { *(.rodata.separators4) *(.text.math_samples.C) *(.text.font_metrics) }
   .font5 0x400809d4 : { *(.rodata.separators5) *(.text.math_view.draw) *(.text.time_handle_x) *(.rodata.system_version) }
-  .font6 0x400827a0 : { *(.rodata.separators6) *(.text.math_view.geometry) }
+  .font6 0x400827a0 : { *(.rodata.separators6) *(.text.math_view.geometry) *(.text.math_capture_live) }
   /DISCARD/ : { *(.ARM.attributes) *(.comment) *(.note*) }
 }
 ASSERT(SIZEOF(.zoom_toggle) <= 0x28 && SIZEOF(.zoom_prepare) <= 0x4c && SIZEOF(.zoom_limit) == 4, "Zoom code exceeds original handler")
@@ -45,6 +48,10 @@ ASSERT(SIZEOF(.font0) <= 1131 && SIZEOF(.font1) <= 1077 && SIZEOF(.font2) <= 961
 __aeabi_ldivmod = 0x4003453c;
 __aeabi_uldivmod = 0x40034590;
 stock_status_bar_draw = 0x4001ad50;
+stock_serializer_decode = 0x40067144;
+stock_serializer_cursor = 0x40067128;
+stock_q6_record_fields = 0x400455e4;
+stock_copy_u16 = 0x40035728;
 stock_wave_draw = 0x4003c970;
 stock_marker_draw = 0x40024e14;
 stock_metric_test = 0x4002dd00;

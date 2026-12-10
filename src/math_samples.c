@@ -57,15 +57,31 @@ struct window {
     int end;
 };
 
-static SAMPLE_CODE("B") void conversion_setup(struct conversion *c, int q, int stopped,
+struct channel_calibration {
+    u32 gain;
+    int zero;
+};
+
+struct channel_calibration math_capture_calibration[2]
+    __attribute__((section(".data.math_capture"))) = {{~0u, 0}, {0, 0}};
+
+static SAMPLE_CODE("B") void conversion_setup(struct conversion *c, int q,
                                               int ch1, int ch2, int view)
 {
-    /* STOP retains the calibrated arrays. Its committed scale and zero belong
-     * to that acquisition even when the user has since dragged a CH marker. */
-    unsigned gain1 = WORD(stopped ? 0x58 : 0x50);
-    unsigned gain2 = WORD(stopped ? 0x118 : 0x110);
-    int zero1 = (int)WORD(stopped ? 0x64 : 0x60);
-    int zero2 = (int)WORD(stopped ? 0x124 : 0x120);
+    /* A completed first segment or sweep owns its vertical calibration until
+     * those words are replaced. A drag and a missed trigger change live
+     * offsets without refreshing the data, even in RUN. Saved waveforms carry
+     * their own committed calibration. Use it also before the first capture. */
+    unsigned gain1 = math_capture_calibration[0].gain;
+    unsigned gain2 = math_capture_calibration[1].gain;
+    int zero1 = math_capture_calibration[0].zero;
+    int zero2 = math_capture_calibration[1].zero;
+    if (gain1 == ~0u || BYTE(0x665)) {
+        gain1 = WORD(0x58);
+        gain2 = WORD(0x118);
+        zero1 = (int)WORD(0x64);
+        zero2 = (int)WORD(0x124);
+    }
     /* All stock scales are integer mV/div. Using mV removes the common 1000
      * without losing any precision, even at 2 mV/div or with a x100 probe. */
     c->weight1 = ch1 ? (int)(gain1 / 1000) : 0;
@@ -177,7 +193,7 @@ SAMPLE_CODE("A") void math_samples_render(struct plot_context *context)
 
     struct conversion c;
     struct window w;
-    conversion_setup(&c, q, stopped, ch1, ch2, context->view);
+    conversion_setup(&c, q, ch1, ch2, context->view);
     if (!c.divisor || !window_setup(&w, xdiv, stopped, context->view == VIEW_DETAIL)) return;
     s64 position = w.position;
     for (int x = 1; x < width; ++x, position += w.step) {

@@ -27,6 +27,9 @@ FONT_ATLASES = ((0x4006DDEC, 1131), (0x40072D78, 1077),
 SLOTS = {
     ".system_disk_height": (0x4001CDA4, 4),
     ".system_menu_end": (0x4001CDD0, 0x4001CE00 - 0x4001CDD0),
+    ".channel_copy": (0x40041094, 0x84),
+    ".record_decode": (0x400456D0, 0x24),
+    ".sweep_capture": (0x400418C4, 4),
     ".height": (0x4001CE48, 4),
     ".rows": (0x4001CE90, 0x4001D5AC - 0x4001CE90),
     ".touch": (0x400527C8, 4),
@@ -78,7 +81,7 @@ def build():
     (BUILD / "system_version.txt").write_text(f"FNIRSI {STOCK_VERSION}  /  {MOD_NAME}", encoding="ascii")
 
     asm = ("math_menu", "math_options", "math_touch", "math_drag", "math_render", "font_metrics",
-           "math_selector", "math_scale", "status_strip", "zoom_timebase", "system_version")
+           "math_selector", "math_scale", "status_strip", "zoom_timebase", "system_version", "math_capture")
     for name in asm:
         run(tool("as"), "-mcpu=cortex-a7", "-I", ROOT / "src", "-o", name + ".o", ROOT / "src" / (name + ".S"))
     c_files = ("math_samples", "math_view", "math_body_pick")

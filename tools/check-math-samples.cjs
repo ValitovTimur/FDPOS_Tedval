@@ -1,5 +1,6 @@
 // Run from the repository root after tools/build-math.py. This test feeds
 // known capture words to the shipped ARM program and records its plot calls.
+// An optional directory containing app.bin and math.elf can select an earlier build.
 "use strict";
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -8,7 +9,7 @@ const vm = require("node:vm");
 const { execFileSync } = require("node:child_process");
 
 const root = path.resolve(__dirname, "..");
-const bin = path.join(root, "build", "math");
+const bin = path.resolve(root, process.argv[2] || "build/math");
 const nm = path.join(root, "local/tools/arm-gnu-15.2.rel1/bin/arm-none-eabi-nm.exe");
 const table = execFileSync(nm, ["-n", path.join(bin, "math.elf")], { encoding: "utf8" });
 function symbol(name) {
@@ -285,7 +286,8 @@ console.log("Passed ARM selector checks for exact hold timing, timer wrap, singl
 // accelerated capture hook or simulator display logic participates here.
 function zoomToggleCases(image, patched) {
     const view = new DataView(new ArrayBuffer(64 * 1024 * 1024));
-    new Uint8Array(view.buffer).set(fs.readFileSync(path.join(root, "build", image, "app.bin")));
+    const directory = patched ? bin : path.join(root, "build", image);
+    new Uint8Array(view.buffer).set(fs.readFileSync(path.join(directory, "app.bin")));
     const guest = new decoder.DisplayCPU(view, new Map());
     const set = (offset, value, size = 4) => guest.write(sys + offset, value, size);
     const get = offset => guest.read(sys + offset, 1);
@@ -345,3 +347,173 @@ function zoomToggleCases(image, patched) {
 zoomToggleCases("stock", false);
 zoomToggleCases("math", true);
 console.log("Passed direct ARM Zoom entry and exit on live and frozen captures, including the stock STOP reset.");
+
+// Model a completed capture and subsequent frames for which the ADC has no
+// new words. The real touch handler moves the CH origin, the native dispatcher
+// decides whether to commit it and the Math renderer consumes the same RAM.
+function checkCaptureWhileDragging() {
+    const gesture = symbol("math_marker_gesture") | 1;
+    const marker = symbol("math_draw_marker"), zero = symbol("math_zero_y");
+    const framebuffer = 0x43400000;
+    const screen = new Uint16Array(ram, framebuffer - 0x40000000, 1022 * 600);
+    const origins = [0x60, 0x120];
+    const scratch = [0x43220000, 0x43221000];
+    write(0x7b4, scratch[0]); write(0x7b8, scratch[1]);
+    const dispatch = () => cpu.run(0x400419cc);
+    // A regular acquisition interrupted before the ADC is ready.
+    cpu.hooks.set(0x40041918, () => write(0x38, 0, 1));
+    // For slow sweep, bypass only hardware reads, timebase programming and
+    // unpacking. The guest still copies the Q6 chunks into the display arrays.
+    const fpga = [0x4003f8b8, 0x4004003c, 0x400405e0, 0x400406fc, 0x40040d74, 0x4004071c, 0x40040e44];
+    for (const address of fpga) cpu.hooks.set(address, () => {});
+    write(0x6ee, 1, 1);
+    function acquire(signalStep, roll) {
+        for (let ch = 0; ch < 2; ch++) {
+            const origin = cpu.read(sys + origins[ch]);
+            for (let i = 0; i < 84; i++) {
+                const signal = ch ? 2 * (i % 5) : 6 * (i % 7) + signalStep;
+                cpu.write(scratch[ch] + 2 * i, 64 * (origin + signal), 2);
+            }
+        }
+        if (roll) {
+            write(0x6f6, 42, 2);
+            for (const offset of [0, 42]) {
+                write(0x6fc, offset); write(0x704, offset);
+                cpu.run(0x400417e4);
+            }
+            write(0x6fc, 84);
+        } else {
+            for (const ch of [0, 1]) cpu.run(0x40041094, [ch, 0]);
+        }
+        write(0x38, 1, 1); cpu.run(0x4003beb4);
+    }
+
+    write(4, 4, 2); write(6, 50, 2); write(8, 21, 2); write(10, 450, 2);
+    write(0x0c, 10, 2); write(0x1c, 10, 2); write(0x1c0, 64);
+    write(0x2c4, 0); write(0x454, 84); write(0x38c, 40);
+    wide(0x530, 200000000000); wide(0x590, 100000); wide(0x5a0, 50000);
+    wide(0x570, 0); wide(0x578, 0); wide(0x5e0, 0);
+    cpu.write(zero, 120); cpu.write(scale, 200000);
+    cpu.write(symbol("math_enabled"), 1, 1);
+    cpu.write(0x40095498, framebuffer);
+    enabled(3);
+    write(0x50, 100000); write(0x110, 200000);
+
+    function markerRows() {
+        screen.fill(0);
+        cpu.run(marker);
+        const rows = [];
+        for (let y = 0; y < 600; y++) if (screen[y * 1022 + 5] === 0xbbca) rows.push(y);
+        assert.equal(rows.length, cpu.read(sys + 0x2aa, 1) ? 30 : 15);
+        return rows;
+    }
+    function traces(zoom) {
+        const result = [];
+        for (const view of zoom ? [1, 2] : [0]) {
+            cpu.write(contextView, view);
+            for (const op of [0, 1, 2]) {
+                const points = draw(op);
+                assert.equal(points.length, 20, "Every visible column should receive Math samples");
+                result.push(points);
+            }
+        }
+        return result;
+    }
+    const cases = [[0, 0, 0], [0, 0, 1], [0, 1, 0], [0, 1, 1], [1, 0, 0], [1, 1, 1], [0, 0, 0, true], [0, 0, 1, true]];
+    for (const [stop, zoom, channel, roll = false] of cases) {
+        write(0x3c, 0, 1); write(0x2aa, zoom, 1); write(0x28, Number(roll), 1);
+        cpu.write(touch + 0x18, 1, 1); // active scope window
+        write(0x60, 212); write(0x120, 301);
+        acquire(0, roll);
+        write(0x3c, stop, 1);
+        const original = traces(zoom), originalMarker = markerRows();
+        const origin = cpu.read(sys + origins[channel]);
+        const y = 50 + (zoom ? Math.floor((450 - origin) / 3) : 449 - origin);
+        cpu.write(touch + 4, 8, 2); cpu.write(touch + 6, y, 2);
+        cpu.write(touch + 12, 1, 1); cpu.write(touch + 13, 1, 1);
+        assert.equal(cpu.run(gesture), 1, "Press the CH tag");
+        for (const [phase, delta] of [[0, 8], [0, -4], [2, -4]]) {
+            const point = phase === 2 ? 8 : 0;
+            cpu.write(touch + point, 8, 2); cpu.write(touch + point + 2, y + delta, 2);
+            cpu.write(touch + 12, phase, 1); cpu.write(touch + 13, Number(phase !== 2), 1);
+            cpu.run(gesture);
+            // The real roll path returns on a pending touch without clearing +0x38.
+            // Its caller can thus re-commit the moved zero over unchanged samples.
+            cpu.write(touch + 0x15, Number(roll), 1);
+            dispatch();
+            cpu.write(touch + 0x15, 0, 1);
+            const live = cpu.read(sys + origins[channel]);
+            assert.equal(live, origin - delta * (zoom ? 3 : 1), "Physical CH moved");
+            assert.equal(cpu.read(sys + origins[channel] + 4), roll ? live : origin, "Stock capture metadata after drag");
+            const state = (roll ? "ROLL" : stop ? "STOP" : "RUN") + " CH" + (channel + 1) + " at drag delta " + delta;
+            assert.deepEqual(markerRows(), originalMarker, state + ": Math marker moved");
+            const observed = traces(zoom);
+            for (let plot = 0; plot < original.length; plot++) {
+                assert.equal(observed[plot][10][1], original[plot][10][1], state + ": Math moved on unchanged Q6");
+                assert.deepEqual(observed[plot], original[plot], state + ": Math columns changed");
+            }
+        }
+        write(0x3c, 1, 1);
+        assert.deepEqual(traces(zoom), original, "Stopping before the next capture must preserve Math");
+        const gain = channel === 0 ? 0x50 : 0x110;
+        const captureGain = cpu.read(sys + gain);
+        write(gain, captureGain * 2);
+        assert.deepEqual(traces(zoom), original, "Changing input V/div while stopped must retain the recorded gain");
+        write(gain, captureGain);
+        write(0x3c, 0, 1);
+        acquire(0, roll);
+        assert.equal(cpu.read(sys + origins[channel] + 4), cpu.read(sys + origins[channel]), "New capture commits its origin");
+        assert.deepEqual(traces(zoom), original, "Same input at new CH position must yield the same Math");
+        acquire(24, roll);
+        const changed = traces(zoom);
+        for (let plot = 0; plot < original.length; plot++) {
+            const amplitude = zoom ? (plot < 3 ? 4 : 8) : 12;
+            const sign = plot % 3 === 2 ? -1 : 1;
+            assert.equal(changed[plot][10][1] - original[plot][10][1], amplitude * sign, "New electrical signal updates Math");
+        }
+    }
+
+    // Exercise native wave serialization in RAM. The file's Q6 arrays and
+    // recorded scales differ from the live input; SYS backup/restore covers
+    // the settings but not the display arrays overwritten by record J.
+    write(0x28, 0, 1); write(0x2aa, 0, 1); write(0x2b0, 84);
+    write(0x60, 94); write(0x120, 143); write(0x50, 50000); write(0x110, 100000);
+    acquire(24, false);
+    const fileTrace = traces(false);
+    cpu.run(0x40045714); // settings_image_encode (H, settings, I and J)
+    const fileAddress = sys - 0x40000000 + 0x360404;
+    const file = bytes.slice(fileAddress, fileAddress + cpu.read(sys + 0x774));
+
+    write(0x60, 212); write(0x120, 301); write(0x50, 100000); write(0x110, 200000);
+    acquire(0, false);
+    const liveTrace = traces(false);
+    assert.notDeepEqual(liveTrace, fileTrace, "Saved wave must differ from current input");
+    cpu.run(0x4003f0c0); // state_backup_all
+    bytes.set(file, fileAddress);
+    cpu.run(0x400456f4); // settings_image_decode
+    write(0x665, 1, 1); write(0x3c, 1, 1);
+    assert.deepEqual(traces(false), fileTrace, "Browser must use the loaded wave's calibration");
+    cpu.hooks.set(0x4003ef1c, () => {}); // skip hardware reconfiguration after restoring SYS
+    cpu.run(0x4003f0e0);
+    cpu.hooks.delete(0x4003ef1c);
+    assert.equal(cpu.read(sys + 0x665, 1), 0);
+    assert.deepEqual(traces(false), fileTrace, "Loaded Q6 persists until the next hardware capture");
+    acquire(0, false);
+    assert.deepEqual(traces(false), liveTrace, "The next live capture replaces the saved wave");
+
+    // A channel switched back on has no fresh words yet. Its recorded mask
+    // must keep its stale half of the previous pair out of M.
+    for (const mask of [1, 2]) {
+        enabled(mask); acquire(0, false);
+        const oneInput = traces(false);
+        enabled(3);
+        assert.deepEqual(traces(false), oneInput, "Re-enabled input has no new Q6 until acquisition");
+        acquire(0, false);
+        assert.deepEqual(traces(false), liveTrace, "Both inputs contribute again after capture");
+    }
+
+    cpu.hooks.delete(0x40041918);
+    for (const address of fpga) cpu.hooks.delete(address);
+}
+checkCaptureWhileDragging();
+console.log("Passed ARM CH drag with frozen Q6, three Math operations, RUN/STOP, both Zoom panes, roll, saved waves and re-enabled inputs.");

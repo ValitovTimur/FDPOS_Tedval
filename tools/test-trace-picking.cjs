@@ -103,7 +103,25 @@ async function run() {
       assert.ok(point, ["No visible", names[ch], shape, "at the predicted level", y0].join(" "));
       return point;
     }
-    async function move(ch, pane, shape, dy, toX, description, firstX = 227) {
+    // The device can redraw the UI between completed captures while a finger
+    // moves. Hold only the virtual ADC for these two RUN gestures. The guest
+    // still receives each real pointer event and paints its own Math trace.
+    async function heldFrame() {
+      return worker.evaluate(() => {
+        const c = panel.cpu;
+        const samples = [0x42ac7cf4, 0x42b29f44].map(base =>
+          crc32(new Uint8Array(c.m.buffer, base-RAM, 2*c.read(SYS+0x454))));
+        const trace = Array.from({ length: 19 }, (_, i) => {
+          const x = 56 + 47*i;
+          const rows = [];
+          for (let y = 60; y < 505; y++)
+            if (panel.frame[y*W+x] === 0xbbca) rows.push(y);
+          return rows;
+        });
+        return { samples, trace, stopped: c.read(SYS+0x3c, 1) };
+      });
+    }
+    async function move(ch, pane, shape, dy, toX, description, { firstX = 227, holdRecord = false } = {}) {
       const before = await state(), [x,y] = await hit(ch, pane, shape, firstX);
       // Native CH body drags apply the panel delta to the full-height offset.
       // Direct marker and M drags follow the finger in the original pane.
@@ -117,13 +135,35 @@ async function run() {
         assert.ok(Math.abs(changed[ch] - sign*delta*gain) <= 3, label);
         assert.deepEqual(s.time, before.time, label+" changed the horizontal window");
       }
+      let record;
+      if (holdRecord) {
+        await worker.evaluate(() => { panel.inputs.captureADC = () => false; });
+        record = await heldFrame();
+        assert.equal(record.stopped, 0);
+        assert.ok(record.trace.filter(rows => rows.length).length >= 3, "Need visible Math before dragging CH");
+      }
+      async function checkHeldRecord(phase) {
+        if (!holdRecord) return;
+        const frame = await heldFrame();
+        assert.deepEqual(frame.samples, record.samples, "The virtual ADC supplied a new record");
+        frame.trace.forEach((ys, i) => assert.deepEqual(ys, record.trace[i],
+          names[ch] + " moved Math at x=" + (56+47*i) + " during " + phase));
+      }
       await page.mouse.move(...at(x,y)); await page.mouse.down(); await idle();
       const mid = Math.trunc(dy/2), endX = toX ?? x;
       await page.mouse.move(...at(Math.round((x+endX)/2), y+mid)); await idle();
       verify(await state(), mid, "move");
+      await checkHeldRecord("the first held move");
       await page.mouse.move(...at(endX, y+dy)); await idle();
+      await checkHeldRecord("the second held move");
+      if (holdRecord) await worker.evaluate(() => { delete panel.inputs.captureADC; });
       await page.mouse.up(); await idle();
       verify(await state(), dy, "release");
+      if (holdRecord) {
+        const resumed = await heldFrame();
+        assert.notEqual(resumed.samples[ch], record.samples[ch], "The moved input must acquire with its new zero");
+        assert.deepEqual(resumed.trace, record.trace, "A fresh capture of the same DC inputs must leave M in place");
+      }
       assert.equal(await page.evaluate(() => !!notice.error), false);
       console.log("PASS", description);
     }
@@ -135,8 +175,19 @@ async function run() {
     await move(2, 0, "body", 5, null, "outermost M on three coincident tags");
     await move(1, 0, "tip", -69, 52, "visible CH2 tip under partially overlapping M");
     await move(2, 0, "body", 77, 45, "M from the same left edge after CH2 moved");
-    await move(0, 0, "body", -86, 45, "CH1 crosses CH2 during one held gesture");
-    await move(1, 0, "body", 39, 38, "CH2 is picked at its new position");
+    const originalInputs = await worker.evaluate(async () => {
+      const inputs = panel.inputs;
+      const current = { channels: inputs.ext.map((ch, index) => ({ ...ch, route: inputs.routes[index] })),
+        cutoff: inputs.cutoff, filterType: inputs.filterType, q: inputs.filterQ };
+      const channels = current.channels.map((ch, index) => ({
+        ...ch, route: "ext", wave: 0, vpp: 0, offset: index ? -.04 : .06
+      }));
+      await handle({ type: "settings", settings: { ...current, channels } });
+      return current;
+    });
+    await move(0, 0, "body", -86, 45, "CH1 crosses CH2 during one held gesture", { holdRecord: true });
+    await move(1, 0, "body", 39, 38, "CH2 is picked at its new position", { holdRecord: true });
+    await worker.evaluate(original => handle({ type: "settings", settings: original }), originalInputs);
     await math();
     await move(0, 0, "body", 27, 38, "CH1 tag with Math off");
     await move(1, 0, "body", 25, 38, "CH2 tag with Math off");
@@ -160,7 +211,7 @@ async function run() {
     await page.reload(); await idle(); worker = page.workers()[0];
     await tap(987,34);
     for (const [i,ch] of [1,0,1,0,0,1].entries())
-      await move(ch, 0, "curve", ch ? 10 : -10, null, names[ch]+" on a frozen acquisition "+(i+1), 130+17*i);
+      await move(ch, 0, "curve", ch ? 10 : -10, null, names[ch]+" on a frozen acquisition "+(i+1), { firstX: 130+17*i });
     // With CH2 disabled, M=CH1. Put the two traces six pixels apart, then align
     // them. Each press starts on the actual colour visible on the final LCD.
     await tap(153,563); await tap(528,85); await tap(875,92); await math();

@@ -1,6 +1,7 @@
 """Prepare the local R21 instrument model for the built Math firmware."""
 import base64
 import hashlib
+import re
 import sys
 import zlib
 from pathlib import Path
@@ -28,6 +29,10 @@ def build():
         raise SystemExit("Unexpected R21 simulator. Prepare it with tools/setup-inputs.ps1.")
     text = source.decode("utf-8")
     iso = ISO.read_bytes()
+    link_map = ISO.with_name("math.map").read_text(encoding="utf-8")
+    calibration = re.search(r"^\s*(0x[0-9a-fA-F]+)\s+math_capture_calibration\s*$", link_map, re.MULTILINE)
+    if not calibration:
+        raise SystemExit("Missing Math capture calibration in math.map. Rebuild the Math ISO first.")
     image = base64.b64encode(iso).decode("ascii")
     text = replace_once(text, "let selectedIso=bundledIso, isoName=null;",
                         f"let selectedIso=from64('{image}'), isoName='{ISO.name}';")
@@ -37,7 +42,9 @@ def build():
     # Other R21 profiles retain their upstream board model.
     detect = "p.centerFirmware=c.read(0x40052314)===0xe51ff004;"
     text = replace_once(text, detect,
-                        f"p.projectCapture=!!iso&&[0x0c65d29e,0x{zlib.crc32(iso):08x}].includes(crc32(iso));"
+                        "const projectCrc=iso?crc32(iso):null;"
+                        f"p.mathCaptureCalibration=projectCrc===0x{zlib.crc32(iso):08x}?{calibration[1]}:0;"
+                        "p.projectCapture=projectCrc===0x0c65d29e||!!p.mathCaptureCalibration;"
                         + detect[:-1] + """||p.projectCapture;
   if(p.projectCapture){
     p.inputs.bindTracePicking();
@@ -69,6 +76,17 @@ def build():
     # period, horizontal index, delay, sample rate, gains and zeros together.
     end = "    }\n  }\n  sample(){"
     text = replace_once(text, end, """    }
+    // Publish the calibration with the Q6 words here: captureADC is also
+    // called by the virtual panel outside the ARM acquisition dispatcher.
+    // The address is set only for the matching Math ISO.
+    if(this.panel.mathCaptureCalibration){
+      for(let k=0;k<2;k++){
+        const pair=this.panel.mathCaptureCalibration+8*k;
+        const enabled=c.read(SYS+(k?0x102:0x3e),1);
+        c.write(pair,enabled?c.read(SYS+(k?0x110:0x50)):0);
+        c.write(pair+4,c.read(SYS+(k?0x120:0x60)));
+      }
+    }
     if(this.panel.projectCapture && c.read(SYS+0x28,1))c.write(SYS+0x6fc,n);
     return true;
   }
