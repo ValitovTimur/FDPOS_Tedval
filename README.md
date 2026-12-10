@@ -5,7 +5,7 @@ FDPOS_Tedval builds on FNIRSI firmware **20250619**. You can read battery voltag
 | Version | Firmware | Illustrated owner’s guide |
 | --- | --- | --- |
 | **v0.1.9** · published release | [Update and factory rollback images](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9) | [English PDF](docs/FDPOS_Tedval_v0.1.9_EN.pdf) · [Russian PDF](docs/FDPOS_Tedval_v0.1.9_RU.pdf) |
-| **v0.1.11** · development build | [Build instructions and SHA-256](docs/firmware.md#build) | [v0.1.10 English PDF](docs/FDPOS_Tedval_v0.1.10_EN.pdf) · [v0.1.10 Russian PDF](docs/FDPOS_Tedval_v0.1.10_RU.pdf) |
+| **v0.1.11** · hardware testing | [Download test firmware](https://raw.githubusercontent.com/ValitovTimur/FDPOS_Tedval/1d6b5a2cac2602f81687dd4db2377a1efc020c34/testing/v0.1.11/FDPOS_Tedval_v0_1_11.iso) · [Hardware checklist for v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8) · [SHA-256](docs/firmware.md#build) | [v0.1.10 English PDF](docs/FDPOS_Tedval_v0.1.10_EN.pdf) · [v0.1.10 Russian PDF](docs/FDPOS_Tedval_v0.1.10_RU.pdf) |
 
 [What changed](#what-changed-in-v019) · [Installation and rollback](#install-on-the-dpos350p) · [Upstream projects and authors](#upstream-credits) · [Report an issue](https://github.com/ValitovTimur/FDPOS_Tedval/issues/new)
 
@@ -126,17 +126,26 @@ We plan to keep following these projects, credit the work we adopt and integrate
 
 In a prepared checkout, open `local/simulator/FDPOS_Tedval.html` in a browser. It includes the v0.1.11 ISO. The downloaded archives, build tools, browser and test runtime are under `local/`. For a fresh clone, prepare the inputs and build the simulator first. [Resources](docs/resources.md) · [Build instructions](docs/firmware.md#build) · [Simulator tests](docs/simulator.md)
 
-Simulator tests cover all three operations, disabled and hidden inputs, gestures, scales, cursors, profiles and the **Capture output → Capture browser → GEN** workflow across a restart. On-device checks of Math accuracy, update speed and the generator's analog output remain open. [Math accuracy and gestures](https://github.com/ValitovTimur/FDPOS_Tedval/issues/6) · [Capture and analog playback](https://github.com/ValitovTimur/FDPOS_Tedval/issues/7)
+Simulator tests cover all three operations, disabled and hidden inputs, gestures, scales, cursors, profiles and the **Capture output → Capture browser → GEN** workflow across a restart. On-device checks of Math accuracy, update speed and the generator's analog output remain open. [Hardware checklist for v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8)
 
 ## Issue tracker
 
 We track feature requests under [`enhancement`](https://github.com/ValitovTimur/FDPOS_Tedval/issues?q=is%3Aissue%20is%3Aopen%20label%3Aenhancement), bench checks and other follow-up work under [`todo`](https://github.com/ValitovTimur/FDPOS_Tedval/issues?q=is%3Aissue%20is%3Aopen%20label%3Atodo), and reported defects under [`bug`](https://github.com/ValitovTimur/FDPOS_Tedval/issues?q=is%3Aissue%20is%3Aopen%20label%3Abug). [Browse all issues](https://github.com/ValitovTimur/FDPOS_Tedval/issues)
+
+### Hardware testing and releases
+
+Keep one open **Testing vX.Y.Z** issue with the `todo` label for the upcoming release. Its checkboxes cover every change since the last published release. The first checklist starts on factory firmware 20250619. If a newer patch is ready before sign-off, update the version, ISO and SHA-256 in the same issue. Keep earlier observations tied to the build that was tested, add steps for the new changes and reopen affected checks for the new candidate.
+
+When closing a bug, post the first fixed firmware version, a direct download of the flashable ISO and what was verified. Distinguish simulator results from checks completed on the instrument. Link the cumulative test issue for pending bench work.
+
+The hardware tester records results, ticks the checklist, closes the testing issue and requests publication. Publish the exact tested ISO with the recorded SHA-256 after that request.
 
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
 | [firmware.json](firmware.json) | Factory and modified version identifiers used in System, the ISO and the simulator |
+| [testing/](testing/) | Flashable candidate images linked from bug reports and hardware checklists |
 | [Release notes](docs/releases/v0.1.9.md) | Published changes, installation and rollback images |
 | [Math reference](docs/math.md) | Math controls, sample calculation and test signals |
 | [Firmware](docs/firmware.md) | Installation, rollback, stock and modified builds, image verification and [changes by version](docs/firmware.md#implementation-history) |

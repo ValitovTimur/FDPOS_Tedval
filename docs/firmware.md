@@ -168,7 +168,7 @@ These checks ran in the simulator. Installation and physical touchscreen tests w
 - Rebuilt the factory ISO from the decompilation. Verified the SHA-256, every byte of the ISO and the Function screen in the simulator.
 - Added the native Math row with separate touch targets. Checked OFF/ON and access to X-Y and Spectrum analyzer. [Simulator screen](evidence/math-function.png)
 - Integrated Math with stock waveform and marker redraws. Checked menu overlays and grid restoration.
-- Confirmed that matching indices in the calibrated CH1 and CH2 buffers correspond to the same instant, and checked conversion at the stock scales. Tests covered different V/div settings, electrical zero levels and the digital range limit at ×100. [Physical probe checks](https://github.com/ValitovTimur/FDPOS_Tedval/issues/6)
+- Confirmed that matching indices in the calibrated CH1 and CH2 buffers correspond to the same instant, and checked conversion at the stock scales. Tests covered different V/div settings, electrical zero levels and the digital range limit at ×100. [Physical probe checks, section C](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8)
 - Added the panel with three mutually exclusive operations. Tested selection with Math off and on, persistence during the session and waveform redraw after closing the menu. [Math panel](evidence/math-options.png)
 - Calculated all three operations from synchronous samples. Checked disabled inputs, STOP, M's color and dragging on the virtual instrument. [Difference](evidence/math-wave-difference.png) · [Sum](evidence/math-wave-sum.png)
 - Added the one-second hold on the right-hand CH selector to select M, independent scale adjustment with +/− and return to the last selected physical channel.
