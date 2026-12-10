@@ -2,17 +2,18 @@
 
 Paths are relative to the project root. `local/downloads/` holds the original archives and `local/tools/` holds the extracted executables. Once prepared, the working directory supports offline ISO builds and display tests. Git tracks the project sources, scripts, guides and reference screenshots. The downloaded inputs and generated build artifacts stay in `local/` and `build/`.
 
-## Release files for v0.1.9
+## Release files for v0.1.11
 
-| File | Origin and use |
+| File | Purpose |
 | --- | --- |
-| `FDPOS_Tedval_v0_1_9.iso` | Installable image from `build/math/flash/`. The project builds its changes over stock FNIRSI 20250619. |
-| `DPOS350P-FNIRSI-2025619.iso` | Original image from the manufacturer's archive. The verified rollback copy is in `local/stock/`. |
-| Illustrated user guide, [English](FDPOS_Tedval_v0.1.9_EN.pdf) and [Russian](FDPOS_Tedval_v0.1.9_RU.pdf) | A linked list of changes from stock, followed by screenshot walkthroughs of the System readouts, display and touch fixes, Math, Zoom, cursors, profiles and waveform capture and playback. Installation and rollback are covered at the end. |
+| [FDPOS_Tedval_v0_1_11.iso](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/FDPOS_Tedval_v0_1_11.iso) | Install the same image used for hardware testing. |
+| [DPOS350P-FNIRSI-2025619.iso](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/DPOS350P-FNIRSI-2025619.iso) | Restore the original FNIRSI 20250619 firmware. |
+| Owner’s guide, [English](FDPOS_Tedval_v0.1.11_EN.pdf) and [Russian](FDPOS_Tedval_v0.1.11_RU.pdf) | Illustrated changes and controls compared with factory firmware. |
+| Release changes, [English](FDPOS_Tedval_v0.1.11_changes_EN.pdf) and [Russian](FDPOS_Tedval_v0.1.11_changes_RU.pdf) | The two panning fixes introduced after v0.1.9. |
 
-The **Assets** section of the release contains the update and rollback images. Full SHA-256 values for both images are listed with the build results. [Release v0.1.9](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9) · [Checksums](firmware.md#build)
+All six files are in the release **Assets** section. Full SHA-256 values for both images are listed with the build results. [Release v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11) · [Checksums](firmware.md#build) · [Previous release](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9)
 
-The guide uses LCD captures from the running firmware in the project simulator. The stock System and Capture output panels come from FNIRSI 20250619. The Capture browser comparison combines a CH1 square wave recorded on stock firmware, a flat Math recording with both inputs disabled, and a two-point test recording to make the endpoints visible. The full-archive example uses 250 entries on a virtual card. The horizontal H sequence in the v0.1.10 guide shows the same acquisition before and during the drag.
+The illustrated guides use LCD captures from the running firmware in the project simulator. The stock System and Capture output panels come from FNIRSI 20250619. The Capture browser comparison combines a CH1 square wave recorded on stock firmware, a flat Math recording with both inputs disabled, and a two-point test recording to make the endpoints visible. The full-archive example uses 250 entries on a virtual card. The horizontal H sequence in the v0.1.10 guide shows the same acquisition before and during the drag.
 
 The hardware-tested v0.1.11 image is preserved under `testing/v0.1.11/`. The guide pairs two LCD frames from one stopped acquisition to show the Math-only trace moving during a drag. Regenerate the pair after building the v0.1.11 simulator with the project Node runtime and `tools/test-h-pan.cjs --capture-guide`. [English guide](FDPOS_Tedval_v0.1.11_EN.pdf) · [Russian guide](FDPOS_Tedval_v0.1.11_RU.pdf) · [Hardware checklist](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8)
 
@@ -31,7 +32,7 @@ From the repository root, build all four PDFs for the release under review. To r
 
 The default `--kind full` builds the owner’s guide. The version defaults to the current firmware version. To build a single language, pass `en` or `ru` after the version. The archived full-guide layouts also support v0.1.9 and v0.1.10. [Earlier English layout](../tools/guide-en.html) · [Earlier Russian layout](../tools/guide-ru.html)
 
-Both document types are written to `docs/`. The owner’s guide uses `FDPOS_Tedval_v<version>_EN.pdf` and `_RU.pdf`. The release comparison uses `FDPOS_Tedval_v<version>_changes_EN.pdf` and `_changes_RU.pdf`. Attach all four approved PDFs to the release alongside the installable ISO and the factory rollback ISO. [v0.1.11 candidate notes](releases/v0.1.11.md) · [v0.1.9 release notes](releases/v0.1.9.md)
+Both document types are written to `docs/`. The owner’s guide uses `FDPOS_Tedval_v<version>_EN.pdf` and `_RU.pdf`. The release comparison uses `FDPOS_Tedval_v<version>_changes_EN.pdf` and `_changes_RU.pdf`. Attach all four approved PDFs to the release alongside the installable ISO and the factory rollback ISO. [v0.1.11 release notes](releases/v0.1.11.md) · [v0.1.9 release notes](releases/v0.1.9.md)
 
 The project includes a local copy of Poppler 26.11.0 for Windows x64 from the Codex distribution for inspecting the PDFs. In `local/tools/poppler-26.11.0/Library/bin/`, `pdfinfo.exe` inspects PDF metadata and page counts, and `pdftoppm.exe` renders individual pages as PNGs. The package revision is recorded in `local/tools/poppler-26.11.0/manifest.json`. The SHA-256 of `pdftoppm.exe` is `c4c5667043209dc26eeb511f83efd8eb11fe789b654e913e8f33ef59c50def01`. [Poppler](https://poppler.freedesktop.org/)
 
