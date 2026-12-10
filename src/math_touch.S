@@ -68,6 +68,16 @@ math_touch:
     movw r3, #TILE_W
     cmp r0, r3
     bhs .Lreturn
+    sub r3, r1, #DISPLAY_Y
+    cmp r3, #DISPLAY_H
+    bhs .Loperation
+    cmp r0, #TILE_LEFT_W
+    beq .Lreturn
+    movlo r0, #0
+    movhi r0, #1
+    bl trace_toggle_visibility
+    b .Lreturn
+.Loperation:
     sub r3, r1, #TILE_Y
     cmp r3, #TILE_H
     movlo r2, #0                /* sum */

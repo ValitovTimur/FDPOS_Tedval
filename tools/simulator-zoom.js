@@ -23,7 +23,7 @@ drawZoom(base, colors) {
     const vertical = pane ? 2 / 3 : 1 / 3;
 
     for (let ch = 0; ch < 2; ++ch) {
-      if (!c.read(SYS + (ch ? 0x102 : 0x3e), 1)) continue;
+      if (!c.read(SYS + (ch ? 0x102 : 0x3e), 1) || this.traceHidden(ch)) continue;
       const scale = ch ? 0x110 : 0x50, origin = ch ? 0x120 : 0x60;
       const currentScale = Number(wide(scale));
       if (!currentScale) continue;
@@ -62,6 +62,12 @@ drawZoom(base, colors) {
       }
     }
   }
+}
+
+// Only the accelerated Y(t) painters consult the firmware visibility mask.
+traceHidden(channel) {
+  const maskAddress = this.panel.hiddenTraceMask;
+  return !!maskAddress && (this.c.read(maskAddress, 1) & (1 << channel)) !== 0;
 }
 
 // An absent column uses -1. X is relative to the stock plot origin, Y is

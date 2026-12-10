@@ -35,14 +35,30 @@ math_options_draw:
     add r1, r5, #48
     bl centered_text
 
+    ldr r2, =display_label
+    add r0, r4, #46
+    add r1, r5, #(DISPLAY_Y + 6)
+    bl centered_text
+
     ldr r7, =tiles
     ldr r8, =math_operation
     ldrb r8, [r8]
     mov r9, #0
 .Ltile:
+    cmp r9, #3
+    bhs .Lvisibility_tile
     cmp r9, r8
-    ldreq r0, [r6, #16]        /* same palette as factory choice buttons */
-    ldrne r0, [r6, #12]
+    moveq r0, #1
+    movne r0, #0
+    b .Lpaint_tile
+.Lvisibility_tile:
+    sub r0, r9, #3
+    bl trace_is_visible
+.Lpaint_tile:
+    str r0, [sp]
+    cmp r0, #0
+    ldrne r0, [r6, #16]        /* factory choice-button palette */
+    ldreq r0, [r6, #12]
     bl stock_colour
     ldrh r0, [r7]
     ldrb r1, [r7, #2]
@@ -53,9 +69,10 @@ math_options_draw:
     ldrh r2, [r7, #4]
     ldrb r3, [r7, #3]
     bl stock_fill_rect
-    cmp r9, r8
-    ldreq r0, [r6, #4]
-    ldrne r0, [r6, #20]
+    ldr r0, [sp]
+    cmp r0, #0
+    ldrne r0, [r6, #4]
+    ldreq r0, [r6, #20]
     bl stock_colour
     ldrh r0, [r7, #4]
     add r0, r10, r0, lsr #1
@@ -64,7 +81,7 @@ math_options_draw:
     bl centered_text
     add r7, r7, #12
     add r9, r9, #1
-    cmp r9, #3
+    cmp r9, #5
     blo .Ltile
     bl math_scale_label
     pop {r3, pc}
@@ -96,6 +113,17 @@ tiles:
     .byte TILE_LOWER_Y,TILE_LOWER_H
     .hword TILE_X+TILE_W-TILE_RIGHT_X,0
     .word diff21_label
+    .hword TILE_X
+    .byte DISPLAY_Y,DISPLAY_H
+    .hword TILE_LEFT_W,0
+    .word ch1_label
+    .hword TILE_RIGHT_X
+    .byte DISPLAY_Y,DISPLAY_H
+    .hword TILE_X+TILE_W-TILE_RIGHT_X,0
+    .word ch2_label
+display_label:  .asciz "Display"
+ch1_label:      .asciz "CH1"
+ch2_label:      .asciz "CH2"
 sum_label:      .asciz "CH1+CH2"
 diff12_label:   .asciz "CH1-CH2"
 diff21_label:   .asciz "CH2-CH1"

@@ -46,7 +46,7 @@ async function menuState(page) {
       xyOn: blueAt(528, 310),
       active: [blueAt(670, 257), blueAt(670, 286), blueAt(810, 286)],
       main: await digest(106, 49, 450, 551),
-      flyoutArea: await digest(556, 228, 398, 106)
+      flyoutArea: await digest(556, 228, 398, 152)
     };
   });
 }

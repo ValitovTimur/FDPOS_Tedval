@@ -1,0 +1,116 @@
+// Exercise the native painters and trace picker, bypassing R21's accelerated scope renderer.
+"use strict";
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { execFileSync } = require("node:child_process");
+
+const root = path.resolve(__dirname, "..");
+const read = file => fs.readFileSync(path.join(root, file));
+const html = read("local/simulator/FDPOS_Tedval.html").toString();
+const decoder = vm.createContext({});
+function load(first, last) {
+    const start = html.indexOf(first), end = html.indexOf(last, start);
+    assert.ok(start !== -1 && end !== -1, "Missing simulator decoder " + first);
+    vm.runInContext(html.slice(start, end + last.length), decoder);
+}
+for (const name of ["ArmCore", "DisplayCPU"])
+    load("class " + name + " ", "globalThis." + name + "=" + name + ";");
+load("DisplayCPU.prototype.vector=function(w)", "default:return false;}};");
+
+const nm = path.join(root, "local/tools/arm-gnu-15.2.rel1/bin/arm-none-eabi-nm.exe");
+const symbols = execFileSync(nm, ["-n", path.join(root, "build/math/math.elf")], {encoding:"utf8"});
+const maskLine = symbols.split(/\r?\n/).find(line => line.endsWith(" math_trace_hidden_mask"));
+assert.ok(maskLine, "Build the current firmware first.");
+const maskAddress = parseInt(maskLine, 16);
+const ram = 0x40000000, sys = 0x40544e68, back = 0x41bfbf68, front = 0x41fb8fe8;
+const x0 = 5, y0 = 7, width = 8, height = 12, sweepStart = 2, sweepStep = 2;
+const background = 0x24f7, untouched = 0x126b;
+function board(image) {
+    const buf = new ArrayBuffer(64 * 1024 * 1024);
+    new Uint8Array(buf).set(image.subarray(0x51020, 0xe6800));
+    const hooks = new Map([
+        [0x400632f8, () => {}], [0x4003e6f4, () => {}], // ARM data cache maintenance
+        [0x4003df74, c => { c.vd[0] = Math.sqrt(c.vd[0]); }], // library sqrt
+    ]);
+    const c = new decoder.DisplayCPU(new DataView(buf), hooks);
+    for (const [o,v] of [[4,x0],[6,y0],[8,width],[10,height],[0x6f8,sweepStep]])
+        c.write(sys+o,v,2);
+    for (const [o,v] of [[0x6fc,12],[0x708,3],[0x700,sweepStart]]) c.write(sys+o,v);
+    c.write(sys+0x3e,1,1); c.write(sys+0x102,1,1);
+    c.write(sys+0x654,48,1);
+    c.write(0x40095498,back);
+    c.run(0x4005db9c); // stock palettes
+    return c;
+}
+const {modName} = JSON.parse(read("firmware.json"));
+const stock = board(read("local/stock/DPOS350P-FNIRSI-2025619.iso"));
+const mod = board(read("build/math/" + modName + ".iso"));
+assert.equal(mod.read(maskAddress,1),0,"Both traces visible on boot");
+
+// The stock reference for hiding a time trace is an empty intensity plane.
+// Feed the modified painter the same nonzero samples for every single mask.
+function paint(c, pc, trace, thermal, xy, seed) {
+    const hits = 0x400954a4 + trace*0x12be70;
+    const density = new Uint16Array(c.m.buffer, hits-ram, width*height);
+    density.fill(0);
+    for (let x=0; x<width; ++x) density[x*height+trace+2] = seed;
+    c.write(sys+0x7b0,30);
+    c.write(sys+0x652,xy,1); c.write(sys+0x653,thermal,1);
+    const pixels = (address) => new Uint16Array(c.m.buffer,address-ram,1022*(y0+height+2));
+    const panel = pixels(back), lcd = pixels(front);
+    panel.fill(background); lcd.fill(untouched);
+    c.run(pc,[trace]);
+    assert.equal(density[2*height+trace+2], seed, "Painter overwrote its intensity plane");
+    assert.equal(c.read(sys+0x3e,1),1); assert.equal(c.read(sys+0x102,1),1);
+    function region(plane) {
+        const out = [];
+        for (let y=y0-1; y<=y0+height; ++y)
+            out.push(...plane.subarray(1022*y+x0-1,1022*y+x0+width+3));
+        return out;
+    }
+    return {panel:region(panel), lcd:region(lcd), normalization:c.read(sys+0x7b0)};
+}
+for (const pc of [0x4005ddd4,0x4005df5c]) { // full update and Roll's limited scanout
+    for (const thermal of [0,1]) for (const xy of [0,1]) {
+        for (const trace of xy ? [0] : [0,1,2,3]) { // XY, normal/overview, detail
+            const shown = paint(stock,pc,trace,thermal,xy,210);
+            const blank = paint(stock,pc,trace,thermal,xy,0);
+            assert.notDeepEqual(shown.panel,blank.panel,"Fixture failed to draw a physical trace");
+            if (pc === 0x4005df5c) assert.ok(blank.lcd.includes(background),"Roll did not flush the stripe");
+            for (const mask of [0,1,3,2,0]) {
+                mod.write(maskAddress,mask,1);
+                const hidden = !xy && Boolean(mask & (1 << (trace & 1)));
+                const view = paint(mod,pc,trace,thermal,xy,210);
+                assert.deepEqual(view,hidden ? blank : shown,`Painter ${pc.toString(16)} trace=${trace} mask=${mask} temp=${thermal} xy=${xy}`);
+            }
+        }
+    }
+}
+
+// Inject distances at the four stock probing veneers. The picker itself,
+// including both channel enable decisions and cursor priority, runs in ARM.
+const drag = 0x42e68998, touch = 0x42e68bb0;
+mod.write(touch+4,200,2); mod.write(touch+6,200,2);
+mod.write(sys+0x652,0,1);
+let calls = [], preferred = 0;
+for (let trace=0; trace<4; ++trace) mod.hooks.set(0x40069aec+8*trace,c => {
+    calls.push(trace);
+    c.write(drag+0x38+4*trace,trace === preferred ? 1 : 50+trace);
+});
+for (const zoom of [0,1]) for (const enabled of [0,1,2,3]) for (const mask of [0,1,2,3]) {
+    mod.write(sys+0x2aa,zoom,1);
+    mod.write(sys+0x3e,enabled&1,1); mod.write(sys+0x102,enabled>>1,1);
+    mod.write(maskAddress,mask,1);
+    const visible = (zoom ? [0,1,2,3] : [0,1]).filter(tr => enabled & ~mask & (1 << (tr&1)));
+    for (preferred=0; preferred<4; ++preferred) {
+        calls = []; mod.run(0x40069b0c);
+        assert.deepEqual(calls.sort(),visible);
+        const target = visible.includes(preferred) ? preferred : visible[0];
+        assert.equal(mod.read(drag,1),target === undefined ? 0 : 3+target);
+    }
+}
+mod.write(sys+0x652,1,1); mod.run(0x40069b0c);
+assert.equal(mod.read(drag,1),13,"XY drag must remain active with both sources hidden");
+console.log("PASS native visibility: factory pixels and normalization for ordinary/Zoom/temperature/Roll, XY composite, Roll LCD flush, sample density, and hidden-body picking.");

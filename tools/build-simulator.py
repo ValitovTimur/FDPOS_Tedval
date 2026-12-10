@@ -30,12 +30,12 @@ def build():
     text = source.decode("utf-8")
     iso = ISO.read_bytes()
     link_map = ISO.with_name("math.map").read_text(encoding="utf-8")
-    calibration = re.search(r"^\s*(0x[0-9a-fA-F]+)\s+math_capture_calibration\s*$", link_map, re.MULTILINE)
-    if not calibration:
-        raise SystemExit("Missing Math capture calibration in math.map. Rebuild the Math ISO first.")
-    math_enabled = re.search(r"^\s*(0x[0-9a-fA-F]+)\s+math_enabled\s*$", link_map, re.MULTILINE)
-    if not math_enabled:
-        raise SystemExit("Missing Math enable flag in math.map.")
+    def symbol(name):
+        match = re.search(rf"^\s*(0x[0-9a-fA-F]+)\s+{name}\s*$", link_map, re.MULTILINE)
+        if not match:
+            raise SystemExit(f"Missing {name} in math.map. Rebuild the Math ISO first.")
+        return match[1]
+
     image = base64.b64encode(iso).decode("ascii")
     text = replace_once(text, "let selectedIso=bundledIso, isoName=null;",
                         f"let selectedIso=from64('{image}'), isoName='{ISO.name}';")
@@ -46,9 +46,10 @@ def build():
     detect = "p.centerFirmware=c.read(0x40052314)===0xe51ff004;"
     text = replace_once(text, detect,
                         "const projectCrc=iso?crc32(iso):null;"
-                        f"p.mathCaptureCalibration=projectCrc===0x{zlib.crc32(iso):08x}?{calibration[1]}:0;"
+                        f"p.mathCaptureCalibration=projectCrc===0x{zlib.crc32(iso):08x}?{symbol('math_capture_calibration')}:0;"
                         "p.projectCapture=projectCrc===0x0c65d29e||!!p.mathCaptureCalibration;"
-                        f"c.projectMathEnabled=p.mathCaptureCalibration?{math_enabled[1]}:0;"
+                        f"c.projectMathEnabled=p.mathCaptureCalibration?{symbol('math_enabled')}:0;"
+                        f"p.hiddenTraceMask=p.mathCaptureCalibration?{symbol('math_trace_hidden_mask')}:0;"
                         + detect[:-1] + """||p.projectCapture;
   if(p.projectCapture){
     // R21 resumes from a running instrument checkpoint and omits the power
@@ -140,7 +141,7 @@ def build():
     sample = "this.sample();if(!this.valid)return;"
     text = replace_once(text, sample, "if(this.panel.projectCapture)this.drawnTraces=[];" + sample)
     channel = "const buf=this.samples[k],col=colors[k];"
-    text = replace_once(text, channel, channel
+    text = replace_once(text, channel, "if(this.traceHidden(k))continue;" + channel
                         + "const ranges=this.panel.projectCapture?this.traceColumns(k,width+1):null;")
     pixels = "for(let j=low;j<=high;j++)c.u16[base+(y0+j)*W+x0+x]=col;"
     text = replace_once(text, pixels,

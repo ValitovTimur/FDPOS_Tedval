@@ -139,6 +139,7 @@ for (const o of [0x60,0x64]) set(o,53);
 for (const o of [0x120,0x124]) set(o,38);
 c.write(scale,1000000);
 const render = address("math_render"), operation = address("math_operation");
+const hiddenInputs = address("math_trace_hidden_mask");
 for (const [source1,source2] of [[16,-25],[-14,20]]) {
     for (let i=0; i<128; ++i) {
         c.write(0x42ac7cf4+2*i,64*(53+source1),2);
@@ -150,7 +151,8 @@ for (const [source1,source2] of [[16,-25],[-14,20]]) {
         for (const [op,value] of [a+b,a-b,b-a].entries()) {
             const row = zero-value;
             c.write(operation,op,1);
-            for (const thermal of [0,1]) {
+            for (const hidden of [0,1,2,3]) for (const thermal of [0,1]) {
+                c.write(hiddenInputs,hidden,1);
                 clear(); set(0x653,thermal,1); runAt(render);
                 for (const x of [x0+9,x0+31,x0+50]) {
                     const rows = [];
@@ -161,10 +163,10 @@ for (const [source1,source2] of [[16,-25],[-14,20]]) {
                         rows.push(y);
                     }
                     assert.deepEqual(rows,thermal ? [row-1,row,row+1] : [row],
-                        "Signed DC: mask="+mask+" op="+op+" heat="+thermal+" x="+x);
+                        "Signed DC: physical="+mask+" hidden="+hidden+" op="+op+" heat="+thermal+" x="+x);
                 }
             }
         }
     }
 }
-console.log("PASS 24 signed DC results at three independent V/div settings, full capture: three Math operations, four input enable masks, both rasterizers (48 frames).");
+console.log("PASS 24 signed DC results at three independent V/div settings, full capture: three Math operations, four physical enable masks, four trace visibility masks, both rasterizers (192 frames).");

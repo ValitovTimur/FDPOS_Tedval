@@ -3,7 +3,17 @@
 SECTIONS {
   /* 3072 Chinese 14x14 glyphs lose only their zero padding; glyphs past the
    * prefix keep their original binary layout. The remaining bytes hold Math. */
-  .math_heat 0x40012c40 : { *(.text.heat_glyph) *(.text.heat_brown) *(.text.heat_sweep) *math_heat.o(.text*) *math_heat.o(.rodata*) *math_heat.o(.data*) *(.text.math_body_pick) }
+  .math_heat 0x40012c40 : { *(.text.heat_glyph) *(.text.heat_brown) *(.text.heat_sweep) *math_heat.o(.text*) *math_heat.o(.rodata*) *math_heat.o(.data*) *(.text.math_body_pick)
+    *(.text.math_touch) *(.text.channel_visibility) *channel_controls.o(.text* .rodata* .data*) *(.text.visibility_render)
+  }
+  .eye_ch1_draw 0x4001ecec : { *(.text.eye_ch1_draw_hook) }
+  .eye_ch2_draw 0x4001f6b0 : { *(.text.eye_ch2_draw_hook) }
+  .eye_ch1_touch 0x40052fcc : { *(.text.eye_ch1_touch_hook) }
+  .eye_ch2_touch 0x400531b8 : { *(.text.eye_ch2_touch_hook) }
+  .visibility_full 0x4005deac : { *(.text.visibility_full) }
+  .visibility_roll 0x4005dffc : { *(.text.visibility_roll) }
+  .visibility_pick1 0x40069c30 : { *(.text.visibility_pick1) }
+  .visibility_pick2 0x40069bec : { *(.text.visibility_pick2) }
   .sweep_markers 0x4003c530 : { *(.text.math_sweep_markers_hook) }
   .sweep_progress 0x400419a0 : { *(.text.math_sweep_progress_hook) }
   .gb_hook 0x4002cdc4 : { *(.text.gb_hook) }
@@ -21,7 +31,7 @@ SECTIONS {
   .sweep_capture 0x400418c4 : { *(.text.math_sweep_hook) }
   .height 0x4001ce48 : { *(.text.math_height_hook) }
   .rows 0x4001ce90 : {
-    *(.text.math_menu) *(.text.math_options) *(.text.math_touch) *(.data.math_menu) *(.text.math_sweep_calibration)
+    *(.text.math_menu) *(.text.math_options) *(.data.math_menu) *(.text.math_sweep_calibration)
   }
   .touch 0x400527c8 : { *(.text.math_touch_hook) }
   .wave 0x400346d8 : { *(.text.math_wave_hook) }

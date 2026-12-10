@@ -27,6 +27,14 @@ FONT_ATLASES = ((0x4006DDEC, 1131), (0x40072D78, 1077),
 GB_BASE = 0x40000040
 GB_COUNT = 3072
 SLOTS = {
+    ".eye_ch1_draw": (0x4001ECEC, 4),
+    ".eye_ch2_draw": (0x4001F6B0, 4),
+    ".eye_ch1_touch": (0x40052FCC, 4),
+    ".eye_ch2_touch": (0x400531B8, 4),
+    ".visibility_full": (0x4005DEAC, 4),
+    ".visibility_roll": (0x4005DFFC, 4),
+    ".visibility_pick1": (0x40069C30, 4),
+    ".visibility_pick2": (0x40069BEC, 4),
     ".sweep_markers": (0x4003C530, 4),
     ".sweep_progress": (0x400419A0, 4),
     ".gb_hook": (0x4002CDC4, 4),
@@ -113,10 +121,11 @@ def build():
     (BUILD / "system_version.txt").write_text(f"FNIRSI {STOCK_VERSION}  /  {MOD_NAME}", encoding="ascii")
 
     asm = ("math_menu", "math_options", "math_touch", "math_drag", "math_render", "font_metrics",
-           "math_selector", "math_scale", "status_strip", "zoom_timebase", "system_version", "heat_glyph", "math_sweep", "math_capture", "cursor_hooks")
+           "math_selector", "math_scale", "status_strip", "zoom_timebase", "system_version", "heat_glyph", "math_sweep", "math_capture", "cursor_hooks",
+           "channel_visibility", "trace_visibility")
     for name in asm:
         run(tool("as"), "-mcpu=cortex-a7", "-I", ROOT / "src", "-o", name + ".o", ROOT / "src" / (name + ".S"))
-    c_files = ("math_samples", "math_view", "math_body_pick", "cursor_panel", "math_cursor_values", "system_battery", "math_heat")
+    c_files = ("math_samples", "math_view", "math_body_pick", "cursor_panel", "math_cursor_values", "system_battery", "math_heat", "channel_controls")
     for name in c_files:
         # Samples use the A7's native ARM arithmetic; Thumb-1 keeps plot input
         # and markers inside their original slots and the R21 interpreter's ISA.
