@@ -9,70 +9,14 @@
 .balign 4
 .global math_plot_touch, math_init_display
 math_plot_touch:
-    ldr r0, =math_enabled
-    ldrb r0, [r0]
+    push {r4, lr}
+    bl math_marker_gesture
     cmp r0, #0
-    beq .Lstock_plot
-    ldr r2, =0x40544e68          /* SYS_INFO */
-    ldrb r0, [r2, #0x652]
-    ldrb r3, [r2, #0x2aa]        /* split overview and zoom have separate grids */
-    orrs r0, r0, r3
-    bne .Lstock_plot
-    ldr r1, =0x42e68bb0          /* TOUCH */
-    ldr ip, =math_zero_y
-    ldrb r0, [r1, #12]
-    cmp r0, #1
-    bne .Lmove
-    mov r3, #0
-    strb r3, [ip, #4]            /* a new press also ends an interrupted drag */
-    ldrh r0, [r1, #4]
-    ldrh r3, [r2, #4]
-    sub r0, r0, r3
-    cmp r0, #32
-    bhs .Lstock_plot
-    ldrh r0, [r1, #6]
-    ldr r3, [ip]
-    sub r0, r3, r0               /* keep where the finger grabbed the marker */
-    add r3, r0, #8
-    cmp r3, #16
-    bhi .Lstock_plot
-    strb r0, [ip, #5]
-    mov r3, #1
-    strb r3, [ip, #4]
-    b .Lconsume
-.Lmove:
-    ldrb r3, [ip, #4]
-    cmp r3, #0
-    beq .Lstock_plot
+    pop {r4, lr}
+    beq 0x400525d4               /* stock plot buttons and stock drag */
     cmp r0, #2
-    ldrheq r0, [r1, #10]         /* current coordinates are cleared on release */
-    moveq r3, #0
-    strbeq r3, [ip, #4]
-    ldrhne r0, [r1, #2]
-    ldrsb r3, [ip, #5]
-    add r0, r0, r3
-    ldrh r3, [r2, #6]
-    ldrh r2, [r2, #10]
-    add r2, r3, r2
-    sub r2, r2, #9               /* keep the full tag within the plot border */
-    add r3, r3, #8
-    cmp r0, r3
-    movlt r0, r3
-    cmp r0, r2
-    movgt r0, r2
-    ldr r3, [ip]
-    cmp r3, r0
-    strne r0, [ip]
-    mov r0, #0
-    strb r0, [r1, #12]
-    bne stock_windows_mark_dirty
+    beq stock_windows_mark_dirty
     bx lr
-.Lconsume:
-    mov r0, #0
-    strb r0, [r1, #12]
-    bx lr
-.Lstock_plot:
-    b 0x400525d4                 /* original plot buttons and stock drag */
 
 math_init_display:
     ldr r0, =math_scale_uv
@@ -155,4 +99,3 @@ math_draw_vdiv:
 .balign 4
 .global math_zero_y
 math_zero_y: .word 300
-    .byte 0, 0                  /* captured, signed finger offset */

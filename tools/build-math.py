@@ -17,7 +17,8 @@ STOCK_SHA256 = "6635ddd661fa6aa6a36672c1428e74d0f78913a24fd5a425cebedff0acefd58c
 
 # Addresses apply only to the verified FNIRSI 20250619 application.
 FONT_ATLASES = ((0x4006DDEC, 1131), (0x40072D78, 1077),
-                (0x40076C98, 961), (0x4007A4EC, 1047), (0x4007DA1C, 939))
+                (0x40076C98, 961), (0x4007A4EC, 1047), (0x4007DA1C, 939),
+                (0x400809D0, 231), (0x4008279C, 163))
 SLOTS = {
     ".height": (0x4001CE48, 4),
     ".rows": (0x4001CE90, 0x4001D5AC - 0x4001CE90),
@@ -65,11 +66,14 @@ def build():
            "math_selector", "math_scale", "status_strip")
     for name in asm:
         run(tool("as"), "-mcpu=cortex-a7", "-I", ROOT / "src", "-o", name + ".o", ROOT / "src" / (name + ".S"))
-    run(tool("gcc"), "-S", "-mcpu=cortex-a7", "-marm", "-Os", "-ffreestanding",
-        "-fno-unwind-tables", "-fno-asynchronous-unwind-tables", "-o", "math_samples.s", ROOT / "src/math_samples.c")
-    run(tool("as"), "-mcpu=cortex-a7", "-o", "math_samples.o", "math_samples.s")
+    c_files = ("math_samples", "math_view")
+    for name in c_files:
+        run(tool("gcc"), "-S", "-mcpu=cortex-a7", "-marm", "-Os", "-ffreestanding",
+            "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
+            "-o", name + ".s", ROOT / "src" / (name + ".c"))
+        run(tool("as"), "-mcpu=cortex-a7", "-o", name + ".o", name + ".s")
     run(tool("ld"), "-T", ROOT / "src/math_menu.ld", "-Map=math.map", "-o", "math.elf",
-        *(name + ".o" for name in asm), "math_samples.o")
+        *(name + ".o" for name in (*asm, *c_files)))
     for name, (address, limit) in SLOTS.items():
         filename = name[1:] + ".bin"
         run(tool("objcopy"), "-O", "binary", "--only-section", name, "math.elf", filename)

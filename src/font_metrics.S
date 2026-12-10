@@ -1,4 +1,4 @@
-/* The five proportional stock fonts from fonts_init (0x4002ccd8) have a
+/* The seven packed stock fonts from fonts_init (0x4002ccd8) have a
  * width-byte row of glyph separators before their pixel rows. Only the
  * metric builder consumes row zero. Pixel drawing starts at row one.
  * build-math.py packs 0/100 separators losslessly to one bit per column.
@@ -15,7 +15,7 @@ read_separator:
     ldr r2, =0x4006ddec          /* first packed atlas */
     cmp r4, r2
     blo original_byte
-    ldr r2, =0x400809d0          /* first numeric atlas retains its original separator bytes */
+    ldr r2, =0x400836E8          /* next numeric atlas retains stock separator bytes */
     cmp r4, r2
     bhs original_byte
     sub r2, sl, #4               /* column within the stock separator row */
@@ -40,3 +40,9 @@ original_byte:
 .incbin "font3.bits"
 .section .rodata.separators4,"a"
 .incbin "font4.bits"
+
+.section .rodata.separators5,"a"
+.incbin "font5.bits"
+
+.section .rodata.separators6,"a"
+.incbin "font6.bits"

@@ -1,4 +1,6 @@
 /* Stock 20250619. A complete Y(t) capture segment supplies both operands. */
+#include "math_view.h"
+
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -56,7 +58,7 @@ struct window {
 };
 
 static SAMPLE_CODE("B") void conversion_setup(struct conversion *c, int q, int stopped,
-                                              int ch1, int ch2)
+                                              int ch1, int ch2, int view)
 {
     /* STOP retains the calibrated arrays. Its committed scale and zero belong
      * to that acquisition even when the user has since dragged a CH marker. */
@@ -68,21 +70,25 @@ static SAMPLE_CODE("B") void conversion_setup(struct conversion *c, int q, int s
      * without losing any precision, even at 2 mV/div or with a x100 probe. */
     c->weight1 = ch1 ? (int)(gain1 / 1000) : 0;
     c->weight2 = ch2 ? (int)(gain2 / 1000) : 0;
+    if (view == VIEW_DETAIL) {
+        c->weight1 *= 2;
+        c->weight2 *= 2;
+    }
     u8 op = math_operation;
     if (op == 1) c->weight2 = -c->weight2;
     if (op == 2) c->weight1 = -c->weight1;
     c->baseline = ((s64)zero1 * c->weight1 + (s64)zero2 * c->weight2) * q;
-    c->divisor = (s64)(math_scale_uv / 1000) * q;
+    c->divisor = (s64)(math_scale_uv / 1000) * (view ? 3 * q : q);
 }
 
-static SAMPLE_CODE("C") int window_setup(struct window *w, int xdiv, int stopped)
+static SAMPLE_CODE("C") int window_setup(struct window *w, int xdiv, int stopped, int detail)
 {
     /* SYS+0x530 is the rate of the Q6 arrays in mHz. acquisition_timing_setup
      * exits before modifying it under STOP. At 5 ns/div stock resamples up to
      * an effective 19 Gsample/s (timebase rows 950 MHz x20 or 475 MHz x40).
      * The stock horizontal delay stores
      * one SYS+0x590 unit per pixel of drag; divide it by pixels/div. */
-    u64 rate = QWORD(0x530), time_div = QWORD(0x590);
+    u64 rate = QWORD(0x530), time_div = detail ? QWORD(0x5a0) : QWORD(0x590);
     u32 first = WORD(0x2c4), count = WORD(0x454), center = WORD(0x38c);
     if (!rate || rate > 19000000000000ULL || !time_div || time_div > 50000000000000ULL ||
         first >= CAPACITY || !count || count > CAPACITY - first ||
@@ -98,8 +104,9 @@ static SAMPLE_CODE("C") int window_setup(struct window *w, int xdiv, int stopped
     if (!count) return 0;
 
     s64 position = (s64)center * FRACTION + (1 - (int)HALF(0x0c)) * step;
-    if (stopped) {
-        s64 delay = (s64)QWORD(0x5e0) - (s64)QWORD(0x570);
+    if (stopped || detail) {
+        s64 acquisition_delay = (s64)(stopped ? QWORD(0x5e0) : QWORD(0x570));
+        s64 delay = acquisition_delay - (s64)(detail ? QWORD(0x578) : QWORD(0x570));
         /* Split before multiplying to keep the longest timebase in range. */
         s64 whole = delay / (s64)time_div;
         s64 rem = delay - whole * (s64)time_div;
@@ -155,7 +162,7 @@ static SAMPLE_CODE("D") int column_range(const struct conversion *c, const struc
     return 1;
 }
 
-SAMPLE_CODE("A") void math_samples_render(void *context)
+SAMPLE_CODE("A") void math_samples_render(struct plot_context *context)
 {
     int width = HALF(8), x0 = HALF(4), xdiv = HALF(0x1c);
     int q = (int)WORD(0x1c0), stopped = BYTE(0x3c);
@@ -170,8 +177,8 @@ SAMPLE_CODE("A") void math_samples_render(void *context)
 
     struct conversion c;
     struct window w;
-    conversion_setup(&c, q, stopped, ch1, ch2);
-    if (!c.divisor || !window_setup(&w, xdiv, stopped)) return;
+    conversion_setup(&c, q, stopped, ch1, ch2, context->view);
+    if (!c.divisor || !window_setup(&w, xdiv, stopped, context->view == VIEW_DETAIL)) return;
     s64 position = w.position;
     for (int x = 1; x < width; ++x, position += w.step) {
         s64 low, high;

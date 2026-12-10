@@ -16,17 +16,19 @@ SECTIONS {
   /* Each atlas keeps its header, pixel planes and original address. Only its
    * first row (the glyph separators) is packed; the linker inserts code in
    * the remaining bytes before the first rendered row. */
-  .font0 0x4006ddf0 : { *(.rodata.separators0) *(.text.math_samples.C) *(.text.math_samples.B) *(.text.font_metrics) }
-  .font1 0x40072d7c : { *(.rodata.separators1) *(.text.math_samples.A) *(.text.math_scale_label) }
-  .font2 0x40076c9c : { *(.rodata.separators2) *(.text.math_render) *(.text.math_scale_step) }
-  .font3 0x4007a4f0 : { *(.rodata.separators3) *(.text.math_samples.D) *(.text.math_drag) *(.data.math_samples) *(.data.math_drag) }
-  .font4 0x4007da20 : { *(.rodata.separators4) *(.text.math_selector) *(.text.math_scale_draw) *(.data.math_selector) *(.text.status_strip) }
+  .font0 0x4006ddf0 : { *(.rodata.separators0) *(.text.math_render) *(.text.math_scale_draw) *(.text.math_scale_label) *(.text.math_drag) *(.data.math_selector) }
+  .font1 0x40072d7c : { *(.rodata.separators1) *(.text.math_selector) *(.text.math_view.gesture) *(.data.math_view) }
+  .font2 0x40076c9c : { *(.rodata.separators2) *(.text.math_samples.A) *(.text.math_scale_step) *(.data.math_samples) }
+  .font3 0x4007a4f0 : { *(.rodata.separators3) *(.text.math_samples.D) *(.text.math_samples.B) *(.text.status_strip) *(.data.math_drag) }
+  .font4 0x4007da20 : { *(.rodata.separators4) *(.text.math_samples.C) *(.text.font_metrics) }
+  .font5 0x400809d4 : { *(.rodata.separators5) *(.text.math_view.draw) }
+  .font6 0x400827a0 : { *(.rodata.separators6) *(.text.math_view.geometry) }
   /DISCARD/ : { *(.ARM.attributes) *(.comment) *(.note*) }
 }
 ASSERT(math_popup_open == math_enabled + 1 && math_operation == math_enabled + 2, "Menu state layout changed")
 ASSERT(ADDR(.rows) + SIZEOF(.rows) <= 0x4001d5ac, "Math exceeds original row code")
 ASSERT(SIZEOF(.height) == 4 && SIZEOF(.touch) == 4, "Bad hook width")
-ASSERT(SIZEOF(.font0) <= 1131 && SIZEOF(.font1) <= 1077 && SIZEOF(.font2) <= 961 && SIZEOF(.font3) <= 1047 && SIZEOF(.font4) <= 939, "Font metadata capacity exceeded")
+ASSERT(SIZEOF(.font0) <= 1131 && SIZEOF(.font1) <= 1077 && SIZEOF(.font2) <= 961 && SIZEOF(.font3) <= 1047 && SIZEOF(.font4) <= 939 && SIZEOF(.font5) <= 231 && SIZEOF(.font6) <= 163, "Font metadata capacity exceeded")
 __aeabi_ldivmod = 0x4003453c;
 __aeabi_uldivmod = 0x40034590;
 stock_status_bar_draw = 0x4001ad50;

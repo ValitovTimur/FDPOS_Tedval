@@ -137,6 +137,57 @@ fill(() => 2560, () => -2560);
 flat(1, 80000000);
 flat(2, -80000000);
 
+// A ramp in both channels makes every sample index identifiable. The upper
+// pane bins two samples per column, the lower one resolves each sample.
+gains(200000, 200000);
+cpu.write(scale, 200000);
+for (const offset of [0x60, 0x64]) write(offset, 212);
+for (const offset of [0x120, 0x124]) write(offset, 301);
+wide(0x530, 200000000000);
+wide(0x590, 100000);
+wide(0x5a0, 50000);
+wide(0x570, 0);
+wide(0x578, 0);
+wide(0x5e0, 0);
+fill(i => 64 * 6 * (i - 40), i => -64 * 3 * (i - 40));
+const contextView = context + 9 * 4;
+for (const stopped of [0, 1]) {
+    write(0x3c, stopped, 1);
+    for (const [view, scale] of [[1, 1], [2, 2]]) {
+        cpu.write(contextView, view);
+        for (const [op, pixels] of [[0, 1], [1, 3], [2, -3]]) {
+            const result = draw(op);
+            for (const x of [11, 14, 17]) {
+                const displacement = (x - 14) * (view === 1 ? 2 : 1);
+                const second = (displacement * pixels * scale) | 0;
+                const first = view === 1 ? second - pixels : second;
+                assert.deepEqual(result.find(col => col[0] === x),
+                    [x, Math.min(first, second), Math.max(first, second)],
+                    "Split ramp: pane " + view + ", stop " + stopped + ", operation " + op);
+            }
+        }
+    }
+}
+for (const [stopped, capture, mainDelay, detailDelay, expected] of [
+    [0, 0, 50000, 0, 2], [0, 0, 0, 50000, -2],
+    [1, 50000, 0, 0, 2], [1, 0, 50000, 50000, -2]
+]) {
+    write(0x3c, stopped, 1);
+    wide(0x5e0, capture);
+    wide(0x570, mainDelay);
+    wide(0x578, detailDelay);
+    assert.deepEqual(draw(0).find(col => col[0] === 14), [14, expected, expected],
+        "Selected interval must track the capture during RUN and STOP");
+}
+enabled(0);
+for (const view of [1, 2]) {
+    cpu.write(contextView, view);
+    for (const op of [0, 1, 2]) flat(op, 0);
+}
+enabled(3);
+cpu.write(contextView, 0);
+console.log("Passed ARM Zoom sample checks for both panes, three operations, signed pan in RUN/STOP and both channels disabled.");
+
 // Capture the label while its native stack buffer is live.
 const labels = [];
 const theme = 0x43210100;
