@@ -68,3 +68,86 @@ a {color:#25675e}
 @media print {body {background:white}.sheet {margin:0}* {-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 #gen article:nth-child(2) figure {max-width:107mm}
 #gen article:first-child > div figure {max-width:78mm}
+
+/* Illustrated owner's tour. All dimensions below apply to the printable page. */
+.cover-tour .cover-main {grid-template-columns:104mm 1fr;gap:8mm;margin-top:12mm;align-items:center}
+.cover-tour h1 {font-size:37pt;margin:3mm 0 4mm}
+.cover-tour h1 span {display:block}
+.cover-tour .intro {font-size:13.6pt;line-height:1.42}
+.start-tour {display:inline-block;margin-top:5mm;color:#f5bb82;font-size:12pt;text-decoration:none;border-bottom:1px solid #977b62;padding-bottom:1.1mm}
+.cover-footline {position:absolute;left:13mm;right:13mm;bottom:22mm;border-top:1px solid #4d6565;padding-top:4mm;display:flex;align-items:center;gap:6mm;color:#e3e9e3;font-size:9.1pt}
+.cover-footline>div:last-child {margin-left:auto;color:#b8c9c4;font-size:8.7pt}
+.cover-footline b {display:block;font-size:8.5pt;color:#abc6c0;margin-bottom:.6mm}
+.catalog .heading {padding-bottom:4mm}
+.catalog .heading p {font-size:11.2pt;color:var(--sub);margin-top:1.8mm}
+.change-map {display:grid;grid-template-columns:1fr 1fr;gap:8mm}
+.change-map a {display:grid;grid-template-columns:8mm 1fr 7mm;align-items:center;gap:1.5mm;border-top:1px solid #c0cdc6;min-height:15.5mm;text-decoration:none;color:var(--ink);padding:.8mm 0}
+.change-no,.change-map i {font:600 10pt Consolas,monospace;color:#27766c}
+.change-map .change-name b {display:block;font-size:12.1pt;line-height:1.15}
+.change-map small {display:block;font-size:9.7pt;color:#405754;line-height:1.25;margin-top:.7mm}
+.change-map i {text-align:right;color:#5a6966;font-weight:400}
+.change-map .end-link {color:#82402a}
+.feature .heading {padding:3.5mm 0 4.2mm}
+.feature .heading h2 {font-size:27.5pt}
+.feature .eyebrow {color:#46615e;font-weight:650;margin-bottom:1mm;font-size:9.4pt}
+.eyebrow em {font:700 10.1pt Consolas,monospace;color:#984b2c;margin-right:3mm}
+.feature figcaption {line-height:1.27;margin-top:1.5mm;font-size:10pt}
+.plates {display:grid;grid-template-columns:1fr 1fr;gap:6.5mm;align-items:start}
+.plates>div>figure+figure,.record-grid>div>figure+figure {margin-top:3mm}
+.plate-label {color:#256a60;font-weight:650;font-size:11.1pt;margin-bottom:1.5mm}
+figure:has(.plate-label) {display:flex;flex-direction:column}
+figure .plate-label {order:-1}
+.guide-steps {display:grid;grid-template-columns:repeat(3,1fr);gap:5mm;list-style:none;padding:0;counter-reset:guide-step;margin-top:4.5mm}
+.guide-steps li {border-top:2px solid #84a59a;padding:2mm 0 0;counter-increment:guide-step;font-size:10.8pt;line-height:1.32}
+.guide-steps li::before {content:counter(guide-step);display:inline-grid;place-items:center;vertical-align:.35mm;margin-right:1.5mm;border-radius:100%;width:4.6mm;height:4.6mm;background:#fbc98b;color:#38271c;font:700 8.5pt/1 Consolas,monospace}
+.guide-steps strong {font-size:12.4pt;line-height:1.14}
+.guide-steps p {margin-top:1.1mm}
+.guide-note {border-left:3px solid #9a603f;background:#eee7da;padding:2.8mm 4mm;margin-top:4mm;font-size:11.2pt;line-height:1.34}
+.guide-note h3 {font-size:13.5pt;color:#79402c;margin-bottom:1mm}
+.after-note {margin-top:2.5mm;font-size:10.8pt}
+.toolbar-inset {display:grid;grid-template-columns:124mm 1fr;gap:6mm;margin-top:4mm;align-items:center}
+.toolbar-inset .guide-note {margin:0}
+.tour-side {display:grid;grid-template-columns:88mm 1fr;gap:9mm;align-items:start}
+.tour-side>div:first-child figure {max-width:83mm}
+.fig-label {font-size:14pt;font-weight:650;color:var(--aqua);margin:0 0 2.5mm}
+.battery-details figure {margin-bottom:4mm}
+.battery-details figure[data-image="system-battery-low"] {width:67mm}
+.battery-details .guide-note {max-width:150mm}
+.big-view {display:grid;grid-template-columns:158mm 1fr;gap:7mm;align-items:start}
+.big-view .guide-steps {display:block;margin:0}
+.big-view .guide-steps li {padding:1.8mm 0 2.6mm}
+#profiles .plates>figure:first-child {margin-top:2mm}
+#h-pan .plates figure {width:116mm;margin:auto}
+#cursors .plates>figure:first-child {max-width:97mm}
+.record-grid {display:grid;grid-template-columns:116mm 1fr;gap:7mm}
+.record-grid>div:nth-child(2) {max-width:121mm}
+.tour-files {display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+.tour-files div {border-top:2px solid #42766b;background:#e6eeea;padding:3mm 4mm}
+.tour-files b {display:block;font-size:13pt;margin-bottom:1mm}
+.tour-files code {font:11pt/1.3 Consolas,monospace}
+.install-proof {margin-top:6mm}
+#cap-edges .cap-browser-pair {display:grid;grid-template-columns:104mm 1fr;gap:8mm;align-items:center}
+#cap-edges .cap-comparison {display:grid;grid-template-columns:repeat(3,1fr);gap:5mm;margin:5mm 0}
+#cap-edges .cap-comparison h3 {font-size:13pt;line-height:1.15;margin:0 0 2mm}
+#cap-edges .cap-full-note {display:grid;grid-template-columns:1fr 85mm;align-items:center;gap:7mm;border-top:2px solid var(--aqua);padding-top:3mm}
+#cap-edges .cap-full-note h3 {font-size:13pt}
+
+.cover-tour .cover-main {margin-top:8mm}
+.cover-samples {display:grid;grid-template-columns:repeat(3,1fr);gap:8mm;align-items:start;margin-top:8mm;border-top:1px solid #536a69;padding-top:4mm}
+.cover-samples figure {max-width:76mm}
+.cover-samples figure:first-child svg {max-width:43mm}
+.cover-samples figure:last-child svg {max-width:49mm}
+.cover-samples figcaption {color:#dae6df;font-size:9.6pt}
+.battery-details>figure:first-child {max-width:129mm}
+.battery-details>figure:first-child .plate-label {font-size:11.2pt}
+.battery-details>figure:first-child+.fig-label {margin-top:2mm}
+.profile-actions {display:grid;grid-template-columns:1fr 1fr;gap:6.5mm;margin-top:3mm}
+#playback .plates>figure:nth-child(2) {max-width:111mm}
+#playback .toolbar-inset {grid-template-columns:108mm 1fr;margin-top:3mm}
+.zoom-frames {display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;margin-bottom:3mm}
+.zoom-frames figcaption {font-size:9.6pt}
+#gestures .guide-steps {margin-top:2mm}
+
+
+.initial-frame {display:grid;grid-template-columns:125mm 1fr;gap:6.5mm;align-items:center;margin-bottom:3.5mm}
+.initial-frame p {max-width:107mm;color:var(--sub);font-size:10.8pt}

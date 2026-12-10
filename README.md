@@ -2,6 +2,8 @@
 
 FDPOS_Tedval adds a math trace **M** to FNIRSI firmware **20250619**. It adds or subtracts CH1 and CH2 sample by sample. M has its own vertical position and scale. You can measure it with cursors, inspect it in Zoom and replay a captured interval through the built-in generator.
 
+The illustrated guides start with a checklist of changes from the factory firmware. Each entry leads to a walkthrough on the actual scope interface, from reading the battery voltage in **System** to moving traces, saving a setup and replaying a waveform.
+
 | Version | Firmware | Illustrated field guide |
 | --- | --- | --- |
 | **v0.1.9** · published release | [Update and factory rollback images](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9) | [English](docs/FDPOS_Tedval_v0.1.9_EN.pdf) · [Russian](docs/FDPOS_Tedval_v0.1.9_RU.pdf) |

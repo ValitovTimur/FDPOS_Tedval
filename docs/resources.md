@@ -8,9 +8,11 @@ Paths are relative to the project root. `local/downloads/` holds the original ar
 | --- | --- |
 | `FDPOS_Tedval_v0_1_9.iso` | Installable image from `build/math/flash/`. The project builds its changes over stock FNIRSI 20250619. |
 | `DPOS350P-FNIRSI-2025619.iso` | Original image from the manufacturer's archive. The verified rollback copy is in `local/stock/`. |
-| Illustrated user guide, [English](FDPOS_Tedval_v0.1.9_EN.pdf) and [Russian](FDPOS_Tedval_v0.1.9_RU.pdf) | Installation, Math controls and capturing a waveform for the generator, illustrated with screenshots from the project simulator. |
+| Illustrated user guide, [English](FDPOS_Tedval_v0.1.9_EN.pdf) and [Russian](FDPOS_Tedval_v0.1.9_RU.pdf) | A linked list of changes from stock, followed by screenshot walkthroughs of the System readouts, display and touch fixes, Math, Zoom, cursors, profiles and waveform capture and playback. Installation and rollback are covered at the end. |
 
 The **Assets** section of the release contains the update and rollback images. Full SHA-256 values for both images are listed with the build results. [Release v0.1.9](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9) · [Checksums](firmware.md#build)
+
+The guide uses LCD captures from the running firmware in the project simulator. The stock System and Capture output panels come from FNIRSI 20250619. The Capture browser comparison combines a CH1 square wave recorded on stock firmware, a flat Math recording with both inputs disabled, and a two-point test recording to make the endpoints visible. The full-archive example uses 250 entries on a virtual card. The horizontal H sequence in the v0.1.10 guide shows the same acquisition before and during the drag.
 
 The working build is v0.1.10. Its flashable image is `build/math/flash/FDPOS_Tedval_v0_1_10.iso`. The current guide also covers moving the H marker between acquisitions. [English guide](FDPOS_Tedval_v0.1.10_EN.pdf) · [Russian guide](FDPOS_Tedval_v0.1.10_RU.pdf)
 

@@ -13,7 +13,9 @@ while (nodes.nextNode()) {
   if (node.data.includes("{{")) node.data = node.data.replace(/\{\{(\w+)\}\}/g, (_, key) => fields[key]);
 }
 if (version === "v0.1.10") {
-  document.querySelector("[data-version-capture]").dataset.image = "system-versions-v0.1.10";
+  for (const figure of document.querySelectorAll("[data-version-capture]")) {
+    figure.dataset.image = "system-versions-v0.1.10";
+  }
 }
 
 const svgNS = "http://www.w3.org/2000/svg";
@@ -44,9 +46,24 @@ for (const figure of document.querySelectorAll("figure[data-image]")) {
 }
 const contentsLabel = document.documentElement.dataset.contents;
 const sheets = [...document.querySelectorAll(".sheet")];
-sheets.forEach((s, i) => {
- const footer = document.createElement("footer");
- footer.className = "foot";
- footer.innerHTML = '<a href="#start">FDPOS_Tedval ' + version + ' · ' + contentsLabel + '</a><span class="folio">' + String(i+1).padStart(2,"0") + ' / ' + String(sheets.length).padStart(2,"0") + '</span>';
- s.append(footer);
+const contents = document.getElementById("contents") || document.getElementById("start");
+for (const link of document.querySelectorAll('a[href^="#"]')) {
+  const target = document.getElementById(link.hash.slice(1));
+  if (!target) throw new Error("Missing guide destination: " + link.hash);
+  for (const field of link.querySelectorAll("[data-page]")) {
+    const number = sheets.indexOf(target.closest(".sheet")) + 1;
+    field.textContent = String(number).padStart(2, "0");
+  }
+}
+sheets.forEach((sheet, i) => {
+  const footer = document.createElement("footer");
+  footer.className = "foot";
+  const link = document.createElement("a");
+  link.href = "#" + contents.id;
+  link.textContent = "FDPOS_Tedval " + version + " · " + contentsLabel;
+  const folio = document.createElement("span");
+  folio.className = "folio";
+  folio.textContent = String(i + 1).padStart(2, "0") + " / " + String(sheets.length).padStart(2, "0");
+  footer.append(link, folio);
+  sheet.append(footer);
 });

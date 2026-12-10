@@ -1,314 +1,564 @@
 <!doctype html>
-<html lang="ru" data-contents="К содержанию"><head><meta charset="utf-8"><title>FDPOS_Tedval {{version}} — Руководство по прошивке DPOS350P</title>
-<link rel="stylesheet" href="guide.css"></head><body>
-<section class="sheet cover" id="start" data-section="Руководство">
-  <header class="top"><span class="brand">FDPOS_Tedval</span><span>FNIRSI DPOS350P · Заводская база 20250619</span>
-  </header>
-  <div class="cover-main">
-    <div>
-      <div class="eyebrow">ПРОШИВКА {{version}}</div>
-      <h1>Математика<br>на <span>DPOS350P</span>
-      </h1>
-      <p class="intro">Как сложить два сигнала, измерить разность курсорами и вывести выбранный фрагмент через генератор.</p>
-    </div>
-    <div>
-      <figure data-image="math-wave-difference" data-size="1022 600" data-view="0 44 950 470" aria-label="Три осциллограммы на экране">
-        <figcaption>Разность двух входов на отдельной трассе M.</figcaption>
-      </figure>
-      <div class="legend"><span style="--signal:#e2db32">CH1</span><span style="--signal:#41d1d0">CH2</span><span style="--signal:#c28a66">M = CH1 − CH2</span>
-      </div>
-    </div>
-  </div>
-  <nav class="toc"><a href="#operation"><i>02</i>Включить Math</a><a href="#scale"><i>03</i>Переместить и увеличить M</a><a href="#visibility"><i>04</i>Скрыть входные трассы</a><a href="#zoom"><i>05</i>Увеличить интервал</a><a href="#read"><i>06</i>Прочитать уровень M</a><a href="#capture"><i>07</i>Записать фрагмент</a><a href="#gen"><i>08</i>Воспроизвести на GEN</a><a href="#system"><i>09</i>Сохранить профиль</a><a href="#install"><i>10</i>Установить или откатить</a><a href="#changes"><i>11</i>Список изменений</a>
-  </nav>
-</section>
-<section class="sheet" id="operation" data-section="Math · Первое включение">
-  <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · Руководство по прошивке</span>
-  </header>
-  <div class="heading">
-    <div class="eyebrow">Math · Первое включение</div>
-    <h2>Выберите операцию</h2>
-  </div>
-  <div class="cols">
-    <div>
-      <figure data-image="math-options" data-size="1022 600" data-view="75 0 893 452" data-points="352,221,411,253 492,180,505,252 844,200,791,251" aria-label="Панель Function и подменю Math со всеми тремя операциями">
-        <figcaption>На кадре выбран CH1 − CH2. Тумблер пока в положении OFF.</figcaption>
-      </figure>
-    </div>
-    <div>
-      <ol class="steps">
-        <li><strong>Включите M</strong>Откройте <b>Function</b> и коснитесь тумблера <b>Math</b>. На сетке появятся результат и коричневый маркер.</li>
-        <li><strong>Откройте параметры</strong>Нажмите синюю стрелку справа. Операцию можно выбрать и до включения Math.</li>
-        <li><strong>Выберите формулу</strong>Активна одна синяя плитка. Маркер показывает <b>M+</b> для суммы и <b>M−</b> для обеих разностей. Порядок вычитания виден на плитке.</li>
-      </ol>
-    </div>
-  </div>
-  <aside class="strip example">
-    <h3>Пример для одной пары отсчётов</h3>Пусть в один момент CH1 = +300 мВ, CH2 = +100 мВ.<div class='triple'>
-    <div>CH1 + CH2<b>+400 мВ</b>
-    </div>
-    <div>CH1 − CH2<b>+200 мВ</b>
-    </div>
-    <div>CH2 − CH1<b>−200 мВ</b>
-    </div>
-  </div>
-</aside>
-</section>
-<section class="sheet" id="scale" data-section="Math · Управление на сетке">
-  <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · Руководство по прошивке</span>
-  </header>
-  <div class="heading">
-    <div class="eyebrow">Math · Управление на сетке</div>
-    <h2>Перемещайте и масштабируйте M</h2>
-  </div>
-  <div class="cols">
-    <div>
-      <figure data-image="math-scale-200mV" data-size="1022 600" data-view="0 0 1022 600" data-points="89,450,16,411 890,353,979,331 892,199,984,257" aria-label="Выбрана M с масштабом 200 мВ на деление">
-        <figcaption>Управление передано M. Под буквой справа видно 200 мВ/дел.</figcaption>
-      </figure>
-    </div>
-    <div>
-      <ol class="steps">
-        <li><strong>Возьмитесь за ярлык слева</strong>Потяните ярлык M, CH1 или CH2 вверх или вниз. При касании ярлыка выбранная трасса следует за пальцем до отпускания.</li>
-        <li><strong>Удержите правое поле CH</strong>Короткие касания переключают CH1 и CH2. При включённой Math удержание в течение одной секунды передаёт управление M.</li>
-        <li><strong>Используйте + и −</strong>Кнопка + уменьшает В/дел и растягивает M по высоте. Кнопка − сжимает её. Касание или удержание поля M вернёт прежний вход.</li>
-      </ol>
-    </div>
-  </div>
-  <aside class="strip example">
-    <h3>С 500 до 200 мВ/дел</h3>Высота результата в клетках вырастет в 2,5 раза. Электрический размах и настройки входов сохранятся. Исправлен выбор при пересечении линий. При перетаскивании физической трассы M сохраняет своё положение.</aside>
-  </section>
-  <section class="sheet" id="visibility" data-section="Math · Видимость">
-    <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · Руководство по прошивке</span>
-    </header>
-    <div class="heading">
-      <div class="eyebrow">Math · Видимость</div>
-      <h2>Оставьте на сетке только результат</h2>
-    </div>
-    <div class="duo">
-      <div>
-        <figure data-image="trace-visibility-controls" data-size="855 149" data-view="0 82 395 64" aria-label="Плитки Display">
-          <figcaption>В подменю Math выключена видимость CH1. Плитка CH2 подсвечена синим.</figcaption>
-        </figure>
-        <div class="stack" style="margin-top:4mm">
-          <p><b>В подменю Math</b> нажимайте плитки <b>CH1</b> и <b>CH2</b> в строке <b>Display</b> независимо. Погасите обе, чтобы оставить одну M.</p>
-          <figure data-image="trace-visibility-controls" data-size="855 149" data-view="404 0 451 149" aria-label="Синий, бордовый и серый глаз в настройках канала">
-            <figcaption>Один и тот же глаз при трёх состояниях входа.</figcaption>
+<html lang="ru" data-contents="Содержание">
+  <head>
+    <meta charset="utf-8">
+    <title>FDPOS_Tedval {{version}} | Руководство владельца DPOS350P</title>
+    <link rel="stylesheet" href="guide.css">
+  </head>
+  <body>
+    <section class="sheet cover cover-tour" id="start">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>FNIRSI DPOS350P · Иллюстрированное руководство</span>
+      </header>
+      <div class="cover-main">
+        <div>
+          <div class="eyebrow">ПРОШИВКА {{version}}<span data-since="v0.1.10"> · Рабочая сборка</span>
+          </div>
+          <h1>Что нового в <span>DPOS350P</span>
+          </h1>
+          <p class="intro">Посмотрите напряжение аккумулятора, потяните нужную трассу за ярлык и воспроизведите разность двух сигналов через генератор. Для каждого изменения здесь есть пример с экрана.</p><a class="start-tour" href="#contents">Открыть список изменений &rarr;</a>
+        </div>
+        <div>
+          <figure data-image="math-wave-difference" data-size="1022 600" data-view="0 46 950 465" aria-label="Жёлтая CH1 и голубая CH2 — измеренные сигналы. Коричневая M показывает их разность.">
+            <figcaption>Жёлтая CH1 и голубая CH2 — измеренные сигналы. Коричневая M показывает их разность.</figcaption>
           </figure>
-          <p><b>В карточке CH1 или CH2</b> тот же параметр меняет глаз рядом с <b>Channel enable</b>. Синий глаз означает видимую линию, бордовый — скрытую, серый — физически выключенный вход.</p>
         </div>
       </div>
-      <div>
-        <figure data-image="trace-visibility-only-m" data-size="1022 600" data-view="0 104 951 399" data-points="88,157,13,180 220,413,252,455" aria-label="Одна кривая M и видимые ярлыки обоих входов">
-          <figcaption>У левого края остаются ярлыки входов (1). Видна только вычисленная трасса M (2).</figcaption>
+      <div class="cover-samples">
+        <figure data-image="system-versions" data-size="1022 600" data-view="0 530 102 18" aria-label="Напряжение аккумулятора в System">
+          <figcaption>Напряжение аккумулятора в System</figcaption>
+        </figure>
+        <figure data-image="trace-visibility-controls" data-size="855 149" data-view="404 0 451 47" aria-label="Видимость трассы в карточке канала">
+          <figcaption>Видимость трассы в карточке канала</figcaption>
+        </figure>
+        <figure data-image="config-power-on" data-size="1022 600" data-view="378 168 343 64" aria-label="Выбор настроек при включении">
+          <figcaption>Выбор настроек при включении</figcaption>
         </figure>
       </div>
-    </div>
-    <aside class="strip example">
-      <h3>Пример с отключённым входом</h3>Для CH1 − CH2 скрытие CH2 сохраняет его вклад в разность. Если выключить сам CH2 тумблером <b>Channel enable</b>, результат станет равен CH1. При двух выключенных входах M покажет ноль.</aside>
+      <div class="cover-footline">
+        <div><b>Заводская база</b> FNIRSI 20250619</div>
+        <div><b>Редакция</b> FDPOS_Tedval {{version}}</div>
+        <div>Снимки интерфейса получены в симуляторе DPOS350P</div>
+      </div>
     </section>
-    <section class="sheet" id="zoom" data-section="Развёртка · Жесты">
-      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · Руководство по прошивке</span>
+    <section class="sheet catalog" id="contents">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span>
       </header>
       <div class="heading">
-        <div class="eyebrow">Развёртка · Жесты</div>
-        <h2>Приближайте участок в Zoom</h2>
+        <div class="eyebrow">Заводская 20250619 → FDPOS_Tedval {{version}}</div>
+        <h2>Что даёт эта прошивка</h2>
+        <p>Выберите пункт, чтобы открыть пример с экрана. Далее все изменения разобраны в этом же порядке.</p>
       </div>
-      <div class="cols">
+      <nav class="change-map">
+        <div><a href="#battery"><span class="change-no">01</span><span class="change-name"><b>Заряд, напряжение и версии</b><small>Прочитайте нижнюю строку System</small></span><i data-page></i></a>
+          <a href="#function"><span class="change-no">02</span><span class="change-name"><b>Что изменилось в Function</b><small>Найдите Math и проверьте нижнюю полосу</small></span><i data-page></i></a>
+          <a href="#drag"><span class="change-no">03</span><span class="change-name"><b>Перемещение отдельных трасс</b><small>Выберите ярлык, даже если трассы пересеклись</small></span><i data-page></i></a>
+          <a href="#operation"><span class="change-no">04</span><span class="change-name"><b>Три операции с каналами</b><small>Сложите напряжения или найдите разность</small></span><i data-page></i></a>
+          <a href="#visibility"><span class="change-no">05</span><span class="change-name"><b>Видимость каждой трассы</b><small>Скройте линию плиткой или глазком</small></span><i data-page></i></a>
+          <a href="#scale"><span class="change-no">06</span><span class="change-name"><b>Масштаб M по вертикали</b><small>Удержите CH и измените В/дел для M</small></span><i data-page></i></a>
+          <a href="#zoom"><span class="change-no">07</span><span class="change-name"><b>Два масштаба времени в Zoom</b><small>Сохраните обзор и увеличьте интервал</small></span><i data-page></i></a>
+          <a href="#gestures"><span class="change-no">08</span><span class="change-name"><b>Два жеста в полосе обзора</b><small>Сдвиньте окно или переместите трассу</small></span><i data-page></i></a>
+        </div>
+        <div><a href="#cursors"><span class="change-no">09</span><span class="change-name"><b>Курсоры напряжения для M</b><small>Прочитайте четыре панели на одном экране</small></span><i data-page></i></a>
+          <a href="#density"><span class="change-no">10</span><span class="change-name"><b>Цветовая температура M</b><small>Посмотрите, какие уровни встречаются чаще</small></span><i data-page></i></a>
+          <a href="#profiles"><span class="change-no">11</span><span class="change-name"><b>Сохранение и загрузка настроек</b><small>Верните настройки после перезапуска</small></span><i data-page></i></a>
+          <a href="#capture"><span class="change-no">12</span><span class="change-name"><b>Три источника для Capture output</b><small>Выберите источник и границы записи</small></span><i data-page></i></a>
+          <a href="#playback"><span class="change-no">13</span><span class="change-name"><b>Записанная форма на GEN OUT</b><small>Найдите запись и запустите генератор</small></span><i data-page></i></a>
+          <a href="#cap-edges"><span class="change-no">14</span><span class="change-name"><b>Короткие, постоянные и старые записи</b><small>Проверьте воспроизведение особых форм</small></span><i data-page></i></a>
+          <a href="#h-pan" data-since="v0.1.10"><span class="change-no">15</span><span class="change-name"><b>Сдвиг по времени в RUN</b><small>Перемещайте H и все три трассы вместе</small></span><i data-page></i></a>
+          <a class="end-link" href="#install"><span class="change-no">↗</span><span class="change-name"><b>Установка и возврат к заводской версии</b><small>Имена файлов и проверка версии</small></span><i data-page></i></a>
+        </div>
+      </nav>
+    </section>
+    <section id="battery" class="sheet feature">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span>
+      </header>
+      <div class="heading">
+        <div class="eyebrow"><em>01</em>System · Состояние прибора</div>
+        <h2>Посмотрите заряд и версию прошивки</h2>
+      </div>
+      <div class="tour-side">
         <div>
-          <figure data-image="zoom-timebase-100us" data-size="1022 600" data-view="0 0 1022 600" data-points="780,61,882,29 549,226,525,144 460,482,385,575" aria-label="Обзор, детальное окно Zoom и значения HOR">
-            <figcaption>В верхней панели видна исходная развёртка, в нижней — выделенный интервал.</figcaption>
+          <figure data-image="system-versions" data-version-capture data-size="1022 600" data-view="0 0 400 555" data-points="120,44,55,26 279,469,235,539" aria-label="Откройте System в левом верхнем углу. Новая строка находится под Disk formatting.">
+            <figcaption>Откройте System в левом верхнем углу. Новая строка находится под Disk formatting.</figcaption>
           </figure>
         </div>
         <div>
-          <ol class="steps">
-            <li><strong>Задайте HOR и откройте Zoom</strong>Кнопка Zoom находится вверху справа. Значение обзора наследуется от исходной развёртки. Для детали выбирается следующий более мелкий шаг.</li>
-            <li><strong>Навигация в миниатюре</strong>Начните движение вбок внутри рамки — сдвинется только окно. Начните вверх или вниз на трассе — сдвинется график. Направление действует до отпускания.</li>
-            <li><strong>Смотрите обе шкалы в HOR</strong>На кадре 100 мкс/дел для обзора и 50 мкс/дел для детали. Нижнюю шкалу можно менять отдельно. После выхода вернутся исходные 100 мкс/дел.</li>
+          <div class="battery-details">
+            <figure data-image="guide-stock-system" data-size="1022 600" data-view="0 487 387 60" aria-label="Заводское меню System. Ниже Disk formatting уже начинается нижняя полоса.">
+              <div class="plate-label">До · заводское меню System</div>
+              <figcaption>Заводское меню System. Ниже Disk formatting уже начинается нижняя полоса.</figcaption>
+            </figure>
+            <p class="fig-label">После · новая строка System</p>
+            <figure data-image="system-versions" data-version-capture data-size="1022 600" data-view="0 530 387 18" aria-label="Синяя заливка и 91% показывают одну оценку заряда. Напряжение аккумулятора — 4,09 В.">
+              <figcaption>Синяя заливка и 91% показывают одну оценку заряда. Напряжение аккумулятора — 4,09 В.</figcaption>
+            </figure>
+            <figure data-image="system-battery-low" data-size="1022 600" data-view="0 530 100 18" aria-label="При меньшем напряжении тот же индикатор показывает 18% и 3,66 В.">
+              <figcaption>При меньшем напряжении тот же индикатор показывает 18% и 3,66 В.</figcaption>
+            </figure>
+            <aside class="guide-note">
+              <h3>Какая версия установлена?</h3>
+              <p>Справа чёрным указаны заводская база FNIRSI 20250619 и версия установленной модификации FDPOS_Tedval {{version}}. Процент рассчитывается по напряжению. Пока измерение недоступно, в строке видны прочерки.</p>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="function" class="sheet feature">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span>
+      </header>
+      <div class="heading">
+        <div class="eyebrow"><em>02</em>Function · Меню и отрисовка</div>
+        <h2>Найдите новую строку в Function</h2>
+      </div>
+      <div class="plates">
+        <figure data-image="stock-function" data-size="1022 600" data-view="100 150 456 228" aria-label="Заводская прошивка. За Color temperature сразу идёт X-Y mode display.">
+          <div class="plate-label">Заводская 20250619</div>
+          <figcaption>Заводская прошивка. За Color temperature сразу идёт X-Y mode display.</figcaption>
+        </figure>
+        <figure data-image="math-function" data-size="1022 600" data-view="100 150 456 228" data-points="339,234,440,260 479,191,505,255" aria-label="FDPOS_Tedval. Между этими пунктами появилась строка Math с тумблером и стрелкой настроек.">
+          <div class="plate-label">FDPOS_Tedval {{version}}</div>
+          <figcaption>FDPOS_Tedval. Между этими пунктами появилась строка Math с тумблером и стрелкой настроек.</figcaption>
+        </figure>
+      </div>
+      <div class="toolbar-inset">
+        <figure data-image="function-footer-comparison-ru" data-size="1220 272" data-view="0 0 1220 272" aria-label="Нижняя полоса после закрытия меню в ранней модификации (сверху) и после исправления (снизу).">
+          <figcaption>Нижняя полоса после закрытия меню в ранней модификации (сверху) и после исправления (снизу).</figcaption>
+        </figure>
+        <aside class="guide-note">
+          <h3>Закройте меню</h3>
+          <p>Коснитесь сетки за пределами Function. В ранних сборках в промежутках между CH1, CH2 и HOR оставались светлые фрагменты меню. Теперь фон восстанавливается по всей нижней полосе.</p>
+        </aside>
+      </div>
+    </section>
+    <section id="drag" class="sheet feature">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span>
+      </header>
+      <div class="heading">
+        <div class="eyebrow"><em>03</em>Трассы · Выбор касанием</div>
+        <h2>Передвиньте именно выбранную трассу</h2>
+      </div>
+      <div class="plates">
+        <figure data-image="guide-drag-before" data-points="80,336,3,299 386,375,300,349" data-size="1022 600" data-view="0 167 507 228" aria-label="До касания. Указатель 1 отмечает ярлык CH1, 2 — коричневую линию M.">
+          <div class="plate-label">До касания</div>
+          <figcaption>До касания. Найдите ярлык входа у левого края и запомните высоту коричневой линии M.</figcaption>
+        </figure>
+        <figure data-image="guide-drag-held" data-points="79,187,4,213 384,371,300,349" data-size="1022 600" data-view="0 167 507 228" aria-label="Палец остаётся на экране. CH1 (1) поднят и прошёл мимо CH2. M (2) по-прежнему на той же горизонтали.">
+          <div class="plate-label">Во время движения</div>
+          <figcaption>Палец остаётся на экране. Выбранный вход уже смещён по вертикали, а высота M осталась прежней.</figcaption>
+        </figure>
+      </div>
+      <ol class="guide-steps">
+        <li><strong>Потяните видимый ярлык</strong>
+          <p>Потяните любую видимую часть ярлыка 1, 2 или M слева. Выбор сохраняется, пока палец на экране.</p>
+        </li>
+        <li><strong>Разведите наложенные ярлыки</strong>
+          <p>Подхватите выступающий край нижнего ярлыка. При полном совпадении сначала сдвигается передний: M, затем CH2, затем CH1.</p>
+        </li>
+        <li><strong>Потяните внутри сетки</strong>
+          <p>Прибор ищет ближайшую нарисованную линию в текущем положении. На пересечении удобнее выбрать ярлык. При замороженном захвате соседние линии остаются на месте.</p>
+        </li>
+      </ol>
+    </section>
+    <section id="operation" class="sheet feature">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span>
+      </header>
+      <div class="heading">
+        <div class="eyebrow"><em>04</em>Function → Math · Вычисление</div>
+        <h2>Сложите или вычтите два сигнала</h2>
+      </div>
+      <div class="plates">
+        <figure data-image="math-options" data-size="1022 600" data-view="108 157 844 242" data-points="382,202,441,259 487,173,506,259 803,178,803,248" aria-label="Тумблер показывает M, стрелка открывает плитки. Формулу можно выбрать и при выключенной Math. Выбранная плитка подсвечена синим.">
+          <div class="plate-label">1 · Выберите операцию</div>
+          <figcaption>Тумблер показывает M, стрелка открывает плитки. Формулу можно выбрать и при выключенной Math. Выбранная плитка подсвечена синим.</figcaption>
+        </figure>
+        <div>
+          <figure data-image="math-wave-difference" data-size="1022 600" data-view="0 330 700 150" aria-label="При выборе CH1 − CH2 коричневый маркер показывает M−.">
+            <div class="plate-label">2 · Вычитание</div>
+            <figcaption>При выборе CH1 − CH2 коричневый маркер показывает M−.</figcaption>
+          </figure>
+          <figure data-image="math-wave-sum" data-size="1022 600" data-view="0 330 700 150" aria-label="Переключите на CH1 + CH2. На тех же двух входных сигналах получится другая форма, а маркер сменится на M+.">
+            <div class="plate-label">3 · Сложение тех же сигналов</div>
+            <figcaption>Переключите на CH1 + CH2. На тех же двух входных сигналах получится другая форма, а маркер сменится на M+.</figcaption>
+          </figure>
+        </div>
+      </div>
+      <aside class="guide-note">
+        <h3>Проверьте на одной паре отсчётов</h3>
+        <p>В один момент CH1 равен +300 мВ, CH2 равен +100 мВ. Тогда <b>CH1 + CH2 = +400 мВ</b>, <b>CH1 − CH2 = +200 мВ</b>, а <b>CH2 − CH1 = −200 мВ</b>. Маркер M+ означает сумму. Обе разности имеют маркер M−, порядок входов виден по плитке. В STOP можно менять формулу на одной и той же записи.</p>
+      </aside>
+      <p class="after-note">Вход, выключенный тумблером <b>Channel enable</b>, даёт 0 В. При выключенном CH1 операция CH1 − CH2 покажет перевёрнутый CH2. При двух выключенных входах M лежит на своём нуле.</p>
+    </section>
+    <section id="visibility" class="sheet feature">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span>
+      </header>
+      <div class="heading">
+        <div class="eyebrow"><em>05</em>Настройки канала · Видимость трасс</div>
+        <h2>Скройте линию, сохранив сигнал для измерений</h2>
+      </div>
+      <div class="plates">
+        <div>
+          <figure data-image="trace-visibility-controls" data-size="855 149" data-view="0 82 395 64" aria-label="В Function → Math нажмите нужную плитку Display. Здесь CH1 скрыта, а CH2 видна.">
+            <div class="plate-label">1 · Две плитки Display</div>
+            <figcaption>В Function → Math нажмите нужную плитку Display. Здесь CH1 скрыта, а CH2 видна.</figcaption>
+          </figure>
+          <figure data-image="trace-visibility-controls" data-size="855 149" data-view="404 0 451 149" aria-label="Откройте нижнюю карточку CH1 или CH2. Глазок рядом с Channel enable меняет ту же настройку. Сверху вниз: синий — линия видна, бордовый — скрыта, серый — вход выключен.">
+            <div class="plate-label">2 · Глазок в карточке канала</div>
+            <figcaption>Откройте нижнюю карточку CH1 или CH2. Глазок рядом с Channel enable меняет ту же настройку. Сверху вниз: синий — линия видна, бордовый — скрыта, серый — вход выключен.</figcaption>
+          </figure>
+        </div>
+        <figure data-image="trace-visibility-only-m" data-size="1022 600" data-view="0 85 950 433" data-points="86,148,13,180 219,408,250,454" aria-label="Обе исходные трассы скрыты. Их ярлыки слева остаются доступными, а коричневый результат по-прежнему учитывает оба входа.">
+          <div class="plate-label">3 · На сетке осталась M</div>
+          <figcaption>Обе исходные трассы скрыты. Их ярлыки слева остаются доступными, а коричневый результат по-прежнему учитывает оба входа.</figcaption>
+        </figure>
+      </div>
+      <aside class="guide-note">
+        <h3>Если пропала линия канала</h3>
+        <p>Откройте карточку канала. Нажмите бордовый глазок, чтобы вернуть линию. Серый глазок означает выключенный Channel enable. Видимость работает и при выключенной Math, на основной сетке, в Zoom и Roll. Скрытый включённый вход участвует в Math, запуске и измерениях. В X-Y строится фигура по CH1 и CH2. При возврате к развёртке по времени M появляется снова.</p>
+      </aside>
+    </section>
+    <section id="scale" class="sheet feature">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span>
+      </header>
+      <div class="heading">
+        <div class="eyebrow"><em>06</em>Правый селектор CH · В/дел</div>
+        <h2>Задайте собственный масштаб M</h2>
+      </div>
+      <div class="plates">
+        <figure data-image="math-scale-500mV" data-size="1022 600" data-view="0 84 1022 451" data-points="879,355,981,340" aria-label="Для M выбрано 500 мВ/дел. Оба измеряемых входа имеют свои настройки В/дел.">
+          <div class="plate-label">До · 500 мВ/дел</div>
+          <figcaption>Для M выбрано 500 мВ/дел. Оба измеряемых входа имеют свои настройки В/дел.</figcaption>
+        </figure>
+        <figure data-image="math-scale-200mV" data-size="1022 600" data-view="0 84 1022 451" data-points="872,351,979,340" aria-label="При 200 мВ/дел коричневая осциллограмма выше в 2,5 раза. Масштаб CH1 и CH2 сохранился.">
+          <div class="plate-label">После нажатия + · 200 мВ/дел</div>
+          <figcaption>При 200 мВ/дел коричневая осциллограмма выше в 2,5 раза. Масштаб CH1 и CH2 сохранился.</figcaption>
+        </figure>
+      </div>
+      <ol class="guide-steps">
+        <li><strong>Удерживайте CH одну секунду</strong>
+          <p>Включите Math. Короткие нажатия на правую кнопку CH перебирают CH1 и CH2. Удерживайте её до появления коричневой M. Число ниже — В/дел для M.</p>
+        </li>
+        <li><strong>Нажимайте + и −</strong>
+          <p>Кнопка + уменьшает В/дел и растягивает M по высоте. Кнопка − позволяет уместить больший сигнал. Шаг масштаба тот же, что у входов: 1–2–5.</p>
+        </li>
+        <li><strong>Вернитесь к CH1 или CH2</strong>
+          <p>Коснитесь M или удержите её, чтобы вернуться к прежнему входу. Левый ярлык M перемещает её ноль. Масштаб и положение на экране не меняют измеренное напряжение.</p>
+        </li>
+      </ol>
+    </section>
+    <section id="zoom" class="sheet feature">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span>
+      </header>
+      <div class="heading">
+        <div class="eyebrow"><em>07</em>Zoom · Развёртка</div>
+        <h2>Сохраните развёртку при входе в Zoom</h2>
+      </div>
+      <div class="big-view">
+        <figure data-image="zoom-timebase-100us" data-size="1022 600" data-view="0 0 1022 600" data-points="789,69,890,25 578,224,525,144 448,475,384,575" aria-label="Обзор работает при 100 мкс/дел. Внизу виден выбранный интервал при 50 мкс/дел. Каждая видимая трасса отображается в обеих панелях.">
+          <figcaption>Обзор работает при 100 мкс/дел. Внизу виден выбранный интервал при 50 мкс/дел. Каждая видимая трасса отображается в обеих панелях.</figcaption>
+        </figure>
+        <div>
+          <ol class="guide-steps">
+            <li><strong>Задайте HOR и нажмите Zoom</strong>
+              <p>Например, установите на основном экране 100 мкс/дел. Нажмите Zoom на верхней панели. В обзоре сохранится выбранная развёртка.</p>
+            </li>
+            <li><strong>Найдите рамку обзора</strong>
+              <p>Верхняя рамка выделяет участок, который увеличен внизу. Начальный масштаб детали на один штатный шаг крупнее.</p>
+            </li>
+            <li><strong>Проверьте HOR и выйдите</strong>
+              <p>Два показания соответствуют обзору и детали. Масштаб детали меняется в HOR. Ещё раз нажмите Zoom, чтобы вернуться к масштабу обзора.</p>
+            </li>
           </ol>
         </div>
       </div>
-      <aside class="strip ">
-        <h3>Три трассы в двух панелях</h3>Метки CH1, CH2 и M доступны в обзоре и в детали. При остановленной развёртке можно прокручивать запись, менять формулу и масштаб M. В режиме X-Y Math скрывается до возвращения к развёртке по времени. <span data-since="v0.1.10">На основном экране перетащите верхнюю метку H вправо или влево. В v0.1.10 все три трассы движутся вместе уже под пальцем.</span></aside>
-      </section>
-      <section class="sheet" id="read" data-section="Показания · Курсоры и плотность">
-        <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · Руководство по прошивке</span>
-        </header>
-        <div class="heading">
-          <div class="eyebrow">Показания · Курсоры и плотность</div>
-          <h2>Измерьте уровень и найдите редкое событие</h2>
+      <aside class="guide-note">
+        <h3>Что исправлено</h3>
+        <p>Масштаб можно задать и в STOP. После сдвига окна и выхода из Zoom развёртка 100 мкс/дел останется 100 мкс/дел. Для обзора 50 мкс/дел деталь начнётся с 20 мкс/дел — это следующая ступень.</p>
+      </aside>
+    </section>
+    <section id="gestures" class="sheet feature">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span>
+      </header>
+      <div class="heading">
+        <div class="eyebrow"><em>08</em>Zoom · Жесты</div>
+        <h2>Сдвиньте окно или переместите трассу</h2>
+      </div>
+      <div class="initial-frame">
+        <figure data-image="guide-zoom-initial" data-size="1022 600" data-view="0 55 950 159" data-points="314,148,238,109" aria-label="До обоих жестов. Окно выбора находится в середине полосы обзора.">
+          <figcaption>До обоих жестов. Окно выбора находится в середине полосы обзора.</figcaption>
+        </figure>
+        <p><b>Исходное положение.</b> Найдите в верхней панели две вертикальные границы окна. Сравните их положение с двумя следующими кадрами.</p>
+      </div>
+      <div class="plates">
+        <figure data-image="guide-zoom-held-x" data-size="1022 600" data-view="0 46 950 192" data-points="548,181,807,145" aria-label="Сначала потяните вбок внутри рамки. Окно смещается вдоль сигнала, высота трёх ярлыков остаётся прежней.">
+          <div class="plate-label">Начните вбок → сдвиг по времени</div>
+          <figcaption>Сначала потяните вбок внутри рамки. Окно смещается вдоль сигнала, высота трёх ярлыков остаётся прежней.</figcaption>
+        </figure>
+        <figure data-image="guide-zoom-held-y" data-size="1022 600" data-view="0 46 950 192" data-points="127,99,13,146" aria-label="Отпустите палец. Начните новый жест вертикально на M внутри окна. M сместилась вверх, а рамка осталась на прежнем месте по горизонтали.">
+          <div class="plate-label">Начните вверх → сдвиг одной трассы</div>
+          <figcaption>Отпустите палец. Начните новый жест вертикально на M внутри окна. M сместилась вверх, а рамка осталась на прежнем месте по горизонтали.</figcaption>
+        </figure>
+      </div>
+      <ol class="guide-steps">
+        <li><strong>Найдите участок</strong>
+          <p>Начните движение вбок в верхней рамке. Следите, как меняется увеличенный участок в нижней панели.</p>
+        </li>
+        <li><strong>Верните линию в видимую область</strong>
+          <p>Если линия ушла за границы нижней панели, найдите её в обзоре. Начните тянуть вверх или вниз. Ноль линии сместится, время останется прежним.</p>
+        </li>
+        <li><strong>Смените действие</strong>
+          <p>Первое заметное движение выбирает ось до конца жеста. Поднимите палец и коснитесь экрана снова, чтобы переключиться между рамкой и трассой.</p>
+        </li>
+      </ol>
+      <aside class="guide-note">
+        <h3>Если сигналы остановлены</h3>
+        <p>В STOP можно рассмотреть другой участок того же захвата, сменить операцию или масштаб M.</p>
+      </aside>
+    </section>
+    <section id="cursors" class="sheet feature">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span>
+      </header>
+      <div class="heading">
+        <div class="eyebrow"><em>09</em>Измерения · Cursor Y</div>
+        <h2>Измерьте напряжение на трёх трассах</h2>
+      </div>
+      <div class="plates">
+        <figure data-image="math-cursors" data-size="1022 600" data-view="0 42 485 463" aria-label="На основной сетке в левом столбце вместе помещаются HOR, CH1, CH2 и M. Две горизонтальные линии курсоров общие.">
+          <div class="plate-label">Основная сетка</div>
+          <figcaption>На основной сетке в левом столбце вместе помещаются HOR, CH1, CH2 и M. Две горизонтальные линии курсоров общие.</figcaption>
+        </figure>
+        <figure data-image="math-cursors-zoom" data-size="1022 600" data-view="0 218 572 300" data-points="201,435,138,461" aria-label="В Zoom компактные показания переходят в нижнюю панель. В блоке M видны два напряжения со знаком и расстояние между ними.">
+          <div class="plate-label">Нижняя панель Zoom</div>
+          <figcaption>В Zoom компактные показания переходят в нижнюю панель. В блоке M видны два напряжения со знаком и расстояние между ними.</figcaption>
+        </figure>
+      </div>
+      <aside class="guide-note">
+        <h3>Пример по правому снимку</h3>
+        <p>Включите Math и нажмите <b>Cursor Y</b>. Перетащите V1 и V2 на два уровня. Включите <b>Cursor X</b>, чтобы добавить HOR. В блоке M видны +241 мВ и −61,9 мВ. Расстояние <b>D-V</b> составляет около 303 мВ. Каждый канал и M пересчитывают положение курсоров по своему нулю и В/дел.</p>
+      </aside>
+    </section>
+    <section id="density" class="sheet feature">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span>
+      </header>
+      <div class="heading">
+        <div class="eyebrow"><em>10</em>Function · Цветовая температура</div>
+        <h2>Посмотрите, какие уровни встречаются чаще</h2>
+      </div>
+      <div class="plates">
+        <figure data-image="math-temperature-off" data-size="1022 600" data-view="0 211 760 278" aria-label="Color temperature выключена. У каждой трассы свой цвет. Линия и маркер M коричневые.">
+          <div class="plate-label">Выключена · цвета каналов</div>
+          <figcaption>Color temperature выключена. У каждой трассы свой цвет. Линия и маркер M коричневые.</figcaption>
+        </figure>
+        <figure data-image="math-temperature-on" data-size="1022 600" data-view="0 211 760 278" aria-label="Color temperature включена. M использует палитру физических каналов и частоту попаданий собственного результата. Маркер остался коричневым.">
+          <div class="plate-label">Включена · цвета по частоте попаданий</div>
+          <figcaption>Color temperature включена. M использует палитру физических каналов и частоту попаданий собственного результата. Маркер остался коричневым.</figcaption>
+        </figure>
+      </div>
+      <div class="toolbar-inset">
+        <figure data-image="math-temperature-density" data-size="1022 600" data-view="0 350 537 124" data-points="105,368,208,425 393,391,347,450" aria-label="В этом примере 0 В встречается трижды (тёплая линия), а −200 мВ — один раз (холодная линия).">
+          <figcaption>В этом примере 0 В встречается трижды (тёплая линия), а −200 мВ — один раз (холодная линия).</figcaption>
+        </figure>
+        <aside class="guide-note">
+          <h3>Как увидеть редкое событие</h3>
+          <p>Включите <b>Function → Color temperature</b>. Частые уровни окрашиваются в тёплые тона, редкие — в холодные. В STOP смените операцию и посмотрите, как изменилась окраска результата. Та же палитра работает в обеих панелях Zoom и при медленной прокрутке Roll.</p>
+        </aside>
+      </div>
+    </section>
+    <section id="profiles" class="sheet feature">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span>
+      </header>
+      <div class="heading">
+        <div class="eyebrow"><em>11</em>System · Configuration settings</div>
+        <h2>Верните свои настройки при включении</h2>
+      </div>
+      <div class="plates">
+        <figure data-image="config-power-on" data-size="1022 600" data-view="0 45 950 313" data-points="266,126,342,83 556,172,545,144 779,235,833,143" aria-label="Откройте Configuration settings. Save configuration записывает слот, Read configuration загружает его, а Power-on configuration задаёт стартовый. Здесь выбрана Configuration 2.">
+          <div class="plate-label">Выберите слот</div>
+          <figcaption>Откройте Configuration settings. Save configuration записывает слот, Read configuration загружает его, а Power-on configuration задаёт стартовый. Здесь выбрана Configuration 2.</figcaption>
+        </figure>
+        <figure data-image="config-after-restart" data-size="1022 600" data-view="0 73 950 421" aria-label="После перезапуска симулятора выбранный профиль активен. У скрытого входа остался ярлык, на экране снова видна сохранённая трасса M.">
+          <div class="plate-label">Перезапустите прибор</div>
+          <figcaption>После перезапуска симулятора выбранный профиль активен. У скрытого входа остался ярлык, на экране снова видна сохранённая трасса M.</figcaption>
+        </figure>
+      </div>
+      <div class="profile-actions">
+        <figure data-image="guide-config-save" data-size="1022 600" data-view="381 50 565 63" aria-label="Save записывает текущие настройки в выбранный слот.">
+          <figcaption>Save записывает текущие настройки в выбранный слот.</figcaption>
+        </figure>
+        <figure data-image="guide-config-read" data-size="1022 600" data-view="381 110 565 63" aria-label="Read загружает сохранённый слот в текущем сеансе.">
+          <figcaption>Read загружает сохранённый слот в текущем сеансе.</figcaption>
+        </figure>
+      </div>
+      <ol class="guide-steps">
+        <li><strong>Запишите</strong>
+          <p>Настройте входы, развёртку и M. В <b>Save configuration</b> нажмите один из пяти слотов. Изменили настройки — снова запишите тот же слот.</p>
+        </li>
+        <li><strong>Выберите для включения</strong>
+          <p>В <b>Power-on configuration</b> нажмите тот же номер. Прибор сразу применит профиль и загрузит его при следующем включении.</p>
+        </li>
+        <li><strong>Загрузите однократно</strong>
+          <p>Для разовой загрузки используйте <b>Read configuration</b>. Слот хранит включение и формулу Math, ноль и В/дел M, видимость CH1 и CH2. В старых профилях Math выключена, показ обеих трасс разрешён.</p>
+        </li>
+      </ol>
+    </section>
+    <section id="capture" class="sheet feature">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span>
+      </header>
+      <div class="heading">
+        <div class="eyebrow"><em>12</em>Function · Capture output</div>
+        <h2>Запишите выбранный участок сигнала</h2>
+      </div>
+      <div class="plates">
+        <figure data-image="guide-stock-capture" data-size="1022 600" data-view="0 46 1022 507" aria-label="В заводской панели доступны CH1 и CH2. При выключенной Math в FDPOS_Tedval сохраняется этот выбор из двух входов.">
+          <div class="plate-label">Заводской выбор источника</div>
+          <figcaption>В заводской панели доступны CH1 и CH2. При выключенной Math в FDPOS_Tedval сохраняется этот выбор из двух входов.</figcaption>
+        </figure>
+        <figure data-image="capture-output-m" data-size="1022 600" data-view="0 46 1022 516" data-points="892,493,979,548 322,135,237,79 839,121,978,77" aria-label="Включите Math и выберите M справа. C1 и C2 — края тёмно-коричневой рамки, а метка внутри меняется на T-M.">
+          <div class="plate-label">Math включена · выбран M</div>
+          <figcaption>Включите Math и выберите M справа. C1 и C2 — края тёмно-коричневой рамки, а метка внутри меняется на T-M.</figcaption>
+        </figure>
+      </div>
+      <ol class="guide-steps">
+        <li><strong>Выберите источник</strong>
+          <p>Выберите формулу, затем откройте <b>Function → Capture output</b>. Сбор остановится, появится основная сетка. Выберите CH1, CH2 или M.</p>
+        </li>
+        <li><strong>Выделите событие</strong>
+          <p>Передвиньте C1 и C2 по краям импульса или периода. Записываются вычисленные отсчёты интервала. Положение и В/дел M относятся только к экрану.</p>
+        </li>
+        <li><strong>Сохраните</strong>
+          <p>Нажмите розовую дискету. Скрытый включённый вход участвует в расчёте. Если панель осталась открыта из-за короткого интервала, расширьте его минимум до двух столбцов с данными.</p>
+        </li>
+      </ol>
+    </section>
+    <section id="playback" class="sheet feature">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span>
+      </header>
+      <div class="heading">
+        <div class="eyebrow"><em>13</em>Browser → Capture browser · GEN</div>
+        <h2>Воспроизведите запись через GEN OUT</h2>
+      </div>
+      <div class="plates">
+        <figure data-image="capture-output-browser" data-size="1022 600" data-view="0 0 640 245" data-points="156,89,29,53" aria-label="В этом примере в записи 1 — меандр CH1, в записи 2 — синус CH2, в записи 3 — их разность. На выбранной миниатюре видна синяя отметка SET.">
+          <div class="plate-label">1 · Выберите запись</div>
+          <figcaption>В этом примере в записи 1 — меандр CH1, в записи 2 — синус CH2, в записи 3 — их разность. На выбранной миниатюре видна синяя отметка SET.</figcaption>
+        </figure>
+        <figure data-image="capture-output-generator" data-size="1022 600" data-view="302 111 647 374" data-points="774,169,654,134" aria-label="В GEN выбрана сохранённая форма. На экране выставлены частота 100 кГц, размах 1,000 В и нулевое смещение.">
+          <div class="plate-label">2 · Выберите Capture в GEN</div>
+          <figcaption>В GEN выбрана сохранённая форма. На экране выставлены частота 100 кГц, размах 1,000 В и нулевое смещение.</figcaption>
+        </figure>
+      </div>
+      <div class="toolbar-inset">
+        <figure data-image="capture-output-loopback" data-size="1022 600" data-view="120 115 640 220" aria-label="В симуляторе GEN OUT подключён к CH1. Жёлтая трасса показывает периодически повторяющийся записанный участок.">
+          <figcaption>В симуляторе GEN OUT подключён к CH1. Жёлтая трасса показывает периодически повторяющийся записанный участок.</figcaption>
+        </figure>
+        <aside class="guide-note">
+          <h3>Один интервал становится одним периодом</h3>
+          <p>Коснитесь миниатюры в <b>Browser → Capture browser</b> и нажмите <b>Return</b>. В нижней карточке <b>GEN</b> коснитесь текущей формы и выберите <b>Capture</b>. Задайте частоту, размах и смещение. Один записанный импульс превратится в последовательность с заданной частотой.</p>
+        </aside>
+      </div>
+    </section>
+    <section id="cap-edges" class="sheet feature">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span>
+      </header>
+      <div class="heading">
+        <div class="eyebrow"><em>14</em>Capture browser · Совместимость записей</div>
+        <h2>Три записи и три формы на выходе</h2>
+      </div>
+      <div class="cap-examples">
+        <div class="cap-browser-pair">
+          <figure data-image="guide-cap-two-point" data-size="1022 600" data-view="0 0 615 212" aria-label="В браузере показаны наклонная линия с отметкой SET, горизонтальная линия и прямоугольный сигнал">
+            <figcaption>Слева — самая свежая запись. Числа под миниатюрами — номера записей.</figcaption>
+          </figure>
+          <p>Откройте <b>Browser → Capture browser</b> и коснитесь миниатюры. На ней появится синяя отметка <b>SET</b>. Нажмите <b>Return</b> и выберите <b>Capture</b> в меню GEN. Ниже видно, как генератор воспроизводит каждую из трёх записей.</p>
         </div>
-        <div class="duo">
-          <article>
-            <h3>Cursor Y для результата M</h3>
-            <figure data-image="math-cursors-zoom" data-size="1022 600" data-view="0 213 610 300" data-points="204,453,138,461" aria-label="Укороченные окна курсоров на сетке Zoom">
-              <figcaption>Внизу столбца M видны V1, V2 и D-V. Выше расположены показания HOR, CH1 и CH2.</figcaption>
+        <div class="cap-comparison">
+          <div>
+            <h3>3 · Всего две точки</h3>
+            <figure data-image="guide-gen-two-point" data-size="1022 600" data-view="340 379 580 115" aria-label="3 · Всего две точки">
+              <figcaption>GEN соединяет первую точку с последней и повторяет полученный наклонный участок. У этой тестовой записи хорошо видны оба конца.</figcaption>
             </figure>
-            <p style="margin-top:3mm">Включите <b>Math</b> и <b>Cursor Y</b>. Перетащите метки V1 и V2 на нужные уровни. При включении <b>Cursor X</b> сверху появится HOR. В Zoom показания переходят в нижнюю панель.</p>
-          </article>
-          <article>
-            <h3>Color temperature для M</h3>
-            <figure data-image="math-temperature-density" data-size="1022 600" data-view="0 266 605 234" data-points="162,362,202,425 384,394,342,450" aria-label="Красная и голубая полосы результата M">
-              <figcaption>Частый уровень 0 В обозначен красным (1), редкий −200 мВ — голубым (2).</figcaption>
+          </div>
+          <div>
+            <h3>2 · Постоянный уровень</h3>
+            <figure data-image="guide-gen-flat" data-size="1022 600" data-view="340 379 580 115" aria-label="2 · Постоянный уровень">
+              <figcaption>Во всей записи M напряжение одинаково. При смещении GEN Offset 0,000 В линия на экране генератора проходит ровно посередине.</figcaption>
             </figure>
-            <p style="margin-top:3mm">В <b>Function</b> включите <b>Color temperature</b>. Цвет каждой точки M определяется частотой попаданий результата. На примере верхний уровень встретился трижды, нижний — один раз. При выключении вернётся коричневая линия.</p>
-          </article>
+          </div>
+          <div>
+            <h3>1 · Запись с заводской прошивки</h3>
+            <figure data-image="guide-gen-legacy" data-size="1022 600" data-view="340 379 580 115" aria-label="1 · Запись с заводской прошивки">
+              <figcaption>Прямоугольный сигнал записали с CH1 на заводской прошивке 20250619. Та же запись открывается и воспроизводится в модифицированной прошивке.</figcaption>
+            </figure>
+          </div>
         </div>
-        <aside class="strip example">
-          <h3>Как читать показания курсоров на примере слева</h3>V1 = +241 мВ, V2 = −61,9 мВ. Расстояние между уровнями по модулю равно примерно 303 мВ — это значение <b>D-V</b> в окне M. У каждого канала свой ноль и свой В/дел.</aside>
-        </section>
-        <section class="sheet" id="capture" data-section="Capture output · Запись">
-          <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · Руководство по прошивке</span>
-          </header>
-          <div class="heading">
-            <div class="eyebrow">Capture output · Запись</div>
-            <h2>Выделите фрагмент для генератора</h2>
+        <div class="cap-full-note">
+          <div>
+            <h3>Если архив заполнен</h3>
+            <p>Когда сохранены <b>250 записей</b>, нажатие на дискету оставляет окно Capture output открытым. Все прежние формы сохраняются. Чтобы освободить место, выйдите из окна, откройте <b>Capture browser</b> и удалите ненужную запись.</p>
           </div>
-          <div class="cols">
-            <div>
-              <figure data-image="capture-output-m" data-size="1022 600" data-view="0 0 1022 600" data-points="894,496,978,549 331,111,237,64 859,110,980,75" aria-label="Границы C1 и C2 и источник M в Capture output">
-                <figcaption>Источник M выбран. Тёмно-коричневая рамка и надпись T-M показывают, что попадёт в запись.</figcaption>
-              </figure>
-            </div>
-            <div>
-              <ol class="steps">
-                <li><strong>Откройте Capture output</strong>Выберите операцию Math, включите её и откройте <b>Function → Capture output</b>. Прибор остановит развёртку и выйдет из Zoom. Справа выберите M. При Math OFF доступны CH1 и CH2.</li>
-                <li><strong>Задайте начало и конец</strong>Двигайте вертикальные границы <b>C1</b> и <b>C2</b>. Для M используются синхронные отсчёты обоих входов за выделенное время.</li>
-                <li><strong>Сохраните форму</strong>Нажмите розовую дискету. Скрытые источники по-прежнему участвуют в расчёте. Вертикальный сдвиг ярлыка и В/дел M меняют только отображение.</li>
-              </ol>
-            </div>
-          </div>
-          <aside class="strip ">
-            <h3>Что сохранится</h3>CAP хранит форму одного периода. Частоту, размах и смещение вы зададите в генераторе. Если работающий вход дал меньше двух точек в выбранном интервале, рамка останется открытой. Сдвиньте её на участок с данными.</aside>
-          </section>
-          <section class="sheet" id="gen" data-section="Capture browser · Генератор">
-            <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · Руководство по прошивке</span>
-            </header>
-            <div class="heading">
-              <div class="eyebrow">Capture browser · Генератор</div>
-              <h2>Воспроизведите сохранённую форму</h2>
-            </div>
-            <div class="duo">
-              <article>
-                <h3>1. Назначьте запись</h3>
-                <figure data-image="capture-output-browser" data-size="1022 600" data-view="0 0 615 215" data-points="154,71,29,53" aria-label="Три записи с выделенной SET записью номер 3">
-                  <figcaption>Запись 3 содержит M, запись 2 — синус CH2, запись 1 — прямоугольный CH1.</figcaption>
-                </figure>
-                <p style="margin-top:3mm">Откройте <b>Browser → Capture browser</b>. Коснитесь миниатюры нужной записи. Синяя отметка <b>SET</b> покажет выбор. Внизу нажмите <b>Return</b>.</p>
-                <div style='margin-top:3mm'>
-                  <figure data-image="capture-output-loopback" data-size="1022 600" data-view="150 110 640 256" aria-label="Жёлтая осциллограмма с выхода генератора на CH1">
-                    <figcaption>Жёлтая линия — записанная M, поданная с GEN на виртуальный CH1.</figcaption>
-                  </figure>
-                </div>
-              </article>
-              <article>
-                <h3>2. Выведите сигнал через GEN</h3>
-                <figure data-image="capture-output-generator" data-size="1022 600" data-view="302 105 647 447" data-points="765,166,654,132 574,469,385,533" aria-label="Параметры генератора и выбранная форма Capture">
-                  <figcaption>На экране генератора видны 100 кГц, 1,000 В от пика до пика и смещение 0 В.</figcaption>
-                </figure>
-                <p style="margin-top:3mm">Откройте нижнюю карточку <b>GEN</b>, коснитесь поля текущей формы и выберите <b>Capture</b>. Установите частоту, амплитуду и смещение. Записанный участок будет повторяться целиком.</p>
-              </article>
-            </div>
-            <aside class="strip example">
-              <h3>Проверка воспроизведения</h3>В симуляторе для каждого из трёх источников после перезапуска совпали все 317 записанных отсчётов. Для M генератор сформировал таблицу из 1250 кодов ЦАП, а виртуальный кабель GEN → CH1 передал форму обратно на сетку. На приборе осталось проверить физический выход.</aside>
-            </section>
-            <section class="sheet" id="system" data-section="System · Пять слотов и состояние АКБ">
-              <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · Руководство по прошивке</span>
-              </header>
-              <div class="heading">
-                <div class="eyebrow">System · Пять слотов и состояние АКБ</div>
-                <h2>Восстановите настройки после включения</h2>
-              </div>
-              <div class="cols">
-                <div>
-                  <figure data-image="config-power-on" data-size="1022 600" data-view="0 47 951 317" data-points="574,107,678,79 616,237,679,201 817,184,856,143" aria-label="Три меню для работы со слотами конфигурации">
-                    <figcaption>Выбраны Power-on configuration и Configuration 2. Этот профиль загрузится при следующем включении.</figcaption>
-                  </figure>
-                  <div style="margin-top:4mm">
-                    <figure data-image="system-versions" data-version-capture data-size="1022 600" data-view="0 523 386 27" aria-label="Показания батареи и обе версии в нижней части System">
-                    <figcaption>Нижняя строка System. Слева — оценка заряда и напряжение, справа — заводская база и версия модификации.</figcaption>
-                    </figure>
-                  </div>
-                </div>
-                <div>
-                  <ol class="steps">
-                    <li><strong>Запишите профиль</strong>Настройте прибор. В <b>System → Configuration settings → Save configuration</b> выберите один из пяти слотов, например Configuration 2.</li>
-                    <li><strong>Назначьте стартовый слот</strong>Откройте <b>Power-on configuration</b>. Для разового чтения другого профиля используйте <b>Read configuration</b>.</li>
-                    <li><strong>Выберите тот же номер</strong>Прибор сразу применит настройки слота. После дальнейших изменений сохраните их в этот слот ещё раз.</li>
-                  </ol>
-                </div>
-              </div>
-              <aside class="strip example">
-                <h3>Что входит в профиль</h3>Вместе со штатными настройками сохраняются включение Math, операция, ноль M, её В/дел и видимость CH1 и CH2. При чтении старого профиля Math выключена, обе трассы разрешены к показу. Процент АКБ в System рассчитывается по напряжению.</aside>
-              </section>
-              <section class="sheet" id="install" data-section="Обслуживание · Файлы релиза">
-                <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · Руководство по прошивке</span>
-                </header>
-                <div class="heading">
-                  <div class="eyebrow">Обслуживание · Файлы релиза</div>
-                  <h2>Установите обновление или вернитесь к оригиналу</h2>
-                </div>
-                <div class="files">
-                  <div class="file"><b>Обновление {{version}}</b><code>{{flashName}}</code>
-                    <p class="small">Подчёркивания между цифрами нужны загрузчику.</p>
-                  </div>
-                  <div class="file"><b>Заводская FNIRSI 20250619</b><code>DPOS350P-FNIRSI-2025619.iso</code>
-                    <p class="small">Оригинальное имя из заводского архива.</p>
-                  </div>
-                </div>
-                <div class="duo two">
-                  <article>
-                    <h3>Порядок установки</h3>
-                    <ol class="install">
-                    <li>В <b>System → USB connect</b> подключите прибор к ПК. Сохраните нужные пользовательские файлы. При переходе с R21 также скопируйте на ПК имеющийся <b>DPOSPC.BIN</b> и уберите его с диска прибора.</li>
-                    <li>Скопируйте нужный ISO в корень диска осциллографа. Оставьте там только один файл обновления под именем из таблицы.</li>
-                    <li>Безопасно извлеките диск в Windows, выйдите из <b>USB connect</b>, отсоедините кабель и выключите и включите прибор. Дождитесь окончания обновления.</li>
-                    </ol>
-                  </article>
-                  <article class="compact">
-                    <h3>Проверьте результат</h3>
-                    <p>После обновления внизу <b>System</b> появится <b>FNIRSI 20250619 / {{modName}}</b>. В меню <b>Function</b> появится строка <b>Math</b>.</p>
-                    <p>Для отката повторите тот же порядок с заводским ISO. После возврата откройте <b>Function</b> и проверьте штатное меню. Строка Math и добавленная подпись в System исчезнут.</p>
-                    <div class="inset" style="margin-top:4mm"><b>Попробовать в симуляторе</b>
-                    <p>В подготовленной папке проекта откройте <span class="code">local/simulator/FDPOS_Tedval.html</span>. Затем перейдите в <b>Function → Math</b>. Роль касаний выполняет мышь.</p>
-                    </div>
-                  </article>
-                </div>
-                <aside class="strip ">
-                  <h3>Проверки на железе</h3>На физическом приборе остаётся измерить точность суммы и разности, остаток при одинаковых входах, отзывчивость касаний и скорость обновления. Для Capture Output остаётся проверить форму, частоту и размах на разъёме генератора. <span data-since="v0.1.10">На v0.1.10 проверьте на приборе, следует ли M за меткой H во время перетаскивания.</span></aside>
-                </section>
-                <section class="sheet" id="changes" data-section="Справка · Отличия от заводской базы">
-                  <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · Руководство по прошивке</span>
-                  </header>
-                  <div class="heading">
-                    <div class="eyebrow">Справка · Отличия от заводской базы</div>
-                    <h2>Что добавлено и какие ошибки исправлены</h2>
-                  </div>
-                  <div class="duo">
-                    <article class="stack">
-                    <div>
-                    <h3>Возможности модификации</h3>
-                    <p><b>Математика.</b> Отдельная трасса с тремя операциями, подвижным нулём и собственным В/дел. Индивидуальная видимость CH1 и CH2 управляется из двух меню.</p>
-                    </div>
-                    <p><b>Анализ.</b> M работает на обычной сетке и в Zoom, получает собственное окно Cursor Y и окраску по плотности результата.</p>
-                    <p><b>Память и генератор.</b> Пять профилей сохраняют Math и видимость. Штатные Capture browser и GEN работают с записанной формой M.</p>
-                    <p><b>Сведения о приборе.</b> В System видны заряд, напряжение аккумулятора и версии заводской базы и модификации.</p>
-                    </article>
-                    <article class="stack">
-                    <div>
-                    <h3>Исправления интерфейса и данных</h3>
-                    <p>После закрытия Function восстанавливается нижняя полоса, включая зазоры между карточками. Нажатие на левый ярлык фиксирует выбранную трассу до отпускания. Сдвиг входного графика сохраняет положение M. <span data-since="v0.1.10">В v0.1.10 при сдвиге H по времени M движется вместе с входами.</span></p>
-                    </div>
-                    <p>Zoom сохраняет исходный HOR, перерисовывает обзор и деталь для всех трёх трасс. Начальное направление жеста разделяет прокрутку окна и вертикальное перемещение сигнала.</p>
-                    <p>У коротких записей Capture исправлены края при воспроизведении. Постоянная форма в генераторе выдаёт заданное смещение. Заполненный архив сохраняет прежние записи.</p>
-                    </article>
-                  </div>
-                  <div class="two" style="display:grid;grid-template-columns:104mm 1fr;gap:6mm;align-items:center">
-                    <figure data-image="function-footer-comparison-ru" data-size="1220 272" data-view="0 0 1220 272" aria-label="Нижние карточки до и после устранения артефактов">
-                    <figcaption>Фрагмент нижней полосы в двух сборках модификации.</figcaption>
-                    </figure>
-                    <p><b>Как проверить перерисовку.</b> Откройте Function и закройте его касанием сетки. В первой реализации Math светлые пиксели меню оставались между CH1 и CH2. Теперь зазор снова окрашен в фон нижней полосы.</p>
-                  </div>
-                </section>
-<script src="guide.js"></script>
-</body></html>
+          <figure data-image="guide-cap-full" data-size="1022 600" data-view="567 0 450 31" aria-label="В заголовке браузера указаны 250 записей на 17 страницах">
+            <figcaption>Количество сохранённых записей видно в верхней строке браузера.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+    <section id="h-pan" class="sheet feature" data-since="v0.1.10">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span>
+      </header>
+      <div class="heading">
+        <div class="eyebrow"><em>15</em>Основная сетка · v0.1.10</div>
+        <h2>Сдвиньте все три трассы по времени в RUN</h2>
+      </div>
+      <div class="plates">
+        <figure data-image="guide-h-before" data-size="1022 600" data-view="396 46 356 313" data-points="429,81,475,55 560,201,594,232 566,110,519,137 658,291,625,335" aria-label="Начните с зелёной метки H наверху основной сетки. Здесь 1 — метка H, 2 — CH1, 3 — CH2, 4 — M.">
+          <div class="plate-label">До касания H</div>
+          <figcaption>Начните с зелёной метки H наверху основной сетки. Выберите характерный пик или фронт каждой трассы.</figcaption>
+        </figure>
+        <figure data-image="guide-h-held" data-size="1022 600" data-view="396 46 356 313" data-points="480,83,527,55 616,200,646,232 619,113,571,137 709,292,677,335" aria-label="Палец остаётся на экране. H и все три трассы сместились на 52 пикселя вправо, сохранив взаимное положение по времени.">
+          <div class="plate-label">H сдвинута вправо</div>
+          <figcaption>Палец остаётся на экране. H и все три трассы сместились на 52 пикселя вправо, сохранив взаимное положение по времени.</figcaption>
+        </figure>
+      </div>
+      <aside class="guide-note">
+        <h3>Следите за M во время движения</h3>
+        <p>В v0.1.9 входы могли сдвинуться под пальцем, а M догоняла их при отпускании. В v0.1.10 при сдвиге влево и вправо все три линии используют одну временную привязку захвата. Жест проверен на обеих версиях в симуляторе. Проверка на физическом приборе ещё предстоит.</p>
+      </aside>
+    </section>
+    <section id="install" class="sheet feature">
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span>
+      </header>
+      <div class="heading">
+        <div class="eyebrow">Обслуживание · Файлы прошивки</div>
+        <h2>Установите FDPOS_Tedval или верните заводскую прошивку</h2>
+      </div>
+      <div class="tour-files">
+        <div><b>Модифицированная прошивка</b><code>{{flashName}}</code>
+        </div>
+        <div><b>Заводская прошивка для отката</b><code>DPOS350P-FNIRSI-2025619.iso</code>
+        </div>
+      </div>
+      <ol class="guide-steps">
+        <li><strong>Сохраните файлы прибора</strong>
+          <p>Включите <b>System → USB connect</b>, подключите прибор к ПК и скопируйте нужные файлы. При переходе с R21 сохраните DPOSPC.BIN на ПК и уберите его с диска прибора, если он там есть.</p>
+        </li>
+        <li><strong>Скопируйте один ISO</strong>
+          <p>Поместите нужный ISO в корень диска осциллографа. В корне должен быть один ISO. Сохраните подчёркивания в имени модификации: загрузчик ожидает единственную точку перед iso.</p>
+        </li>
+        <li><strong>Перезапустите и проверьте</strong>
+          <p>Безопасно извлеките диск, выйдите из USB connect, отсоедините кабель и выключите и включите прибор. Дождитесь окончания обновления. Откройте System и сверьте версию. После отката проверьте меню Function.</p>
+        </li>
+      </ol>
+      <div class="toolbar-inset install-proof">
+        <figure data-image="system-versions" data-version-capture data-size="1022 600" data-view="0 482 387 65" aria-label="После установки модификации нижняя строка System показывает обе версии.">
+          <figcaption>После установки модификации нижняя строка System показывает обе версии.</figcaption>
+        </figure>
+        <aside class="guide-note">
+          <h3>Где взять образы</h3>
+          <p>В <a href="https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9">опубликованном релизе v0.1.9</a> есть установочный ISO и заводской ISO для отката. <span data-since="v0.1.10">Для рабочей версии v0.1.10 возьмите соответствующий образ в <b>build/math/flash/</b> подготовленного проекта.</span>
+          </p>
+        </aside>
+      </div>
+    </section>
+    <script src="guide.js">
+    </script>
+  </body>
+</html>
