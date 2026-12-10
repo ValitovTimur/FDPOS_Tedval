@@ -1,4 +1,4 @@
-"""Build the native Math menu preview for verified FNIRSI firmware 20250619."""
+"""Build the native Math channel for verified FNIRSI firmware 20250619."""
 import hashlib
 import subprocess
 import sys
@@ -15,12 +15,18 @@ BUILD = ROOT / "build/math"
 TARGET = BUILD / "FDPOS_Tedval_v0.1.0.iso"
 STOCK_SHA256 = "6635ddd661fa6aa6a36672c1428e74d0f78913a24fd5a425cebedff0acefd58c"
 
-# The linker places three independent pieces in these stock sections. Keep
-# original instructions and literal pools outside the listed regions intact.
+# Addresses apply only to the verified FNIRSI 20250619 application.
+FONT_ATLASES = ((0x4006DDEC, 1131), (0x40072D78, 1077),
+                (0x40076C98, 961), (0x4007A4EC, 1047))
 SLOTS = {
     ".height": (0x4001CE48, 4),
     ".rows": (0x4001CE90, 0x4001D5AC - 0x4001CE90),
     ".touch": (0x400527C8, 4),
+    ".wave": (0x400346D8, 4),
+    ".markers": (0x400346E4, 4),
+    ".plot_touch": (0x40051F60, 4),
+    ".metrics": (0x4002DCFC, 4),
+    **{f".font{i}": (atlas + 4, width) for i, (atlas, width) in enumerate(FONT_ATLASES)},
 }
 
 
@@ -39,17 +45,32 @@ def build():
     def run(*args):
         subprocess.run(args, cwd=BUILD, check=True)
 
-    for name in ("math_menu", "math_options", "math_touch"):
-        run(tool("as"), "-mcpu=cortex-a7", "-I", ROOT / "src", "-o", name + ".o", ROOT / "src" / (name + ".S"))
-    run(tool("ld"), "-T", ROOT / "src/math_menu.ld", "-Map=math.map", "-o",
-        "math.elf", "math_menu.o", "math_options.o", "math_touch.o")
     run(sys.executable, "-B", ISO_TOOL, "unpack", VERIFIED_STOCK, "extract")
     app = bytearray((BUILD / "extract/app.bin").read_bytes())
+    for i, (atlas, width) in enumerate(FONT_ATLASES):
+        offset = atlas - 0x40000000
+        assert int.from_bytes(app[offset:offset + 2], "big") == width
+        markers = app[offset + 4:offset + 4 + width]
+        assert set(markers) == {0, 100}
+        packed = bytearray((width + 7) // 8)
+        for column, marker in enumerate(markers):
+            if marker:
+                packed[column // 8] |= 1 << (column % 8)
+        (BUILD / f"font{i}.bits").write_bytes(packed)
+
+    asm = ("math_menu", "math_options", "math_touch", "math_drag", "math_render", "font_metrics")
+    for name in asm:
+        run(tool("as"), "-mcpu=cortex-a7", "-I", ROOT / "src", "-o", name + ".o", ROOT / "src" / (name + ".S"))
+    run(tool("gcc"), "-S", "-mcpu=cortex-a7", "-marm", "-Os", "-ffreestanding",
+        "-fno-unwind-tables", "-fno-asynchronous-unwind-tables", "-o", "math_samples.s", ROOT / "src/math_samples.c")
+    run(tool("as"), "-mcpu=cortex-a7", "-o", "math_samples.o", "math_samples.s")
+    run(tool("ld"), "-T", ROOT / "src/math_menu.ld", "-Map=math.map", "-o", "math.elf",
+        *(name + ".o" for name in asm), "math_samples.o")
     for name, (address, limit) in SLOTS.items():
         filename = name[1:] + ".bin"
         run(tool("objcopy"), "-O", "binary", "--only-section", name, "math.elf", filename)
         code = (BUILD / filename).read_bytes()
-        if not 0 < len(code) <= limit or (name != ".rows" and len(code) != limit):
+        if not 0 < len(code) <= limit or (limit == 4 and len(code) != 4):
             raise SystemExit(f"Unexpected size of {name}: {len(code)}")
         offset = address - 0x40000000
         app[offset:offset + len(code)] = code

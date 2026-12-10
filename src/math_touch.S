@@ -37,7 +37,9 @@ math_touch:
     ldrb r3, [r5]
     eor r3, r3, #1
     strb r3, [r5]
-    b .Lstock
+    cmp r3, #0
+    blne math_init_display
+    b .Lredraw
 
 .Larrow:
     sub r3, r3, #(ARROW_X0 - TOGGLE_X0)

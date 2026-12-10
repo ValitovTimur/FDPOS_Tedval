@@ -66,8 +66,10 @@ math_options_draw:
     add r9, r9, #1
     cmp r9, #3
     blo .Ltile
+    bl math_scale_label
     pop {r3, pc}
 
+.global centered_text
 centered_text:
     /* r0 = centre x, r1 = top y, r2 = string. */
     push {r0-r2,lr}

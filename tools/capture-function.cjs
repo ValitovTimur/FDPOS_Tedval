@@ -110,13 +110,19 @@ async function checkMath(page, output) {
   await expectSelection(page, 2, true);
   await saveFrame(page, stem + "-options-ch2-minus-ch1.png");
 
+  // At Math ON the restored background includes the Math trace.
+  await touch(page, 505, 260);
+  const onWithoutFlyout = await menuState(page);
+  await touch(page, 505, 260);
+  await expectSelection(page, 2, true);
+
   // Close the parent while the child is visible and verify both lifetimes.
   await touch(page, 875, 92);
   assert.match(await diag.textContent(), /1, 2, 3, 4, 5 ·/, "Tapping outside did not close Function");
   await touch(page, 157, 24);
   const on = await menuState(page);
   assert.equal(on.mathOn, true, "Reopening Function lost the Math ON state");
-  assert.equal(on.flyoutArea, off.flyoutArea, "Reopening Function also reopened the flyout");
+  assert.equal(on.flyoutArea, onWithoutFlyout.flyoutArea, "Reopening Function also reopened the flyout");
   await touch(page, 505, 260);
   await expectSelection(page, 2, true);
   await touch(page, 440, 260);

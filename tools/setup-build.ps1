@@ -71,7 +71,8 @@ $capstone = Get-Archive $capstoneName ("https://files.pythonhosted.org/packages/
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $binutils = 'as','ld','objcopy','objdump','nm','readelf','size' | ForEach-Object { "bin/arm-none-eabi-$_.exe" }
-Install-ZipEntries $arm $armDir $binutils
+$compiler = 'bin/arm-none-eabi-gcc.exe','libexec/gcc/arm-none-eabi/15.2.1/cc1.exe'
+Install-ZipEntries $arm $armDir ($binutils + $compiler)
 Install-ZipEntries $python $pythonDir
 Install-ZipEntries $capstone $pythonDir
 Write-Output "Build tools are ready in $toolRoot"

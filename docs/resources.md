@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | Заводская FNIRSI 20250619 | `local/downloads/DPOS350P_Firmware_file.zip` → `local/stock/DPOS350P-FNIRSI-2025619.iso`. Образ даёт оригинальные графические ресурсы и данные при побайтовой пересборке. По нему сверяется результат | [Архив FNIRSI](https://cdn.shopify.com/s/files/1/0694/8310/2426/files/DPOS350P_Firmware_file.zip) · [каталог производителя](https://www.fnirsi.com/pages/manuals-firmwares) |
 | Набор сообщества R21 | `local/downloads/DPOS350P-PS-081226-R21-Full.zip` → `local/simulator/DPOS350P-JS-0.7.23-R21.html`. Нужен браузерный симулятор и его модель экрана. Встроенный в HTML образ — R21, для нашего теста явно выбирается пересобранный ISO | [Сообщение с вложением на EEVblog](https://www.eevblog.com/forum/testgear/fnirsi-dpos350p-reverse-engineering-custom-firmware/msg6421857/) · [скачать вложение](https://www.eevblog.com/forum/testgear/fnirsi-dpos350p-reverse-engineering-custom-firmware/?action=dlattach;attach=3000779) |
+| Рабочий симулятор Math | `local/simulator/FDPOS_Tedval.html`. Содержит текущий ISO. Модель виртуального АЦП публикует данные обоих каналов одного захвата и запоминает масштаб, ноль и положение по времени на STOP. Расчёт и вывод Math выполняет ARM-код образа | Получается из проверенного HTML R21 и собранного ISO командой [build-simulator.py](../tools/build-simulator.py) |
 | Карта функций и ассемблер FNIRSI 20250619 | `local/upstream/dpos350p-decomp/`. Самостоятельный Git-клон. Из него берутся `asm/`, сценарий компоновки, описания блоков данных, распаковщик и упаковщик ISO. Каталоги `nonmatching/` и `docs/` помогают восстановить поведение меню | [Исходники на проверенной ревизии 14c4cbe](https://github.com/dev-marcos/dpos350p-decomp/tree/14c4cbec6ed654df7c834a49539a4da9f4434f11) |
 
 | Файл | Проверенный SHA-256 |
@@ -23,7 +24,7 @@
 
 | Поставка | Размещение и назначение | Загрузка |
 | --- | --- | --- |
-| Arm GNU Toolchain 15.2.Rel1, GNU Binutils 2.45.1 | `local/tools/arm-gnu-15.2.rel1/bin/`. Используются `as`, `ld` и `objcopy` для получения ARM-кода и образа приложения. `nm`, `objdump`, `readelf` и `size` служат для проверки компоновки | [Архив Arm](https://armkeil.blob.core.windows.net/developer/files/downloads/gnu/15.2.rel1/binrel/arm-gnu-toolchain-15.2.rel1-mingw-w64-x86_64-arm-none-eabi.zip) |
+| Arm GNU Toolchain 15.2.Rel1, GCC и GNU Binutils 2.45.1 | `local/tools/arm-gnu-15.2.rel1/bin/`. Драйвер `gcc` и `libexec/gcc/arm-none-eabi/15.2.1/cc1.exe` собирают вычислительную часть Math из C. Используются `as`, `ld` и `objcopy` для получения ARM-кода и образа приложения. `nm`, `objdump`, `readelf` и `size` служат для проверки компоновки | [Архив Arm](https://armkeil.blob.core.windows.net/developer/files/downloads/gnu/15.2.rel1/binrel/arm-gnu-toolchain-15.2.rel1-mingw-w64-x86_64-arm-none-eabi.zip) |
 | CPython 3.13.5, embeddable x64 | `local/tools/python-3.13.5/python.exe`. Выполняет сборку, упаковку и проверку образа | [Архив Python](https://www.python.org/ftp/python/3.13.5/python-3.13.5-embed-amd64.zip) |
 | Capstone 5.0.7 x64 | `local/tools/python-3.13.5/capstone/`. Оригинальный скрипт `split.py` импортирует библиотеку при запуске, включая извлечение данных | [Готовый пакет PyPI](https://files.pythonhosted.org/packages/70/39/2138d890a8e827636b9de9924fbc8527fe83e38b6d26605b30ac55e30ebe/capstone-5.0.7-py3-none-win_amd64.whl) |
 

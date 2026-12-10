@@ -1,17 +1,33 @@
 /* Regions replaced within the stock ARM application (20250619 only).
- * The word pool and the following function at 0x4001d5ac and above stay
- * intact. Each isolated output section is inserted into the rebuilt ISO. */
+ * Each isolated section is inserted into a hash-verified stock application. */
 SECTIONS {
   .height 0x4001ce48 : { *(.text.math_height_hook) }
   .rows 0x4001ce90 : {
     *(.text.math_menu) *(.text.math_options) *(.text.math_touch) *(.data.math_menu)
   }
   .touch 0x400527c8 : { *(.text.math_touch_hook) }
+  .wave 0x400346d8 : { *(.text.math_wave_hook) }
+  .markers 0x400346e4 : { *(.text.math_marker_hook) }
+  .plot_touch 0x40051f60 : { *(.text.math_drag_hook) }
+  .metrics 0x4002dcfc : { *(.text.font_metric_hook) }
+  /* Each atlas keeps its header, pixel planes and original address. Only its
+   * first row (the glyph separators) is packed; the linker inserts code in
+   * the remaining bytes before the first rendered row. */
+  .font0 0x4006ddf0 : { *(.rodata.separators0) *(.text.math_samples.C) *(.text.math_samples.B) *(.text.font_metrics) }
+  .font1 0x40072d7c : { *(.rodata.separators1) *(.text.math_samples.A) *(.text.math_scale_label) }
+  .font2 0x40076c9c : { *(.rodata.separators2) *(.text.math_render) }
+  .font3 0x4007a4f0 : { *(.rodata.separators3) *(.text.math_samples.D) *(.text.math_drag) *(.data.math_samples) *(.data.math_drag) }
   /DISCARD/ : { *(.ARM.attributes) *(.comment) *(.note*) }
 }
 ASSERT(math_popup_open == math_enabled + 1 && math_operation == math_enabled + 2, "Menu state layout changed")
 ASSERT(ADDR(.rows) + SIZEOF(.rows) <= 0x4001d5ac, "Math exceeds original row code")
 ASSERT(SIZEOF(.height) == 4 && SIZEOF(.touch) == 4, "Bad hook width")
+ASSERT(SIZEOF(.font0) <= 1131 && SIZEOF(.font1) <= 1077 && SIZEOF(.font2) <= 961 && SIZEOF(.font3) <= 1047, "Font metadata capacity exceeded")
+__aeabi_ldivmod = 0x4003453c;
+__aeabi_uldivmod = 0x40034590;
+stock_wave_draw = 0x4003c970;
+stock_marker_draw = 0x40024e14;
+stock_metric_test = 0x4002dd00;
 stock_switch = 0x40019b8c;
 stock_arrow = 0x40019c7c;
 stock_text = 0x4002d0d4;

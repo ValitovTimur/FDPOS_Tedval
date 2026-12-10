@@ -1,0 +1,67 @@
+"""Prepare the local R21 instrument model for the built Math firmware."""
+import base64
+import hashlib
+import zlib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+MODEL = ROOT / "local/simulator/DPOS350P-JS-0.7.23-R21.html"
+ISO = ROOT / "build/math/FDPOS_Tedval_v0.1.0.iso"
+OUTPUT = MODEL.with_name("FDPOS_Tedval.html")
+R21_SHA256 = "0ff97fad50c4703c407dd534f4ea766915b3d499359459123d18fd28f1f917bb"
+
+
+def replace_once(text, old, new):
+    if text.count(old) != 1:
+        raise SystemExit(f"Unexpected R21 simulator layout at {old!r}")
+    return text.replace(old, new)
+
+
+def build():
+    source = MODEL.read_bytes()
+    if hashlib.sha256(source).hexdigest() != R21_SHA256:
+        raise SystemExit("Unexpected R21 simulator. Prepare it with tools/setup-inputs.ps1.")
+    text = source.decode("utf-8")
+    iso = ISO.read_bytes()
+    image = base64.b64encode(iso).decode("ascii")
+    text = replace_once(text, "let selectedIso=bundledIso, isoName=null;",
+                        f"let selectedIso=from64('{image}'), isoName='{ISO.name}';")
+    text = replace_once(text, "let panel, selectedBin=bundledBin,",
+                        "let panel, selectedBin=null,")
+    # R21 already supports a trigger-centred virtual acquisition for other
+    # profiles. Enable the same model for this external ISO specifically.
+    detect = "p.centerFirmware=c.read(0x40052314)===0xe51ff004;"
+    text = replace_once(text, detect,
+                        f"p.tedval=!!iso&&crc32(iso)===0x{zlib.crc32(iso):08x};"
+                        + detect[:-1] + "||p.tedval;")
+    # Stock stores a horizontal delay in pixel steps of time/div. Both
+    # virtual signal paths must reference the same physical time in seconds.
+    delay = "Number(c.m.getBigInt64(SYS-RAM+0x570,true))*1e-12"
+    if text.count(delay) != 2:
+        raise SystemExit("Unexpected R21 horizontal delay conversion")
+    text = text.replace(delay, delay + "/(this.panel.tedval?c.read(SYS+0x1c,2):1)")
+    epoch = "(this.acqCenter||0)"
+    text = replace_once(text, epoch, epoch + "-(this.panel.tedval?(this.acqPan||0):0)")
+    # The accelerated acquisition bypasses stock capture bookkeeping. Publish
+    # the scale, electrical zero and sample rate actually used for these words.
+    # captureADC has already returned for STOP or an invalid acquisition.
+    end = "if(!k)c.write(SYS+0xb30,Math.round(high-low));"
+    text = replace_once(text, end, end + """
+      if(this.panel.tedval){
+        const scale=k?0x110:0x50, origin=k?0x120:0x60;
+        c.write(SYS+scale+8,c.read(SYS+scale));
+        c.write(SYS+scale+12,c.read(SYS+scale+4));
+        c.write(SYS+origin+4,c.read(SYS+origin));
+        c.write(SYS+0x5a8,c.read(SYS+0x530));
+        c.write(SYS+0x5ac,c.read(SYS+0x534));
+        c.write(SYS+0x5e0,c.read(SYS+0x570));
+        c.write(SYS+0x5e4,c.read(SYS+0x574));
+        // Unlike the physical slow sweep, this virtual acquisition fills all n words at once.
+        if(c.read(SYS+0x28,1))c.write(SYS+0x6fc,n);
+      }""")
+    OUTPUT.write_bytes(text.encode("utf-8"))
+    print(f"{OUTPUT}  ISO CRC32 {zlib.crc32(iso):08X}")
+
+
+if __name__ == "__main__":
+    build()
