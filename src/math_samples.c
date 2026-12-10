@@ -108,9 +108,12 @@ SAMPLE_CODE("C") int window_setup(struct window *w, int xdiv, int stopped, int d
     if (!count) return 0;
 
     s64 position = (s64)center * FRACTION + (1 - (int)HALF(0x0c)) * step;
-    if (stopped || detail) {
-        s64 acquisition_delay = (s64)(stopped ? QWORD(0x5e0) : QWORD(0x570));
-        s64 delay = acquisition_delay - (s64)(detail ? QWORD(0x578) : QWORD(0x570));
+    /* The factory CH projector (0x4003c158) compares the last committed H
+     * with the requested H even in RUN. A held drag or missing trigger can
+     * leave the previous samples on screen until the next acquisition. */
+    s64 acquisition_delay = (s64)QWORD(0x5e0);
+    s64 delay = acquisition_delay - (s64)(detail ? QWORD(0x578) : QWORD(0x570));
+    if (delay) {
         /* Split before multiplying to keep the longest timebase in range. */
         s64 whole = delay / (s64)time_div;
         s64 rem = delay - whole * (s64)time_div;

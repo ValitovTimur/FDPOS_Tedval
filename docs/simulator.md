@@ -1,15 +1,15 @@
 # Симулятор осциллографа
 
-В симуляторе можно опробовать прошивку мышью и повторить автоматические тесты. Рабочий HTML исполняет ARM-код v0.1.9, а сценарии проверяют его по отсчётам модели АЦП, пикселям LCD 1022 × 600 и данным генератора. Все пути ниже отсчитываются от корня проекта. [Руководство со скриншотами](FDPOS_Tedval_v0.1.9_RU.pdf)
+В симуляторе можно опробовать прошивку мышью и повторить автоматические тесты. Рабочий HTML исполняет ARM-код v0.1.10, а сценарии проверяют его по отсчётам модели АЦП, пикселям LCD 1022 × 600 и данным генератора. Все пути ниже отсчитываются от корня проекта. [Руководство со скриншотами](FDPOS_Tedval_v0.1.9_RU.pdf)
 
-Для ручной проверки откройте `local/simulator/FDPOS_Tedval.html` в браузере. В подготовленном файле уже выбран **FDPOS_Tedval_v0.1.9.iso**, CRC32 **E6A52E0E**. Для сравнения со штатной базой загрузите заводской ISO через **Open ISO…**. Для нового клона сначала подготовьте материалы и соберите HTML. [Источники](resources.md) · [Сборка](firmware.md#сборка)
+Для ручной проверки откройте `local/simulator/FDPOS_Tedval.html` в браузере. В подготовленном файле уже выбран **FDPOS_Tedval_v0.1.10.iso**, CRC32 **185E3A65**. Для сравнения со штатной базой загрузите заводской ISO через **Open ISO…**. Для нового клона сначала подготовьте материалы и соберите HTML. [Источники](resources.md) · [Сборка](firmware.md#сборка)
 
 ## Снять кадры штатной и модифицированной прошивок
 
 ```powershell
 $node = '.\local\tools\simulator\node\node.exe'
 & $node tools/capture-function.cjs build/stock/DPOS350P.iso build/checks/rebuilt-function.png
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.9.iso build/checks/math-function.png --check-math
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.10.iso build/checks/math-function.png --check-math
 ```
 
 Первая команда снимает штатное меню. Вторая сохраняет начальный кадр с Math OFF, затем проверяет независимые зоны нажатия. При несовпадении ожидаемого цвета переключателя, содержимого панели или набора открытых слоёв сценарий завершает процесс с кодом ошибки.
@@ -17,8 +17,19 @@ $node = '.\local\tools\simulator\node\node.exe'
 Дополнительные кадры для нужной последовательности касаний можно получить координатами в пикселях LCD. Первое нажатие в примере открывает подменю при OFF, второе выбирает CH2 − CH1. PNG каждого шага сохраняется рядом с первым кадром.
 
 ```powershell
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.9.iso build/checks/sequence.png 505,260 860,294
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.10.iso build/checks/sequence.png 505,260 860,294
 ```
+
+## Движение H между двумя захватами
+
+В рабочем симуляторе перерисовка экрана и поступление отсчётов АЦП выполняются отдельно. Поэтому можно увидеть, как при движении H под пальцем меняется положение уже записанных сигналов. Прежняя модель R21 могла подменить захват прямо во время отрисовки и тем самым скрывала отставание M в прошивке v0.1.9.
+
+```powershell
+& $node tools/test-h-pan.cjs
+& $node tools/check-math-samples.cjs
+```
+
+Первый тест в RUN и STOP двигает H на +36, −24 и +52 пикселя от исходного положения и сравнивает реальные линии на LCD. До отпускания пальца исходные отсчёты и время захвата сохраняются. В одной и той же модели при RUN v0.1.9 оставляла M на месте, а в v0.1.10 все три линии следуют за H. Второй тест исполняет штатные обработчики ARM и сверяет обе окраски M с CH1/CH2 до и после следующего захвата. Аппаратный сценарий вынесен в [очередь проверок](../TODO.md#после-v019).
 
 ## Проверка осциллограммы
 
@@ -71,7 +82,7 @@ $node = '.\local\tools\simulator\node\node.exe'
 
 ```powershell
 $node = ".\local\tools\simulator\node\node.exe"
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.9.iso build/checks/capture-controls.png --check-capture-controls
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.10.iso build/checks/capture-controls.png --check-capture-controls
 & $node tools/check-capture-output.cjs
 & $node tools/test-capture-output.cjs
 ```
@@ -108,7 +119,7 @@ $node = ".\local\tools\simulator\node\node.exe"
 ## Аккумулятор и версии в System
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.9.iso build/checks/system-versions.png --check-system
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.10.iso build/checks/system-versions.png --check-system
 ```
 
 Тест открывает System на заводском и модифицированном ISO и сравнивает штатную область меню по пикселям. Затем меняет усреднённый код АЦП при открытой панели и проверяет показания и заливку значка. При коде 41 получаем 4086 мВ и видим `91% 4.09 V`. При коде 28 получаем 3658 мВ и видим `18% 3.66 V`. Оба значения выводит код ISO. В модели `panel.setBatteryAdc(code)` задаёт вход для штатного пересчёта по калибровке. [Основной кадр](evidence/system-versions.png) · [Низкий заряд](evidence/system-battery-low.png) · [Обе строки крупно](evidence/system-battery-detail.png)
@@ -196,7 +207,7 @@ $node = ".\local\tools\simulator\node\node.exe"
 Из корня проекта запустите проверку, которая сравнивает нижние 48 строк LCD до открытия и после закрытия Function.
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.9.iso build/checks/function-restore.png --check-restore
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.10.iso build/checks/function-restore.png --check-restore
 ```
 
 Тест охватывает четыре случая. Это открытие и закрытие при выключенной Math, закрытие Function вместе с открытым подменю после выбора операции и включения Math, повторное открытие и закрытие при включённой Math, а также закрытие после изменения масштаба CH1. В предыдущей сборке первый сценарий оставлял 2 452 пикселя меню. После исправления в каждом сценарии все 49 056 пикселей нижней полосы совпали со своим исходным кадром. [До и после исправления](evidence/function-footer-comparison.png)
@@ -230,5 +241,7 @@ $node = ".\local\tools\simulator\node\node.exe"
 | Смена операций при OFF и ON | Касания всех трёх плиток меняют операцию независимо от тумблера. Повторный выбор активной плитки сохраняет её подсветку. [Обратная разность](evidence/math-options-ch2-minus-ch1.png) |
 | Закрытие стрелкой и касанием вне меню | После закрытия площадь подменю сравнивается по пикселям с исходной осциллограммой. При повторном открытии сохраняется последний выбор |
 | Соседние строки | Нижний переключатель включил X-Y при Math OFF. Ещё одно касание восстановило исходное меню. Касание Spectrum открыло штатный анализатор со слоями 38, 39 и 40 |
+
+У модели АЦП есть ограничение при проверке штатного FFT в карточках CH1 и CH2. В стендах v0.1.9 и v0.1.10 при подаче тонов временные отсчёты обоих каналов меняются, но входные массивы FFT остаются нулевыми. Спектр физических входов в этом режиме нужно проверять на приборе.
 
 Симулятор проверяет логику прошивки и цифровую форму сигнала. Измерение остатка CH1 − CH2, быстродействия на физическом приборе и аналогового выхода генератора вынесено в отдельные испытания. [Очередь аппаратных проверок](../TODO.md#после-v019)

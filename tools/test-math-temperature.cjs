@@ -210,10 +210,14 @@ async function run() {
     await heat(); await math();
     await worker.evaluate(() => {
       const a = panel.inputs, original = a.captureADC;
+      // Change both external sources while stopped. Previously acquired records
+      // retain the old 0.55 Vpp, and so cannot masquerade as fresh input.
+      const vpp = 0.32;
+      for (const source of a.ext) source.vpp = vpp;
       a.captureADC = function () {
         const updated = original.call(this);
         if (!updated) return updated;
-        const c = panel.cpu, segments = c.read(SYS+0x5f4,2);
+        const c = panel.cpu, segments = c.read(SYS+0x550,2); // active acquisition bank count
         if (segments < 2 || segments > 50) return updated;
         const q = c.read(SYS+0x1c0), gains = [c.read(SYS+0x50),c.read(SYS+0x110)];
         const zeros = [c.read(SYS+0x60),c.read(SYS+0x120)], report = [];
@@ -234,7 +238,7 @@ async function run() {
             for (let i=0; i<n; i++) ch2[i]+=offset;
           }
         }
-        this.heatTestSamples={report,tolerance:(gains[0]+gains[1])/2};
+        this.heatTestSamples={report,tolerance:(gains[0]+gains[1])/2,expectedSpan:vpp*63000000*q/gains[0]};
         return updated;
       };
     });
@@ -243,6 +247,10 @@ async function run() {
     const qc = await worker.evaluate(() => panel.inputs.heatTestSamples);
     assert.ok(qc && qc.report.length >= 2 && qc.report.every(s => s.span>64 && s.error<=qc.tolerance),
       "Every active segment needs newly captured synchronous inputs: "+JSON.stringify(qc));
+    assert.ok(qc.report.every(s => Math.abs(s.span-qc.expectedSpan) < qc.expectedSpan*0.05),
+      "The first frame after RUN must contain the new source amplitude in every segment: "+JSON.stringify(qc));
+    assert.equal(qc.report.length, await worker.evaluate(() => panel.cpu.read(SYS+0x5f4,2)),
+      "The first frame must publish exactly the records acquired by the ADC");
     await math();
     const rare = await frame(), hits = changes(rare,base,0);
     const palette = await worker.evaluate(() =>

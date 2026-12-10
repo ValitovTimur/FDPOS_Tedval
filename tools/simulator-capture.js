@@ -1,11 +1,28 @@
 // Inserted into R21's FrontPanelInputs by build-simulator.py. Both inputs use
 // the same trigger epochs. A segment descriptor refers to absolute Q6 indices.
-captureChannelSegments(channel, signal, rate, gain, zero, offset) {
+prepareCaptureSegments() {
+  const c = this.c;
+  // The slow sweep owns its active first descriptor. In a full capture
+  // 0x400413C8 builds the descriptors from the live block count and size.
+  // The display count at +0x5F4 still belongs to the previous acquisition.
+  if (c.read(SYS + 0x28, 1)) return 1;
+  const count = c.read(SYS + 0x27a, 1) === 2 ? 1 : c.read(SYS + 0x550, 2);
+  const length = c.read(SYS + 0x2b0);
+  if (!length || !count || count > 50 || length * count > 201000) return 0;
+  for (let k = 0; k < count; ++k) {
+    const first = k * length;
+    c.write(SYS + 0x2c4 + 4 * k, first);
+    c.write(SYS + 0x38c + 4 * k, first + (length >>> 1));
+    c.write(SYS + 0x454 + 4 * k, length);
+  }
+  return count;
+}
+
+captureChannelSegments(channel, signal, rate, gain, zero, offset, segments) {
   const c = this.c;
   const capacity = 201000;
   const address = channel ? 0x42b29f44 : 0x42ac7cf4;
   const raw = new Uint16Array(c.m.buffer, address - RAM, capacity);
-  const segments = Math.min(50, Math.max(1, c.read(SYS + 0x5f4, 2)));
   const triggerChannel = c.read(SYS + 0x27c, 1) === 1 ? 1 : 0;
   const triggerHz = this.freeRunning ? 0 : this.src(triggerChannel).hz;
   let epoch = (this.acqCenter || 0) - (this.acqPan || 0);

@@ -66,7 +66,14 @@ def build():
     // Model the two acquisition paths. The original dispatcher still handles
     // freeze/STOP and calls runtime_state_commit_copy after a completed capture.
     p.hooks.delete(0x400419cc);
-    const acquire=()=>c.write(SYS+0x38,p.inputs.captureADC()?1:0,1);
+    const acquire=()=>{
+      // While a plot drag requests repeat events, acq_wait_done can return to
+      // service the touch before another FPGA record is ready. The sweep path
+      // likewise waits out a held touch. Leave the guest's last record intact.
+      const touched=c.read(TOUCH+0x0d,1);
+      const waiting=touched && (c.read(0x42e61ff8,1) || c.read(SYS+0x28,1));
+      c.write(SYS+0x38,!waiting && p.inputs.sample(true)?1:0,1);
+    };
     p.hooks.set(0x40041918,acquire);  // full acquisition
     p.hooks.set(0x4004191c,acquire);  // slow sweep
   }""")
@@ -116,9 +123,15 @@ def build():
     if text.count("sig.duty/100)") != 2:
         raise SystemExit("Unexpected R21 generator sampling calls")
     text = text.replace("sig.duty/100)", "sig.duty/100,sig.capture)")
+    text = replace_once(text, "const n=Math.min(201000,c.read(SYS+0x454));", """const full=this.panel.projectCapture&&!c.read(SYS+0x28,1);
+    const n=Math.min(201000,c.read(SYS+(full?0x2b0:0x454)));""")
+    guard = "if(!n||!rate||c.read(SYS+0x3c,1))return;"
+    text = replace_once(text, guard, guard + """
+    const segments=this.panel.projectCapture?this.prepareCaptureSegments():1;
+    if(!segments)return;""")
     trigger = "      const triggerIndex=c.read(SYS+0x38c);"
     text = replace_once(text, trigger, """      if(this.panel.projectCapture){
-        this.captureChannelSegments(k,sig,rate,gain,zero,off);
+        this.captureChannelSegments(k,sig,rate,gain,zero,off,segments);
         continue;
       }
 """ + trigger)
@@ -127,8 +140,7 @@ def build():
     # period, horizontal index, delay, sample rate, gains and zeros together.
     end = "    }\n  }\n  sample(){"
     text = replace_once(text, end, """    }
-    // Publish the calibration with the Q6 words here: captureADC is also
-    // called by the virtual panel outside the ARM acquisition dispatcher.
+    // Publish the per-channel calibration with this pair of Q6 buffers.
     // The address is set only for the matching Math ISO.
     if(this.panel.mathCaptureCalibration){
       for(let k=0;k<2;k++){
@@ -142,6 +154,27 @@ def build():
     return true;
   }
   sample(){""")
+    # R21 also generates a fresh ADC record from the display painter. On the
+    # project board the acquisition dispatcher owns both virtual channel
+    # samples and Q6; the painter already pans its last samples via panDelta.
+    text = replace_once(text, "  sample(){", """  sample(acquiring=false){
+    if(this.panel.projectCapture && !acquiring)return;""")
+    epoch = "this.acqCenter=center;this.acqPan=pan;"
+    text = replace_once(text, epoch + "if(this.panel.centerFirmware)this.captureADC();",
+                        """const previousCenter=this.acqCenter,previousPan=this.acqPan;
+    this.acqCenter=center;this.acqPan=pan;
+    if(this.panel.centerFirmware && !this.captureADC() && this.panel.projectCapture){
+      this.acqCenter=previousCenter;this.acqPan=previousPan;
+      return;
+    }""")
+    text = replace_once(text, "if(mode===1&&locked)c.write(SYS+0x3c,1,1);",
+                        "if(mode===1&&locked)c.write(SYS+0x3c,1,1);\n    return true;")
+    text = replace_once(text, "if(c.read(SYS+0x42,1)||c.read(SYS+0x106,1))this.inputs.captureADC();",
+                        "if(!this.projectCapture && (c.read(SYS+0x42,1)||c.read(SYS+0x106,1)))this.inputs.captureADC();")
+    # When a free-running acquisition is stopped, the display no longer
+    # calls sample() to clear freeRunning. Stop the repaint timer explicitly.
+    text = replace_once(text, "if(!reading&&!panel.inputs.freeRunning)return;",
+                        "if(!reading&&(!panel.inputs.freeRunning||(panel.projectCapture&&panel.cpu.read(SYS+0x3c,1))))return;")
     # R21 bypasses the stock four-trace renderer at 0x4003c970. Recreate
     # both time windows from the guest acquisition for these two known images.
     zoom_model = (ROOT / "tools/simulator-zoom.js").read_text(encoding="utf-8")

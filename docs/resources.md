@@ -14,7 +14,7 @@
 
 ## Как пересобрать руководство и материалы выпуска
 
-Редактируемый макет, подписи и указатели находятся в [tools/guide-ru.html](../tools/guide-ru.html). Иллюстрации берутся из [docs/evidence/](evidence/). Для подготовки PDF сценарий [tools/build-guide.cjs](../tools/build-guide.cjs) использует проектные Node.js, Playwright и Edge из `local/tools/simulator/`. Команда для запуска из корня проекта приведена ниже.
+Редактируемый макет, подписи и указатели находятся в [tools/guide-ru.html](../tools/guide-ru.html). Иллюстрации берутся из [docs/evidence/](evidence/). Для подготовки PDF сценарий [tools/build-guide.cjs](../tools/build-guide.cjs) использует проектные Node.js, Playwright и Edge из `local/tools/simulator/`. Для пересборки руководства v0.1.9 выполните команду в рабочей копии соответствующего тега. Сценарий сверяет версию макета с `firmware.json`.
 
 ```powershell
 .\local\tools\simulator\node\node.exe tools/build-guide.cjs

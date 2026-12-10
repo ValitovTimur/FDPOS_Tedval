@@ -170,7 +170,7 @@ for (const stopped of [0, 1]) {
     }
 }
 for (const [stopped, capture, mainDelay, detailDelay, expected] of [
-    [0, 0, 50000, 0, 2], [0, 0, 0, 50000, -2],
+    [0, 50000, 50000, 0, 2], [0, 0, 0, 50000, -2],
     [1, 50000, 0, 0, 2], [1, 0, 50000, 50000, -2]
 ]) {
     write(0x3c, stopped, 1);
@@ -570,3 +570,118 @@ function checkMathCursorValues() {
 }
 checkMathCursorValues();
 console.log("Passed ARM Y1, Y2 and delta in normal and Zoom modes against factory readings, including signed 64-bit scales.");
+
+// The digitizer may retain its Q6 buffers throughout a horizontal drag in RUN.
+// Feed the same pulse to the factory CH shift and the two actual Math painters.
+// Compare the pulse's displacement, without deriving Math's sampling equation.
+function checkHorizontalDrag() {
+    const capCount = 128, pixelTime = 100000n;
+    const chRaw = [0x43220000, 0x43221000];
+    const q6 = [0x42ac7cf4, 0x42b29f44];
+    const tr = [0x411af3e8, 0x411af3e8 + 0x927c0];
+    const framebuffer = 0x43400000;
+    const lcd = new Uint16Array(ram, framebuffer - 0x40000000, 1022 * 130);
+    const btn = 0x42e61ff8;
+    const delay = off => memory.getBigInt64(sys - 0x40000000 + off, true);
+    const rowZero = 85, left = 5, right = 83;
+    const firstX = 44, firstY = 52;
+    const capSource = ch => new Uint16Array(ram, chRaw[ch] - 0x40000000, capCount);
+    const capWords = ch => new Uint16Array(ram, q6[ch] - 0x40000000, capCount);
+    const paint = symbol("math_wave_in_view");
+    const column = symbol("math_plot_column"), hook = cpu.hooks.get(column);
+    cpu.hooks.delete(column); // Exercise the real framebuffer, including density colours.
+    for (let i = 0; i <= 192; ++i) cpu.write(0x42e47b8c + 2*i, 0xffff, 2);
+    enabled(3); gains(200000, 200000); cpu.write(scale, 200000);
+    write(0x60, 200); write(0x120, 200); write(0x1c0, 64);
+    write(4,4,2); write(6,50,2); write(8,81,2); write(10,80,2);
+    write(0x0c,40,2); write(0x1c,10,2); write(0x2c4,0); write(0x454,capCount); write(0x38c,64);
+    write(0x580,1,1); write(0x671,0,1); write(0x652,0,1); write(0x665,0,1);
+    write(0x5f4,1,2); write(0x5f8,1); write(0x600,1); write(0x604,1);
+    write(0x7b4,chRaw[0]); write(0x7b8,chRaw[1]); write(0x6fc,capCount);
+    wide(0x530,100000000000n); wide(0x590,pixelTime); wide(0x5a0,pixelTime/2n);
+    cpu.write(operation,1,1);
+    [framebuffer,rowZero,left,right,51,127,0,0,0,0].forEach((v,i)=>cpu.write(context + i*4,v));
+    function publish(index) {
+        for (const [ch, height] of [[0,12],[1,-4]]) {
+            const words = capSource(ch);
+            words.fill(200*64);
+            words.fill((200+height)*64, index, index+3);
+            cpu.run(0x40041094,[ch,0]); // physical ADC source -> active Q6 pair
+        }
+        write(0x38,1,1); cpu.run(0x4003beb4); // native commit for a new frame
+    }
+    function chFeature(ch) {
+        const words = new Uint16Array(ram, tr[ch]-0x40000000, capCount+1);
+        words.set(capWords(ch)); // factory render starts from a fresh projection of the frozen Q6
+        cpu.run(0x4003c158,[ch]);
+        const x = words.subarray(12,capCount-12).findIndex(v=>v!==200*64);
+        assert.ok(x>=0,"Physical pulse must be on screen");
+        return x+12;
+    }
+    function mFeature(heat) {
+        write(0x653,heat,1); cpu.write(context + 24,-2);
+        lcd.fill(0); cpu.run(paint,[context]);
+        for (let x=left; x<=right; ++x)
+            for (let y=51; y<rowZero-4; ++y)
+                if (lcd[y*1022+x]) return x;
+        assert.fail("M pulse must be on screen");
+    }
+    function features() { return [chFeature(0), chFeature(1), mFeature(0), mFeature(1)]; }
+    function event(phase, dx) {
+        cpu.write(touch, firstX+dx,2); cpu.write(touch+2,firstY,2);
+        if (phase==="press") {
+            cpu.write(touch+4,firstX,2); cpu.write(touch+6,firstY,2);
+        }
+        if (phase==="release") {
+            cpu.write(touch+8,firstX+dx,2); cpu.write(touch+10,firstY,2);
+        }
+        cpu.write(touch+12, phase==="press"?1:phase==="release"?2:0,1);
+        cpu.write(touch+13, Number(phase!=="release"),1);
+        cpu.write(btn+0xf2, phase==="press"?1:phase==="release"?2:0,1);
+        cpu.write(btn+0xf3, Number(phase==="move"),1);
+        cpu.run(0x400545f8); // factory plot handler from press through release
+    }
+    // A trace and H share horizontal panning in the native plot handler. Pin
+    // the hit-test result to H so the case is independent of panel cosmetics.
+    cpu.hooks.set(0x40069b0c,()=>cpu.write(0x42e68998,1,1));
+    // Keep the FPGA not-ready. The stock acquisition loop polls for completion,
+    // handles the pending touch, and skips its normal Q6 and metadata commit.
+    const fpga = [0x4006338c, 0x4003fa10, 0x40041324, 0x40041a4c];
+    for (const addr of fpga) cpu.hooks.set(addr, () => {});
+    let polls = 0;
+    cpu.hooks.set(0x4003f9d0, () => { ++polls; write(0x38,0,1); });
+    cpu.hooks.set(0x40049b08, () => cpu.write(touch+0x15,1,1));
+    write(0x550,1,2); write(0x27a,0,1);
+    cpu.write(touch+0x17,0,1); // the regular display loop can still repaint
+    for (const stopped of [0,1]) {
+        write(0x28,0,1); write(0x2aa,0,1); write(0x3c,0,1);
+        wide(0x570,3n*pixelTime); publish(64);
+        write(0x3c,stopped,1);
+        const initial = features(), frozen = capWords(0).slice();
+        const label = stopped ? "STOP" : "RUN";
+        function expectShift(dx,phase) {
+            assert.equal(delay(0x570), BigInt(3+dx)*pixelTime, phase+" H position");
+            const [ch1,ch2,brown,heat] = features().map((x,i)=>x-initial[i]);
+            assert.equal(ch1,dx,phase+" native CH1"); assert.equal(ch2,dx,phase+" native CH2");
+            assert.deepEqual({brown, heat}, {brown: ch1, heat: ch1},
+                label + " " + phase + " Math vs physical traces for dx=" + dx);
+        }
+        event("press",0); expectShift(0,"press");
+        for (const dx of [7,15,-9]) {
+            event("move",dx); polls = 0;
+            cpu.run(0x400419cc); // full ARM dispatcher and stock ready-polling loop
+            assert.equal(polls, stopped ? 0 : 2500);
+            assert.equal(delay(0x5e0), 3n*pixelTime, "No new Q6 frame to commit");
+            assert.deepEqual(capWords(0), frozen);
+            expectShift(dx,"move");
+        }
+        event("release",-9); cpu.write(touch+0x15,0,1);
+        expectShift(-9,"release before ADC");
+        write(0x3c,0,1);
+        publish(64-9); expectShift(-9,"new acquisition");
+    }
+    for (const addr of [...fpga,0x4003f9d0,0x40049b08,0x40069b0c]) cpu.hooks.delete(addr);
+    cpu.hooks.set(column,hook);
+}
+checkHorizontalDrag();
+console.log("Passed continuous H pan against native CH1/CH2, both Math palettes, RUN/STOP, release and new capture.");
