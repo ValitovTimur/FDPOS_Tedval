@@ -4,13 +4,14 @@ const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const fs = require("node:fs/promises");
 const path = require("node:path");
+const { modName } = require("../firmware.json");
 const { pathToFileURL } = require("node:url");
 const { crc32 } = require("node:zlib");
 
 const project = path.resolve(__dirname, "..");
 const runtime = path.join(project, "local/tools/simulator");
 const { chromium } = require(path.join(runtime, "playwright-core"));
-const iso = path.resolve(process.argv[2] || path.join(project, "build/math/FDPOS_Tedval_v0.1.0.iso"));
+const iso = path.resolve(process.argv[2] || path.join(project, `build/math/${modName}.iso`));
 const player = path.resolve(process.argv[3] || path.join(project, "local/simulator/FDPOS_Tedval.html"));
 const evidence = path.resolve(process.argv[4] || path.join(project, "build/checks"));
 const tile = [[775, 265], [720, 294], [860, 294]];

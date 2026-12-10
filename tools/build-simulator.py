@@ -1,12 +1,17 @@
 """Prepare the local R21 instrument model for the built Math firmware."""
 import base64
 import hashlib
+import sys
 import zlib
 from pathlib import Path
 
+# The project-local embedded Python omits the script directory from sys.path.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from firmware_version import ISO_FILENAME
+
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = ROOT / "local/simulator/DPOS350P-JS-0.7.23-R21.html"
-ISO = ROOT / "build/math/FDPOS_Tedval_v0.1.0.iso"
+ISO = ROOT / "build/math" / ISO_FILENAME
 OUTPUT = MODEL.with_name("FDPOS_Tedval.html")
 R21_SHA256 = "0ff97fad50c4703c407dd534f4ea766915b3d499359459123d18fd28f1f917bb"
 

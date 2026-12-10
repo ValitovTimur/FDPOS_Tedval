@@ -18,9 +18,13 @@
 | --- | ---: | --- |
 | Оригинал `local/stock/DPOS350P-FNIRSI-2025619.iso` | 948 310 Б | `6635ddd661fa6aa6a36672c1428e74d0f78913a24fd5a425cebedff0acefd58c` |
 | Сборка `build/stock/DPOS350P.iso` | 948 310 Б | `6635ddd661fa6aa6a36672c1428e74d0f78913a24fd5a425cebedff0acefd58c` |
-| Прототип `build/math/FDPOS_Tedval_v0.1.0.iso` | 948 310 Б | `3f298e95c61c69dfc5fee5d055f881352034feb554715d8334f9328e8d76fd0e` |
+| Прототип `build/math/FDPOS_Tedval_v0.1.0.iso` | 948 310 Б | `67709553af4f11baefbe91e18b9ebd938180290cf645ec4623e2ed2e8b775082` |
 
 Отдельная команда `fc.exe /B` подтвердила полное совпадение двух штатных образов. Оба открыли одинаковый экран Function с CRC32 ISO `0C65D29E`, а полученные PNG совпали побайтово. [Штатный экран](evidence/stock-function.png)
+
+## Версии в System
+
+В нижней части меню **System** под пунктом **Disk formatting** прошивка выводит версию заводской базы и полное имя модификации. FNIRSI обозначает исходный выпуск как `20250619` в журнале `DPOS350P Update Step & Log.txt` из заводского архива. Для следующей версии модификации измените `modName` в `firmware.json` и пересоберите ISO и симулятор командами выше. Из этого поля сборщик получает и подпись, и имя файла ISO. [Версии сборки](../firmware.json) · [Отрисовка подписи](../src/system_version.S) · [Кадр меню](evidence/system-versions.png)
 
 ## Что изменилось в прошивке
 
@@ -60,7 +64,7 @@
 
 ## Проверка на экране симулятора
 
-Для ручной проверки откройте `local/simulator/FDPOS_Tedval.html`. Под экраном видны имя текущего ISO и CRC32 `B5D631CD`. Автотест ниже проверяет подсветку трёх плиток при OFF и ON, восстановление закрытой области, сохранение выбора при повторном открытии Function и работу соседних строк.
+Для ручной проверки откройте `local/simulator/FDPOS_Tedval.html`. Под экраном видны имя текущего ISO и CRC32 `AF7A5438`. Автотест ниже проверяет подсветку трёх плиток при OFF и ON, восстановление закрытой области, сохранение выбора при повторном открытии Function и работу соседних строк.
 
 ```powershell
 .\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.0.iso build/checks/math.png --check-math

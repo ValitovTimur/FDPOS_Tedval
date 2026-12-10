@@ -3,6 +3,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
+const { modName } = require("../firmware.json");
 const { pathToFileURL } = require("node:url");
 const { crc32 } = require("node:zlib");
 
@@ -18,7 +19,7 @@ const mainLayers = [1, 2, 3, 4, 5];
 async function check(browser, profile, symbols) {
   assert.ok(["stock", "math"].includes(profile), "Profile must be stock or math");
   const math = profile === "math";
-  const iso = path.join(project, math ? "build/math/FDPOS_Tedval_v0.1.0.iso" : "build/stock/DPOS350P.iso");
+  const iso = path.join(project, math ? `build/math/${modName}.iso` : "build/stock/DPOS350P.iso");
   const crc = crc32(await fs.readFile(iso)).toString(16).padStart(8, "0").toUpperCase();
   const page = await browser.newPage({ viewport: { width: 1450, height: 950 }, locale: "en-US" });
   page.setDefaultTimeout(90000);

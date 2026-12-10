@@ -202,23 +202,107 @@ async function checkRestore(page, output) {
   await saveFrame(page, output);
 }
 
+async function loadFirmware(page, input) {
+  const image = await fs.readFile(input);
+  const crc = crc32(image).toString(16).toUpperCase().padStart(8, "0");
+  console.log("ISO SHA-256", crypto.createHash("sha256").update(image).digest("hex"));
+  await page.locator("#iso").setInputFiles(path.resolve(input));
+  const expected = "ISO · " + path.basename(input) + " · CRC32 " + crc;
+  await page.waitForFunction(label => document.querySelector("#activeIso").textContent === label, expected);
+  assert.match(await page.locator("#diag").textContent(), /No PC BIN attached/);
+  console.log(expected);
+}
+
+async function checkSystem(page, input, output) {
+  const { stockVersion, modName } = require("../firmware.json");
+  const home = [1, 2, 3, 4, 5], system = [...home, 6];
+  const layers = () => page.workers()[0].evaluate(() => panel.menu());
+  // Native System rectangle on 20250619. Capture the LCD pixels actually displayed.
+  const rect = { x: 1, y: 49, w: 385, h: 500 };
+  async function pixels(r = rect) {
+    const encoded = await page.locator("#lcd").evaluate((canvas, { x,y,w,h }) =>
+      new Uint8Array(canvas.getContext("2d").getImageData(x,y,w,h).data.buffer).toBase64(), r);
+    return Buffer.from(encoded, "base64");
+  }
+  async function openSystem() {
+    await touch(page, 54, 24);
+    assert.deepEqual(await layers(), system);
+  }
+
+  await loadFirmware(page, path.join(project, "build/stock/DPOS350P.iso"));
+  await openSystem();
+  const original = await pixels();
+
+  await loadFirmware(page, input);
+  const worker = page.workers()[0];
+  // Observe strings reaching the guest text painter while all native instructions still run.
+  await worker.evaluate(() => {
+    const c = panel.cpu;
+    panel.versionText = [];
+    c.hooks.get = function (address) {
+      if (address === 0x4002ce7c && c.r[1] >= 529 && c.r[1] < 549) {
+        let s = "";
+        for (let i = 0, byte; i < 128 && (byte = c.read(c.r[2] + i, 1)); i++) s += String.fromCharCode(byte);
+        panel.versionText.push(s);
+      }
+      return Map.prototype.get.call(this, address);
+    };
+  });
+  await openSystem();
+  const entries = await worker.evaluate(() => { delete panel.cpu.hooks.get; return panel.versionText; });
+  const caption = entries.join(" ");
+  assert.ok(caption.includes(String(stockVersion)) && caption.includes(modName), "Drawer received: " + caption);
+  const result = await pixels();
+  let left = rect.w, right = -1, top = rect.h, bottom = -1, changed = 0;
+  for (let p = 0; p < rect.w * rect.h; p++) {
+    if (original.readUInt32LE(p*4) === result.readUInt32LE(p*4)) continue;
+    const x = p % rect.w, y = Math.floor(p / rect.w);
+    assert.ok(y >= rect.h - 20 && y < rect.h - 1, "Changed a pixel outside the footer at " + [x,y]);
+    assert.equal(result.readUInt32LE(p*4), 0xff000000, "Footer ink must be black");
+    left = Math.min(left,x); right = Math.max(right,x); top = Math.min(top,y); bottom = Math.max(bottom,y);
+    changed++;
+  }
+  assert.ok(changed > 60 && bottom-top < 15 && Math.abs(left+right+1-rect.w) <= 4, "Expected small centred footer");
+  await saveFrame(page, output);
+  for (const [x,y] of [[left,top],[(left+right)>>1,(top+bottom)>>1],[right,bottom]]) {
+    await touch(page, rect.x+x, rect.y+y);
+    assert.deepEqual(await layers(), system, "Tapping the caption opened a submenu");
+  }
+  await touch(page, 335,508);
+  assert.deepEqual(await layers(), [...system, 31], "Disk formatting row should still open its dialog");
+  await touch(page, 875,92); assert.deepEqual(await layers(), home);
+  // Under STOP the area behind the menu must be restored exactly on dismissal.
+  await touch(page, 987,34); const closed = await pixels();
+  await openSystem(); assert.deepEqual(await pixels(), result);
+  await touch(page, 875,92); assert.deepEqual(await layers(), home);
+  assert.deepEqual(await pixels(), closed, "System left pixels on the closed screen");
+  await openSystem();
+  const oldFrame = await page.locator("#lcd").evaluate(c => c.toDataURL());
+  await page.locator("#language").selectOption("ru");
+  await page.waitForFunction(old => document.querySelector("#lcd").toDataURL() !== old, oldFrame);
+  const russian = await pixels(), footer = (rect.h-20)*rect.w*4;
+  assert.ok(!russian.subarray(0,footer).equals(result.subarray(0,footer)), "Menu labels did not change");
+  assert.deepEqual(russian.subarray(footer),result.subarray(footer), "Language change altered the footer");
+  console.log("PASS System versions:", caption, "·", changed, "black pixels within",
+    [rect.x+left,rect.y+top], [rect.x+right,rect.y+bottom], "· en/ru, taps, close/reopen");
+}
+
 async function run() {
   const [input, output, ...sequence] = process.argv.slice(2);
   if (!input || !output || path.extname(output).toLowerCase() !== ".png") {
-    throw Error("Usage: node tools/capture-function.cjs <firmware.iso> <function.png> [--check-math | --check-restore | x,y ...]");
+    throw Error("Usage: node tools/capture-function.cjs <firmware.iso> <function.png> [--check-math | --check-restore | --check-system | x,y ...]");
   }
   const mathCheck = sequence[0] === "--check-math";
   const restoreCheck = sequence[0] === "--check-restore";
-  if ((mathCheck || restoreCheck) && sequence.length !== 1) throw Error("Checks run their own touch sequences");
-  const points = ((mathCheck || restoreCheck) ? [] : sequence).map(pair => {
+  const systemCheck = sequence[0] === "--check-system";
+  const automated = mathCheck || restoreCheck || systemCheck;
+  if (automated && sequence.length !== 1) throw Error("Checks run their own touch sequences");
+  const points = (automated ? [] : sequence).map(pair => {
     if (!/^\d{1,4},\d{1,3}$/.test(pair)) throw Error("Invalid LCD coordinate: " + pair);
     const [x, y] = pair.split(",").map(Number);
     assert.ok(x < 1022 && y < 600, "Touch coordinate is outside the LCD");
     return [x, y];
   });
-  const image = await fs.readFile(input);
-  const crc = crc32(image).toString(16).toUpperCase().padStart(8, "0");
-  console.log("ISO SHA-256", crypto.createHash("sha256").update(image).digest("hex"));
   const browser = await chromium.launch({
     executablePath: path.join(runtime, "edge", "msedge.exe"),
     headless: true,
@@ -228,13 +312,15 @@ async function run() {
     const page = await browser.newPage({ viewport: { width: 1450, height: 950 }, locale: "en-US" });
     page.setDefaultTimeout(90000);
     await page.route(/^https?:\/\//i, route => route.abort());
-    await page.goto(pathToFileURL(player).href);
+    const html = systemCheck ? path.join(project, "local/simulator/FDPOS_Tedval.html") : player;
+    await page.goto(pathToFileURL(html).href);
     await page.waitForFunction(() => !document.querySelector("#loadIso").disabled);
-    await page.locator("#iso").setInputFiles(path.resolve(input));
-    const expected = "ISO · " + path.basename(input) + " · CRC32 " + crc;
-    await page.waitForFunction(label => document.querySelector("#activeIso").textContent === label, expected);
-    assert.match(await page.locator("#diag").textContent(), /No PC BIN attached/);
-    console.log(expected, "Browser", browser.version());
+    if (systemCheck) {
+      await checkSystem(page, input, output);
+      return;
+    }
+    await loadFirmware(page, input);
+    console.log("Browser", browser.version());
     if (restoreCheck) {
       await checkRestore(page, output);
       return;

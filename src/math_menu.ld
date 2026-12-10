@@ -1,6 +1,8 @@
 /* Regions replaced within the stock ARM application (20250619 only).
  * Each isolated section is inserted into a hash-verified stock application. */
 SECTIONS {
+  .system_disk_height 0x4001cda4 : { *(.text.system_disk_height) }
+  .system_menu_end 0x4001cdd0 : { *(.text.system_menu_end) }
   .height 0x4001ce48 : { *(.text.math_height_hook) }
   .rows 0x4001ce90 : {
     *(.text.math_menu) *(.text.math_options) *(.text.math_touch) *(.data.math_menu)
@@ -25,11 +27,11 @@ SECTIONS {
    * first row (the glyph separators) is packed; the linker inserts code in
    * the remaining bytes before the first rendered row. */
   .font0 0x4006ddf0 : { *(.rodata.separators0) *(.text.math_render) *(.text.math_scale_draw) *(.text.math_scale_label) *(.text.math_drag) *(.data.math_selector) }
-  .font1 0x40072d7c : { *(.rodata.separators1) *(.text.math_selector) *(.data.math_view) *(.text.math_body_pick) }
+  .font1 0x40072d7c : { *(.rodata.separators1) *(.text.math_selector) *(.data.math_view) *(.text.math_body_pick) *(.text.system_version) }
   .font2 0x40076c9c : { *(.rodata.separators2) *(.text.math_samples.A) *(.text.math_scale_step) *(.data.math_samples) }
   .font3 0x4007a4f0 : { *(.rodata.separators3) *(.text.math_samples.D) *(.text.math_samples.B) *(.text.status_strip) *(.data.math_drag) }
   .font4 0x4007da20 : { *(.rodata.separators4) *(.text.math_samples.C) *(.text.font_metrics) }
-  .font5 0x400809d4 : { *(.rodata.separators5) *(.text.math_view.draw) *(.text.time_handle_x) }
+  .font5 0x400809d4 : { *(.rodata.separators5) *(.text.math_view.draw) *(.text.time_handle_x) *(.rodata.system_version) }
   .font6 0x400827a0 : { *(.rodata.separators6) *(.text.math_view.geometry) }
   /DISCARD/ : { *(.ARM.attributes) *(.comment) *(.note*) }
 }

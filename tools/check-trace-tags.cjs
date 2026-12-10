@@ -4,6 +4,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
+const { modName } = require("../firmware.json");
 const { pathToFileURL } = require("node:url");
 const { crc32 } = require("node:zlib");
 
@@ -121,7 +122,7 @@ async function run() {
     const map = await fs.readFile(path.join(project, "build/math/math.map"), "utf8");
     const symbol = map.match(/^\s*(0x[0-9a-f]+)\s+math_marker_gesture$/m);
     assert.ok(symbol, "Missing Thumb gesture entry in the linker map");
-    const math = await markerFrames(browser, path.join(project, "build/math/FDPOS_Tedval_v0.1.0.iso"), Number(symbol[1]) | 1);
+    const math = await markerFrames(browser, path.join(project, `build/math/${modName}.iso`), Number(symbol[1]) | 1);
     assert.equal(math.length, stock.length);
     for (const field of ["crc", "font", "colour"]) {
       const bad = stock.filter((row, i) => row[field] !== math[i][field]);

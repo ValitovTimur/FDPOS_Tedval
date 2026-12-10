@@ -3,13 +3,14 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
+const { modName } = require("../firmware.json");
 const { pathToFileURL } = require("node:url");
 const { crc32 } = require("node:zlib");
 
 const project = path.resolve(__dirname, "..");
 const runtime = path.join(project, "local/tools/simulator");
 const { chromium } = require(path.join(runtime, "playwright-core"));
-const iso = path.join(project, "build/math/FDPOS_Tedval_v0.1.0.iso");
+const iso = path.join(project, `build/math/${modName}.iso`);
 const player = path.join(project, "local/simulator/FDPOS_Tedval.html");
 const output = path.resolve(process.argv[2] || path.join(project, "build/checks"));
 const brown = 0xbbca;
