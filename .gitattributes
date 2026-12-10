@@ -1,3 +1,9 @@
 *.md text eol=lf
+*.py text eol=lf
+*.S text eol=lf
+*.ld text eol=lf
+*.inc text eol=lf
+*.cjs text eol=lf
+*.ps1 text eol=lf
 *.bmp binary
 *.png binary
