@@ -17,6 +17,7 @@
 .global math_selector_touch, math_selector_reset
 
 /* math_selected and its gesture are consecutive bytes. */
+.type math_selector_reset, %function
 math_selector_reset:
     ldr r0, =math_selected
     mov r1, #0

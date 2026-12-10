@@ -7,7 +7,7 @@
 ```powershell
 $node = '.\local\tools\simulator\node\node.exe'
 & $node tools/capture-function.cjs build/stock/DPOS350P.iso build/checks/rebuilt-function.png
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.7.iso build/checks/math-function.png --check-math
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.8.iso build/checks/math-function.png --check-math
 ```
 
 Первая команда снимает штатное меню. Вторая сохраняет начальный кадр с Math OFF, затем проверяет независимые зоны нажатия. При несовпадении ожидаемого цвета переключателя, содержимого панели или набора открытых слоёв сценарий завершает процесс с кодом ошибки.
@@ -17,7 +17,7 @@ $node = '.\local\tools\simulator\node\node.exe'
 Дополнительные кадры для нужной последовательности касаний можно получить координатами в пикселях LCD. Первое нажатие в примере открывает подменю при OFF, второе выбирает CH2 − CH1. PNG каждого шага сохраняется рядом с первым кадром.
 
 ```powershell
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.7.iso build/checks/sequence.png 505,260 860,294
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.8.iso build/checks/sequence.png 505,260 860,294
 ```
 
 ## Проверка осциллограммы
@@ -63,6 +63,19 @@ $node = '.\local\tools\simulator\node\node.exe'
 
 Тест жестов также задерживает следующий захват виртуального АЦП во время перетягивания CH1 и CH2 в RUN. Касания обрабатывает прошивка. Для двух постоянных входных напряжений тест сверяет контрольные суммы записей обоих каналов и коричневые пиксели M в 19 колонках LCD. На v0.1.0 в первой проверяемой колонке M уходила со строки 349 на 393 при перемещении CH1. На v0.1.1 линия сохраняет координаты на обоих шагах жеста и после возобновления захвата. [Тест экрана](../tools/test-trace-picking.cjs) · [Проверка аппаратных путей записи на ARM](../tools/check-math-samples.cjs)
 
+## Проверка Save configuration
+
+```powershell
+& $node tools/check-save-config.cjs
+& $node tools/test-save-config.cjs build/checks/save-config
+```
+
+Первая команда выполняет ARM-код сохранения и чтения на заводском и модифицированном ISO. Она проверяет формат и независимость пяти слотов, загрузку старых профилей, повреждение расширения, ошибку SPI и заводской сброс. В тесте холодного старта новый экземпляр CPU получает только содержимое флеш-памяти.
+
+Вторая команда нажимает **Save configuration**, **Read configuration** и **Power-on configuration** на экране. Она записывает два разных профиля, загружает каждый, выбирает **Configuration 2** для включения и сверяет настройки Math и штатного канала после **Reset** и повторного открытия страницы. В стартовом профиле выбрана разность CH2 − CH1, скрыта жёлтая трасса CH1 и смещён ноль M. [Выбранный стартовый слот](evidence/config-power-on.png) · [Экран после перезапуска](evidence/config-after-restart.png)
+
+Автономный HTML сохраняет пять секторов виртуальной SPI-флеш и сектор с номером стартового профиля в локальном хранилище браузера. Для повторной загрузки используйте тот же HTML в том же профиле браузера. На осциллографе эти записи хранятся во встроенной SPI-флеш.
+
 ## Видимость исходных трасс
 
 ```powershell
@@ -78,7 +91,7 @@ $node = '.\local\tools\simulator\node\node.exe'
 ## Аккумулятор и версии в System
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.7.iso build/checks/system-versions.png --check-system
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.8.iso build/checks/system-versions.png --check-system
 ```
 
 Тест открывает System на заводском и модифицированном ISO и сравнивает штатную область меню по пикселям. Затем меняет усреднённый код АЦП при открытой панели и проверяет показания и заливку значка. При коде 41 получаем 4086 мВ и видим `91% 4.09 V`. При коде 28 получаем 3658 мВ и видим `18% 3.66 V`. Оба значения выводит код ISO. В модели `panel.setBatteryAdc(code)` задаёт вход для штатного пересчёта по калибровке. [Основной кадр](evidence/system-versions.png) · [Низкий заряд](evidence/system-battery-low.png) · [Обе строки крупно](evidence/system-battery-detail.png)
@@ -166,7 +179,7 @@ $node = '.\local\tools\simulator\node\node.exe'
 Из корня проекта запустите проверку, которая сравнивает нижние 48 строк LCD до открытия и после закрытия Function.
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.7.iso build/checks/function-restore.png --check-restore
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.8.iso build/checks/function-restore.png --check-restore
 ```
 
 Тест охватывает четыре случая. Это открытие и закрытие при выключенной Math, закрытие Function вместе с открытым подменю после выбора операции и включения Math, повторное открытие и закрытие при включённой Math, а также закрытие после изменения масштаба CH1. В предыдущей сборке первый сценарий оставлял 2 452 пикселя меню. После исправления в каждом сценарии все 49 056 пикселей нижней полосы совпали со своим исходным кадром. [До и после исправления](evidence/function-footer-comparison.png)

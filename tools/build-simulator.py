@@ -147,6 +147,76 @@ def build():
     text = replace_once(text, pixels,
                         "if(ranges&&low<=high){ranges[2*(x+1)]=y0+low;ranges[2*(x+1)+1]=y0+high;}"
                         + pixels)
+    # R21 starts from an already-booted RAM checkpoint and erases its virtual
+    # SPI on every restart. Keep just the factory slot selector and five profiles.
+    # The ISO itself formats, serializes and applies the contents of each sector.
+    configure = """let profileRecords = {};
+const profileSize = 4096;
+function mountProfiles(p) {
+  const c = p.cpu;
+  const selector = SYS + 0x7c0;
+  p.profileSectors = Array.from({length: 6}, (_, i) => c.read(SYS + 0x7c4 + 4*i));
+  let persisted = false;
+  for (const [slot, address] of p.profileSectors.entries()) {
+    const record = profileRecords[address];
+    if (record && typeof record.data === 'string' && record.data.length === 5464) {
+      try {
+        const bytes = from64(record.data);
+        if (bytes.length === profileSize && crc32(bytes) === record.crc) {
+          p.flash.set(bytes, address);
+          persisted = true;
+          continue;
+        }
+      } catch {} // An invalid browser record is treated as an uninitialized slot.
+    }
+    c.write(selector, slot || 1, 1);
+    c.run(slot ? 0x4004435c : 0x40043eec);
+  }
+  c.run(0x40043f20);  // Factory boot reads its power-on selection, then its slot.
+  if (c.read(selector, 1) < 1 || c.read(selector, 1) > 5) c.write(selector, 1, 1);
+  if (persisted) {
+    c.run(0x400443d4);
+    c.run(0x4003e708);
+    c.run(0x4004d18c);
+  }
+}
+function commitProfiles(p, previousFlash) {
+  if (!p.profileSectors) return;
+  const changed = {};
+  for (const address of p.profileSectors) {
+    const bytes = p.flash.subarray(address, address + profileSize);
+    if (bytes.some((v, i) => v !== previousFlash[address + i])) {
+      const record = {data: btoa(String.fromCharCode(...bytes)), crc: crc32(bytes)};
+      changed[address] = profileRecords[address] = record;
+    }
+  }
+  if (Object.keys(changed).length) postMessage({type: 'savedProfiles', changed});
+}
+"""
+    text = replace_once(text, "function getPages(){", configure + "function getPages(){")
+    text = replace_once(text, "  applySettings(p,settings);p.paint();",
+                        "  if(p.projectCapture)mountProfiles(p);\n  applySettings(p,settings);p.paint();")
+    text = replace_once(text, "if(msg.type==='init')uiLanguage",
+                        "if(msg.type==='init')profileRecords=msg.profiles||{};\n        if(msg.type==='init')uiLanguage")
+    text = replace_once(text, "if(phase===2)checkpoint=null;",
+                        "if(phase===2 && checkpoint){commitProfiles(panel,checkpoint.flash);checkpoint=null;}")
+    text = replace_once(text, "function startWorker(){", """const profileKey = 'FDPOS_Tedval.20250619.config';
+function readProfiles() {
+  try {
+    const data = JSON.parse(localStorage.getItem(profileKey));
+    if (data && typeof data === 'object' && !Array.isArray(data)) return data;
+  } catch {}
+  return {};
+}
+function startWorker(){""")
+    text = replace_once(text, "    if(msg.type==='waitingIso')", """    if(msg.type==='savedProfiles'){
+      try { localStorage.setItem(profileKey, JSON.stringify({...readProfiles(), ...msg.changed})); }
+      catch {} // If browser storage is disabled, Reset still uses the worker's copy.
+      return;
+    }
+    if(msg.type==='waitingIso')""")
+    text = replace_once(text, "worker.postMessage({type:'init',lang:language});",
+                        "worker.postMessage({type:'init',lang:language,profiles:readProfiles()});")
     OUTPUT.write_bytes(text.encode("utf-8"))
     print(f"{OUTPUT}  ISO CRC32 {zlib.crc32(iso):08X}")
 

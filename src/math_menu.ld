@@ -5,7 +5,13 @@ SECTIONS {
    * prefix keep their original binary layout. The remaining bytes hold Math. */
   .math_heat 0x40012c40 : { *(.text.heat_glyph) *(.text.heat_brown) *(.text.heat_sweep) *math_heat.o(.text*) *math_heat.o(.rodata*) *math_heat.o(.data*) *(.text.math_body_pick)
     *(.text.math_touch) *(.text.channel_visibility) *channel_controls.o(.text* .rodata* .data*) *(.text.visibility_render)
+    *(.text.slot_config) *math_config.o(.text* .rodata*)
   }
+  .config_defaults 0x4003f020 : { *(.text.config_defaults_hook) }
+  .config_save 0x40044364 : { *(.text.config_save_hook) }
+  .config_save_invalid 0x4004437c : { *(.text.config_save_invalid_hook) }
+  .config_load_invalid 0x400443f0 : { *(.text.config_load_invalid_hook) }
+  .config_load 0x40044440 : { *(.text.config_load_hook) }
   .eye_ch1_draw 0x4001ecec : { *(.text.eye_ch1_draw_hook) }
   .eye_ch2_draw 0x4001f6b0 : { *(.text.eye_ch2_draw_hook) }
   .eye_ch1_touch 0x40052fcc : { *(.text.eye_ch1_touch_hook) }
@@ -116,3 +122,6 @@ stock_cursor_magnitude = 0x4002d6f8;
 
 memset = 0x400356e4;
 memcpy = 0x40035724;
+
+stock_slot_fields = 0x40043f54;
+stock_init_state_blocks = 0x4003eeb0;
