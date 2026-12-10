@@ -185,6 +185,23 @@ async function run() {
       await tap(900,24);
     } else {
       await cycle(100,50,20);
+      await choose(5);
+      await drag(475,55,495,55);
+      const panned = await read();
+      assert.notEqual(panned.delay, 0, "Drag the full-grid H before entering Zoom");
+      assert.equal(panned.capturedIndex, frozen.index, "Stopped capture must retain its acquisition timebase");
+      await tap(900,24);
+      const finer = await read();
+      checkSplit(finer,5,2,"panned STOP entry");
+      assert.equal(finer.detailDelay, panned.delay, "Open the lens over the displayed time origin");
+      await choose(10);
+      checkSplit(await read(),5,2,"reject a detail coarser than the displayed overview");
+      await tap(900,24);
+      const exit = await read();
+      checkSingle(exit,5);
+      assert.equal(exit.delay, panned.delay, "Retain the panned full-grid time origin");
+      await drag(495,55,475,55);
+      console.log("PASS STOP panned 5/2 us/div with a capture made at 20 us/div");
     }
     assert.deepEqual(await captureDigest(), samples, "Zoom or display rescaling overwrote the stopped recording");
     await tap(987,34);
