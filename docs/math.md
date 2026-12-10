@@ -39,7 +39,7 @@ Touch any visible part of a left-hand marker to select that trace for the whole 
 
 The same rule applies to all three traces on the main grid and in both Zoom panes. A vertical marker drag preserves the time window. Inside the selection box in the upper Zoom overview, the first 6 pixels of travel from the initial touch determine the axis. A tie between horizontal and vertical travel selects horizontal. Drag sideways to pan the enlarged interval, or vertically on a trace to shift that trace. Lift your finger to choose a new direction. Touches on the plot use the distance to the drawn traces. Active stock cursors retain their priority on the plot.
 
-In v0.1.10, dragging the top **H** marker shifts CH1, CH2 and M together even when the scope is displaying the previous acquisition in RUN. In the simulator, changing direction with the finger down and releasing it preserved alignment through the next acquisition. The hardware check is tracked in the [backlog](../TODO.md#after-v019).
+In v0.1.10, dragging the top **H** marker shifts CH1, CH2 and M together even when the scope is displaying the previous acquisition in RUN. In the simulator, changing direction with the finger down and releasing it preserved alignment through the next acquisition. The same gesture still needs a check on the instrument. [Hardware verification](https://github.com/ValitovTimur/FDPOS_Tedval/issues/6)
 
 ## The sample calculation
 

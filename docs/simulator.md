@@ -29,7 +29,7 @@ The simulator refreshes the display separately from ADC acquisition, so you can 
 & $node tools/check-math-samples.cjs
 ```
 
-In RUN and STOP, the first test moves H to +36, −24 and +52 pixels from its starting point and compares the traces drawn on the LCD. It checks that the original samples and their time reference are retained until release. On the same model in RUN, M stayed still in v0.1.9 while all three traces followed H in v0.1.10. The second test executes the stock ARM handlers and compares M with CH1 and CH2 in both M color modes before and after the next acquisition. The physical instrument check is still pending. [Hardware test backlog](../TODO.md#after-v019)
+In RUN and STOP, the first test moves H to +36, −24 and +52 pixels from its starting point and compares the traces drawn on the LCD. It checks that the original samples and their time reference are retained until release. On the same model in RUN, M stayed still in v0.1.9 while all three traces followed H in v0.1.10. The second test executes the stock ARM handlers and compares M with CH1 and CH2 in both M color modes before and after the next acquisition. The physical instrument check is still pending. [Hardware panning check](https://github.com/ValitovTimur/FDPOS_Tedval/issues/6)
 
 ## Verify the waveform
 
@@ -244,4 +244,4 @@ If the matching Edge version is in `local/tools/simulator/edge/`, the script use
 
 The ADC model has a known limitation with the stock FFT in the CH1 and CH2 cards. In the v0.1.9 and v0.1.10 simulators, applied tones change both channels' time-domain samples, but the FFT input arrays contain only zeros. Testing the input spectra in this mode requires the physical instrument.
 
-The simulator checks firmware logic and digital waveforms. The residual CH1 − CH2 voltage, performance on the physical scope and analog generator output require separate bench measurements. [Hardware test backlog](../TODO.md#after-v019)
+The simulator checks firmware logic and digital waveforms. The residual CH1 − CH2 voltage, performance on the physical scope and analog generator output require separate bench measurements. [Math accuracy and gestures](https://github.com/ValitovTimur/FDPOS_Tedval/issues/6) · [Capture and analog playback](https://github.com/ValitovTimur/FDPOS_Tedval/issues/7)

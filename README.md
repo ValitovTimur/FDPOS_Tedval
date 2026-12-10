@@ -116,13 +116,17 @@ To restore factory firmware, follow the same procedure with `DPOS350P-FNIRSI-202
 
 Two further research references in Rocha’s decompilation are **mkubi’s FNIRSI-DPOS350P-Boot** (`03c30e3`), which documents and implements a custom boot chain, and **vander-mello’s dpos350p-analysis** (`f9949be`), which shares static-analysis scripts and notes on the device. Our update uses the factory boot path. [Boot project](https://github.com/mkubi/FNIRSI-DPOS350P-Boot/tree/03c30e3420d37fdb61abbfd6b0eb2230aa7055ed) · [Firmware analysis](https://github.com/vander-mello/dpos350p-analysis/tree/f9949bebea502cb13982c5e8b99e1cdbf0c344f4) · [Revisions recorded by the decompilation](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/tools/setup/20-third-party.sh)
 
-We plan to keep following these projects, credit the work we adopt and integrate selected additions into the stock FNIRSI interface. For a new feature, that means using the instrument’s existing menus, fonts and touch gestures, and checking that it works with the original channels, Zoom, saved profiles and capture files wherever they interact. One candidate is the community PC connection module. Compatibility with our factory-based build is still on the backlog. [Project backlog](TODO.md) · [Sources, versions and checksums](docs/resources.md)
+We plan to keep following these projects, credit the work we adopt and integrate selected additions into the stock FNIRSI interface. For a new feature, that means using the instrument’s existing menus, fonts and touch gestures, and checking that it works with the original channels, Zoom, saved profiles and capture files wherever they interact. One candidate is the community PC connection module. We are tracking its compatibility with the FNIRSI 20250619 base. [PC connection proposal](https://github.com/ValitovTimur/FDPOS_Tedval/issues/5) · [Sources, versions and checksums](docs/resources.md)
 
 ## Simulator and hardware checks
 
 In a prepared checkout, open `local/simulator/FDPOS_Tedval.html` in a browser. It includes the v0.1.10 ISO. The downloaded archives, build tools, browser and test runtime are under `local/`. For a fresh clone, prepare the inputs and build the simulator first. [Resources](docs/resources.md) · [Build instructions](docs/firmware.md#build) · [Simulator tests](docs/simulator.md)
 
-Simulator tests cover all three operations, disabled and hidden inputs, gestures, scales, cursors, profiles and the **Capture output → Capture browser → GEN** workflow across a restart. On-device checks of Math accuracy, update speed and the generator's analog output remain open. [Hardware checks and backlog](TODO.md)
+Simulator tests cover all three operations, disabled and hidden inputs, gestures, scales, cursors, profiles and the **Capture output → Capture browser → GEN** workflow across a restart. On-device checks of Math accuracy, update speed and the generator's analog output remain open. [Math accuracy and gestures](https://github.com/ValitovTimur/FDPOS_Tedval/issues/6) · [Capture and analog playback](https://github.com/ValitovTimur/FDPOS_Tedval/issues/7)
+
+## Issue tracker
+
+We track feature requests under [`enhancement`](https://github.com/ValitovTimur/FDPOS_Tedval/issues?q=is%3Aissue%20is%3Aopen%20label%3Aenhancement), bench checks and other follow-up work under [`todo`](https://github.com/ValitovTimur/FDPOS_Tedval/issues?q=is%3Aissue%20is%3Aopen%20label%3Atodo), and reported defects under [`bug`](https://github.com/ValitovTimur/FDPOS_Tedval/issues?q=is%3Aissue%20is%3Aopen%20label%3Abug). [Browse all issues](https://github.com/ValitovTimur/FDPOS_Tedval/issues)
 
 ## Repository layout
 
@@ -131,7 +135,7 @@ Simulator tests cover all three operations, disabled and hidden inputs, gestures
 | [firmware.json](firmware.json) | Factory and modified version identifiers used in System, the ISO and the simulator |
 | [Release notes](docs/releases/v0.1.9.md) | Published changes, installation and rollback images |
 | [Math reference](docs/math.md) | Math controls, sample calculation and test signals |
-| [Firmware](docs/firmware.md) | Installation, rollback, stock and modified builds, and image verification |
+| [Firmware](docs/firmware.md) | Installation, rollback, stock and modified builds, image verification and [changes by version](docs/firmware.md#implementation-history) |
 | [Simulator](docs/simulator.md) | Setup, test commands and results |
 | [Resources](docs/resources.md) | Upstream projects, download links, archives and project-local tools |
 | [src/](src/) · [tools/](tools/) | Firmware modifications and scripts for setup, building and testing |
