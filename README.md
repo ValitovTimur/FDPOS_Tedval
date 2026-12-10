@@ -140,6 +140,19 @@ When closing a bug, post the first fixed firmware version, a direct download of 
 
 The hardware tester records results, ticks the checklist, closes the testing issue and requests publication. Publish the exact tested ISO with the recorded SHA-256 after that request.
 
+## Documentation for each release
+
+Each published release includes two illustrated guides. Publish each guide as a separate English PDF and Russian PDF, for four files in total.
+
+| Guide | What it covers |
+| --- | --- |
+| Owner’s guide: changes from factory firmware | Keep this guide current for every release. Show everything FDPOS_Tedval adds or fixes relative to the original FNIRSI firmware, how to use it and how it works with the instrument’s existing controls. Use screenshots and before-and-after comparisons where they help explain a change. |
+| What changed since the previous release | Use the same illustrated format to explain only the additions, changes and fixes since the previous **published** release. Include changes introduced in every intervening development build. |
+
+Between releases, report each completed firmware change in a **Markdown comment on its GitHub issue**. Describe what changed and how to try it, and include screenshots showing the result. Add a before-and-after pair when the difference becomes clearer side by side.
+
+Generate the PDFs during release preparation. Review both language editions of both guides and obtain the maintainer’s approval before creating the GitHub release. Attach all four approved PDFs alongside the tested firmware and factory rollback image.
+
 ## Repository layout
 
 | Path | Contents |
