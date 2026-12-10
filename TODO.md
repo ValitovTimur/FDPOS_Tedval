@@ -3,6 +3,7 @@
 ## After v0.1.9
 
 - [ ] **Show the scale beside the M marker.** Display the current Math vertical scale in mV/div or V/div beside the left-hand M+/M− marker. Update it when M's scale changes.
+- [ ] **Show a red eye beside a hidden channel's marker.** For CH1 and CH2 independently, show the eye only while the input is enabled and its trace is hidden. Place it just to the right of the tip of the left-hand channel marker, approximately the same width and height as the marker.
 - [ ] **Explain the long press on the CH selector.** When Math is on, show **Hold 1s for Math scale** under the right-hand channel selector.
 - [ ] **PC connection.** Decide what kind of samples to transfer and at what rate. Check the community PC module against the FNIRSI 20250619 base.
 - [ ] **Math on hardware.** Measure amplitude, sign and residual difference with identical inputs. Check the refresh rate and drag responsiveness. On v0.1.10, verify that M follows CH1 and CH2 while dragging the top H marker and immediately after release.
