@@ -40,6 +40,8 @@ SLOTS = {
     ".plot_touch": (0x40051F60, 4),
     ".zoom_toggle": (0x40052258, 0x28),
     ".zoom_prepare": (0x400424D4, 0x4C),
+    ".drag_press": (0x40054630, 0x1e0),
+    ".lens": (0x40042520, 0x268),
     ".zoom_limit": (0x40042384, 4),
     ".status_strip": (0x4003D760, 4),
     ".physical_tags": (0x40023EB0, 0x40024238 - 0x40023EB0),

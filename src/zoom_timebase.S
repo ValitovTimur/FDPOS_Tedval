@@ -38,3 +38,88 @@ prepare_zoom:
 .section .text.zoom_limit, "ax"
 /* Limit the lens to a finer scale than the displayed overview. */
     ldrb r2, [r1, #0x588]
+
+/* Keep the stock entry callable from ARM; its compact painter shares the
+ * actual two border positions with the touch classifier. */
+.section .text.zoom_lens_entry, "ax"
+    b draw_zoom_lens
+
+.section .text.zoom_pan, "ax"
+.global zoom_pan_from
+.type zoom_pan_from, %function
+zoom_pan_from:
+    push {r4,lr}
+    ldr ip, =0x405453d8          /* SYS + 0x570 */
+    ldrd r2, r3, [ip, #0x20]    /* overview time per pixel */
+    mul r3, r1, r3
+    umull lr, r4, r1, r2
+    add r4, r4, r3
+    cmp r1, #0
+    sublt r4, r4, r2            /* sign extend dx through the 64-bit product */
+    ldrd r2, r3, [r0]
+    subs r2, r2, lr
+    sbc r3, r3, r4
+    strd r2, r3, [ip, #8]       /* detail delay only */
+    pop {r4,pc}
+.ltorg
+
+/* Consolidate the native 13-target baseline table. r4 = SYS, r6 = drag
+ * record. Each original signed word or halfword is extended to int64.
+ * The stock routine resumes by timestamping the press at 0x40054810. */
+.section .text.zoom_press, "ax"
+    ldrb ip, [r6]
+    cmp ip, #0
+    beq 0x40054810
+    cmp ip, #6
+    bhi .Lcursor_or_xy
+    add r0, r4, #0x570
+    ldrb r1, [r4, #0x2aa]
+    /* 2, 5 and 6 always save the zoom offset; 1, 3 and 4 follow split. */
+    cmp r1, #0
+    bne .Lzoom_delay
+    cmp ip, #2
+    beq .Lzoom_delay
+    cmp ip, #4
+    bls .Lsave_delay
+.Lzoom_delay:
+    add r0, r0, #8
+.Lsave_delay:
+    ldrd r2, r3, [r0]
+    strd r2, r3, [r6, #8]
+    cmp ip, #2
+    bls 0x40054810
+    tst ip, #1
+    ldrne r2, [r4, #0x60]       /* odd targets are CH1 */
+    ldreq r2, [r4, #0x120]
+    asr r3, r2, #31
+    strd r2, r3, [r6, #16]
+    cmp ip, #4
+    bhi 0x40054810
+    sub ip, ip, #3
+    ldrb r1, [r4, #0x27c]
+    cmp ip, r1
+    bne 0x40054810
+    movw r0, #0x27e
+    ldrsh r2, [r4, r0]
+    asr r3, r2, #31
+    strd r2, r3, [r6, #24]
+    b 0x40054810
+.Lcursor_or_xy:
+    cmp ip, #13
+    bhi 0x40054810
+    ldreq r0, [r4, #0x120]
+    asreq r1, r0, #31
+    strdeq r0, r1, [r6, #16]
+    ldreq r2, [r4, #0x60]
+    beq .Lsave_word
+    cmp ip, #11
+    addlo r0, r4, #0x800
+    sublo r1, ip, #5
+    ldrhs r0, =0x4091f39c       /* SYS + 0x3da534 */
+    subhs r1, ip, #11
+    ldr r2, [r0, r1, lsl #2]
+.Lsave_word:
+    asr r3, r2, #31
+    strd r2, r3, [r6, #8]
+    b 0x40054810
+.ltorg

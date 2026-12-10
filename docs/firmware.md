@@ -18,18 +18,18 @@
 | --- | ---: | --- |
 | Оригинал `local/stock/DPOS350P-FNIRSI-2025619.iso` | 948 310 Б | `6635ddd661fa6aa6a36672c1428e74d0f78913a24fd5a425cebedff0acefd58c` |
 | Сборка `build/stock/DPOS350P.iso` | 948 310 Б | `6635ddd661fa6aa6a36672c1428e74d0f78913a24fd5a425cebedff0acefd58c` |
-| Прототип `build/math/FDPOS_Tedval_v0.1.1.iso` | 948 310 Б | `18da7bf03eb85ecdf284e2d295788e7a668c54d6ed1f9593fc51a45f7810ca0f` |
+| Прототип `build/math/FDPOS_Tedval_v0.1.2.iso` | 948 310 Б | `c05ab4d2040cfb517cafdb4ae94927cf572f864cb688e244a9bd07ee8d3c5a26` |
 
 Отдельная команда `fc.exe /B` подтвердила полное совпадение двух штатных образов. Оба открыли одинаковый экран Function с CRC32 ISO `0C65D29E`, а полученные PNG совпали побайтово. [Штатный экран](evidence/stock-function.png)
 
 ## Установка на прибор
 
-После сборки файл для DPOS350P находится в `build/math/flash/FDPOS_Tedval_v0_1_1.iso`. По содержимому он совпадает с `build/math/FDPOS_Tedval_v0.1.1.iso` для симулятора. В штатном коде и R21 поиск в корне диска читает полное имя до первой точки и проверяет, что после неё идут ровно три строчные буквы `iso`. Образ с точками внутри номера версии пропускается. Если он уже на диске, достаточно переименовать его в `FDPOS_Tedval_v0_1_1.iso`. [Проверка имени в исходном ARM-коде](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/asm/func_4004f134.s)
+После сборки файл для DPOS350P находится в `build/math/flash/FDPOS_Tedval_v0_1_2.iso`. По содержимому он совпадает с `build/math/FDPOS_Tedval_v0.1.2.iso` для симулятора. В штатном коде и R21 поиск в корне диска читает полное имя до первой точки и проверяет, что после неё идут ровно три строчные буквы `iso`. Образ с точками внутри номера версии пропускается. Если он уже на диске, достаточно переименовать его в `FDPOS_Tedval_v0_1_2.iso`. [Проверка имени в исходном ARM-коде](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/asm/func_4004f134.s)
 
 1. Откройте **System → USB connect** и подключите прибор к ПК. Сохраните нужные пользовательские файлы. При переходе с R21 сохраните на ПК и уберите с диска модуль `DPOSPC.BIN`, если он там есть.
 2. Поместите установочный ISO в корень диска прибора. Оставьте в корне один файл обновления.
 3. После завершения копирования безопасно извлеките диск в Windows, выйдите из **USB connect**, отсоедините кабель и выключите и включите осциллограф. Дождитесь окончания обновления.
-4. Проверьте внизу **System** надпись `FNIRSI 20250619 / FDPOS_Tedval_v0.1.1`. После успешной установки оставшийся ISO можно убрать с диска. [Заводская инструкция из архива FNIRSI](https://cdn.shopify.com/s/files/1/0694/8310/2426/files/DPOS350P_Firmware_file.zip)
+4. Проверьте внизу **System** надпись `FNIRSI 20250619 / FDPOS_Tedval_v0.1.2`. После успешной установки оставшийся ISO можно убрать с диска. [Заводская инструкция из архива FNIRSI](https://cdn.shopify.com/s/files/1/0694/8310/2426/files/DPOS350P_Firmware_file.zip)
 
 Команда `.\local\tools\simulator\node\node.exe tools/check-update-name.cjs` запускает штатную проверку имени на ARM-коде заводского образа и побайтно сверяет установочный файл с версионным ISO. [Тест имени](../tools/check-update-name.cjs)
 
@@ -75,10 +75,10 @@
 
 ## Проверка на экране симулятора
 
-Для ручной проверки откройте `local/simulator/FDPOS_Tedval.html`. Под экраном видны имя текущего ISO и CRC32 `A5E47132`. Автотест ниже проверяет подсветку трёх плиток при OFF и ON, восстановление закрытой области, сохранение выбора при повторном открытии Function и работу соседних строк.
+Для ручной проверки откройте `local/simulator/FDPOS_Tedval.html`. Под экраном видны имя текущего ISO и CRC32 `CA597D19`. Автотест ниже проверяет подсветку трёх плиток при OFF и ON, восстановление закрытой области, сохранение выбора при повторном открытии Function и работу соседних строк.
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.1.iso build/checks/math.png --check-math
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.2.iso build/checks/math.png --check-math
 ```
 
 | Касание в пикселях LCD | Проверенное поведение |

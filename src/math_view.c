@@ -137,7 +137,11 @@ static VIEW_CODE("control") int time_handle_hit(int x, int y, enum math_view vie
     const volatile long long *d = (const volatile long long *)(SYS + delay);
     const volatile long long *s = (const volatile long long *)(SYS + scale);
     int center = HALF(4) + stock_pixel_delay(d, s) + width / 2;
-    if (center > width - 8) return 0;
+    if (center > width - 8) {
+        int dy = __builtin_abs(row - 7);
+        int left = HALF(4) + width - 20;
+        return dy <= 7 && x >= left && x <= left + 18 - dy;
+    }
     if (center < 8) {
         int dy = row > 7 ? row - 7 : 7 - row;
         return dy <= 7 && x >= 1 + dy && x <= 19;
@@ -147,7 +151,59 @@ static VIEW_CODE("control") int time_handle_hit(int x, int y, enum math_view vie
     return dx <= (small ? 6 : 7) && row <= (small ? 15 : 18) - dx;
 }
 
-enum target { NO_TAG, CH1, CH2, MATH, MATH_BODY };
+enum target { NO_TAG, CH1, CH2, MATH, MATH_BODY, WINDOW_ONLY };
+enum drag_axis { DIRECT, PENDING, HORIZONTAL, VERTICAL };
+#define GESTURE_SLOP 6
+
+/* Drawing and picking use the same clipped limits, including both bevels. */
+struct lens_bounds { int left, right; };
+static VIEW_CODE("bounds") void lens_bounds(struct lens_bounds *edges, int paint)
+{
+    int x = HALF(4), width = HALF(8), half = HALF(0x24) / 2, center = HALF(0x26);
+    int left = clamp(center - half, 1, width - 2);
+    int right = clamp(center + half, 0, width - 1);
+    if (paint) {
+        int top = HALF(6) + 1, height = HALF(10) / 3;
+        stock_colour(0xccffffffu);
+        stock_fill_rect(x + 1, top, left, height);
+        stock_fill_rect(x + right, top, width - right, height);
+    }
+    edges->left = clamp(x + left, x + 2, width - 2);
+    edges->right = clamp(x + right, x + 2, x + width - 2);
+}
+
+extern void stock_vline(int x, int top, int bottom);
+VIEW_CODE("lens_draw") void draw_zoom_lens(void)
+{
+    if (TOUCH[0x17] || !BYTE(0x2aa)) return;
+    struct lens_bounds edges;
+    lens_bounds(&edges, 1);
+    int top = HALF(6) + 1, bottom = top - 1 + HALF(10) / 3;
+    for (int side = 0; side < 2; side++) {
+        int x = side ? edges.right : edges.left, step = side ? -1 : 1;
+        for (int n = 0; n < 3; n++, x += step) {
+            stock_colour(n == 0 ? 0xaaaaaa : n == 1 ? 0x555555 : 0x222222);
+            stock_vline(x, top, bottom);
+        }
+    }
+}
+
+static VIEW_CODE("lens_hit") int lens_hit(int x, int y)
+{
+    struct lens_bounds edges;
+    if (y <= HALF(6) || TOUCH[0x17]) return 0;
+    lens_bounds(&edges, 0);
+    if (x < edges.left || x > edges.right) return 0;
+    if (time_handle_hit(x, y, VIEW_OVERVIEW)) return 0;
+    /* The small T points left from the far edge. */
+    if (x >= 0x3a8 && x <= 0x3b5 && BYTE(0x275) && BYTE(0x274)) {
+        int top = HALF(6), height = HALF(10);
+        int center = top + (height - (short)HALF(0x27e)) / 3;
+        int dy = __builtin_abs(y - clamp(center, top + 8, top + height / 3 - 8));
+        if (dy <= 6 && x >= 0x3a8 + dy) return 0;
+    }
+    return 1;
+}
 static VIEW_CODE("tag_hit") int tag_hit(int x, int y, enum math_view view)
 {
     /* M is painted last and CH2 second. Only the occupied part of the arrow
@@ -177,32 +233,49 @@ extern int pick_math_body(int x, int y, int view);
 /* Latch target, pane and baseline once. A crossing, live update or motion
  * into the other pane cannot reassign the gesture. */
 static struct {
-    enum target owner;
-    enum math_view view;
-    int original, down_y, trigger, tap;
+    unsigned int window_delay[2]; /* low and high words of the signed stock delay */
+    int original, trigger;
+    unsigned char owner, view, axis, tap;
 } drag VIEW_DATA = {0};
 
 static VIEW_CODE("begin") int begin_gesture(void)
 {
     drag.owner = NO_TAG;
+    drag.axis = DIRECT;
     if (BYTE(0x652)) return 0;
     int x = TOUCH_COORD(4), y = TOUCH_COORD(6);
     int view = BYTE(0x2aa) ? (y <= HALF(6) + HALF(10) / 3 ? VIEW_OVERVIEW : VIEW_DETAIL) : VIEW_NORMAL;
     int owner = x <= HALF(4) + 19 ? tag_hit(x, y, view) : NO_TAG;
     if (owner && owner != MATH && time_handle_hit(x, y, view)) return 0;
-    if (!owner && math_enabled && pick_math_body(x, y, view)) owner = MATH_BODY;
+    if (!owner) {
+        int window = view == VIEW_OVERVIEW && lens_hit(x, y);
+        if (math_enabled && pick_math_body(x, y, view)) owner = MATH_BODY;
+        if (window) {
+            if (!owner) {
+                ((void (*)(void))0x40069b0cu)();
+                unsigned target = *(volatile unsigned char *)0x42e68998u;
+                if (target && (target < 3 || target > 6)) return 0;
+                owner = target ? CH1 + ((target - 3) & 1) : WINDOW_ONLY;
+            }
+            drag.axis = PENDING;
+            const volatile unsigned int *delay = (const volatile unsigned int *)(SYS + 0x578);
+            drag.window_delay[0] = delay[0];
+            drag.window_delay[1] = delay[1];
+        }
+    }
     if (!owner) return 0;
     drag.owner = owner;
     drag.view = view;
-    drag.down_y = y;
     drag.original = owner >= MATH ? math_zero_y : *origin(owner - CH1);
     drag.trigger = (short)HALF(0x27e);
-    drag.tap = (owner == MATH_BODY);
+    drag.tap = (owner == MATH_BODY || drag.axis == PENDING);
     if (drag.tap) return 0; /* Stock records the press time for a potential tap. */
     TOUCH_REPEAT = 1; /* Have the GT911 service deliver held-position samples. */
     TOUCH[12] = 0;
     return 1;
 }
+
+extern void zoom_pan_from(const unsigned int start[2], int dx);
 
 VIEW_CODE("gesture") int math_marker_gesture(void)
 {
@@ -212,8 +285,23 @@ VIEW_CODE("gesture") int math_marker_gesture(void)
     if (!owner) return 0;
     TOUCH_REPEAT = event != 2;
     if (event == 2) drag.owner = NO_TAG;
-    int delta = (int)(event == 2 ? TOUCH_COORD(10) : TOUCH_COORD(2)) - drag.down_y;
-    if (delta || (event == 2 ? TOUCH_COORD(8) : TOUCH_COORD(0)) != TOUCH_COORD(4))
+    const volatile unsigned short *point = (const volatile unsigned short *)(TOUCH + (event == 2 ? 8 : 0));
+    int dx = (int)point[0] - TOUCH_COORD(4), delta = (int)point[1] - TOUCH_COORD(6);
+    if (event == 2 && !point[0] && !point[1]) return 1; /* touch cancellation */
+    if (drag.axis == PENDING) {
+        int ax = __builtin_abs(dx), ay = __builtin_abs(delta);
+        if (ax < GESTURE_SLOP && ay < GESTURE_SLOP)
+            return event == 2 ? 0 : 1; /* stock decides whether it was a tap */
+        drag.axis = ax >= ay ? HORIZONTAL : VERTICAL;
+        drag.tap = 0;
+    }
+    if (drag.axis == HORIZONTAL) {
+        if (BYTE(0x580)) zoom_pan_from(drag.window_delay, BYTE(0x671) ? dx / 10 : dx);
+        TOUCH[12] = 0;
+        return 2;
+    }
+    if (owner == WINDOW_ONLY) return 1;
+    if (delta || dx)
         drag.tap = 0;
     if (event == 2 && drag.tap) return 0; /* native stationary tap, including long-press timing */
     if (drag.view == VIEW_OVERVIEW) delta *= 3;

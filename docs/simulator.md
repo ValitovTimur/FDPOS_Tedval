@@ -7,7 +7,7 @@
 ```powershell
 $node = '.\local\tools\simulator\node\node.exe'
 & $node tools/capture-function.cjs build/stock/DPOS350P.iso build/checks/rebuilt-function.png
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.1.iso build/checks/math-function.png --check-math
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.2.iso build/checks/math-function.png --check-math
 ```
 
 Первая команда снимает штатное меню. Вторая сохраняет начальный кадр с Math OFF, затем проверяет независимые зоны нажатия. При несовпадении ожидаемого цвета переключателя, содержимого панели или набора открытых слоёв сценарий завершает процесс с кодом ошибки.
@@ -17,7 +17,7 @@ $node = '.\local\tools\simulator\node\node.exe'
 Дополнительные кадры для нужной последовательности касаний можно получить координатами в пикселях LCD. Первое нажатие в примере открывает подменю при OFF, второе выбирает CH2 − CH1. PNG каждого шага сохраняется рядом с первым кадром.
 
 ```powershell
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.1.iso build/checks/sequence.png 505,260 860,294
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.2.iso build/checks/sequence.png 505,260 860,294
 ```
 
 ## Проверка осциллограммы
@@ -66,10 +66,10 @@ $node = '.\local\tools\simulator\node\node.exe'
 ## Версии в System
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.1.iso build/checks/system-versions.png --check-system
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.2.iso build/checks/system-versions.png --check-system
 ```
 
-Сценарий открывает System на заводском и модифицированном ISO и сравнивает всю панель по пикселям. В текущей сборке различаются 795 чёрных пикселей подписи высотой 8 пикселей. Проверяются английский и русский интерфейсы, касание самой строки, открытие соседнего диалога форматирования и восстановление осциллограммы после закрытия меню. [Кадр из симулятора](evidence/system-versions.png)
+Сценарий открывает System на заводском и модифицированном ISO и сравнивает всю панель по пикселям. В текущей сборке различаются 802 чёрных пикселя подписи высотой 8 пикселей. Проверяются английский и русский интерфейсы, касание самой строки, открытие соседнего диалога форматирования и восстановление осциллограммы после закрытия меню. [Кадр из симулятора](evidence/system-versions.png)
 
 ## Двухпанельный Zoom
 
@@ -82,6 +82,17 @@ $node = '.\local\tools\simulator\node\node.exe'
 Сценарий загружает по очереди заводской и модифицированный ISO в одну модель прибора. На входы подаются синусы 40 и 80 кГц. Для каждого окна сравниваются координаты линий на LCD с расчётом по амплитуде, частоте и фазе входов. Проверяются развёртки обзора 20 мкс/дел и увеличенного фрагмента 10 и 5 мкс/дел, сдвиг окна на STOP, неизменность записанных отсчётов, смена В/дел, операции, отключение Math и физических входов, перетаскивание маркеров и возврат. [Заводской ISO](evidence/zoom-stock.png) · [Прошивка с M](evidence/zoom-math.png)
 
 Исходный R21 ускоряет отрисовку CH1/CH2, используя одну развёртку и полную высоту экрана. В рабочем стенде оба известных ISO используют модель двух окон. Для сверки со штатным ARM-отрисовщиком его запускали на замороженном сигнале CH1. Обзор был 20 мкс/дел. Увеличенную область измеряли при 10 мкс/дел с центром на 475-м пикселе, затем при 5 мкс/дел с центром на 531-м пикселе. Во всех 44 сравнениях диапазон пикселей CH1 в выбранном столбце пересекался с линией штатного ARM-отрисовщика. Толщина и яркость линии в ускоренной модели могут отличаться. [Модель CH1/CH2](../tools/simulator-zoom.js) · [Тест экрана](../tools/test-zoom.cjs)
+
+### Перемещение внутри рамки Zoom
+
+На развёртках 100 и 50 мкс/дел в симуляторе палец прошёл на 96 пикселей вправо и на 53 вниз. Рамка сместилась с 238–712 на 334–808, высота всех трёх ярлыков сохранилась. После отпускания следующее касание началось на M движением вверх. Её ярлык поднялся на 24 пикселя, последующий ход вправо оставил рамку в тех же координатах. [Запись обоих жестов](evidence/zoom-axis-gesture.png)
+
+Для повтора из корня проекта первая команда сохраняет исходные кадры LCD и координаты касания в `build/checks/zoom-gesture/`. Вторая добавляет к записи указатель пальца и пояснения под экраном. Без аргументов тест проверяет жесты без записи кадров.
+
+```powershell
+& $node tools/test-zoom-gesture.cjs local/simulator/FDPOS_Tedval.html build/math/math.map build/checks/zoom-gesture
+& $node tools/render-zoom-gesture.cjs
+```
 
 ### Сохранение HOR при входе и выходе
 
@@ -110,7 +121,7 @@ $node = '.\local\tools\simulator\node\node.exe'
 Из корня проекта запустите проверку, которая сравнивает нижние 48 строк LCD до открытия и после закрытия Function.
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.1.iso build/checks/function-restore.png --check-restore
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.2.iso build/checks/function-restore.png --check-restore
 ```
 
 Тест охватывает четыре случая. Это открытие и закрытие при выключенной Math, закрытие Function вместе с открытым подменю после выбора операции и включения Math, повторное открытие и закрытие при включённой Math, а также закрытие после изменения масштаба CH1. В предыдущей сборке первый сценарий оставлял 2 452 пикселя меню. После исправления в каждом сценарии все 49 056 пикселей нижней полосы совпали со своим исходным кадром. [До и после исправления](evidence/function-footer-comparison.png)
