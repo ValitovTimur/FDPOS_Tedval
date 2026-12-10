@@ -1,68 +1,67 @@
-# Очередь работ
+# Project backlog
 
-## После v0.1.9
+## After v0.1.9
 
-- [ ] **Масштаб рядом с маркером M.** У левого ярлыка M+/M− показывать текущий вертикальный масштаб математической трассы в мВ/дел или В/дел. Подпись должна обновляться при смене масштаба M.
-- [ ] **Подсказка под правым селектором CH.** При включённой Math показывать под кнопкой выбора канала надпись **Hold 1s for Math scale**, чтобы было видно, как перейти к настройке В/дел M.
+- [ ] **Show the scale beside the M marker.** Display the current Math vertical scale in mV/div or V/div beside the left-hand M+/M− marker. Update it when M's scale changes.
+- [ ] **Explain the long press on the CH selector.** When Math is on, show **Hold 1s for Math scale** under the right-hand channel selector.
+- [ ] **PC connection.** Decide what kind of samples to transfer and at what rate. Check the community PC module against the FNIRSI 20250619 base.
+- [ ] **Math on hardware.** Measure amplitude, sign and residual difference with identical inputs. Check the refresh rate and drag responsiveness. On v0.1.10, verify that M follows CH1 and CH2 while dragging the top H marker and immediately after release.
+- [ ] **Capture Output on hardware.** Save an interval from M, select it in Capture browser and connect GEN OUT to CH1. Check waveform shape, frequency and peak-to-peak voltage.
 
-- [ ] **Связь с ПК.** Определить нужный тип отсчётов и частоту передачи, затем проверить совместимость модуля сообщества с базой FNIRSI 20250619.
-- [ ] **Math на приборе.** Измерить амплитуду, знак и остаток разности при одинаковых сигналах. Проверить скорость обновления и отзывчивость перетаскивания. На v0.1.10 проверить движение M вместе с CH1 и CH2 под пальцем при сдвиге метки H и сразу после отпускания.
-- [ ] **Capture Output на приборе.** Сохранить интервал M, выбрать его в Capture browser и подать GEN OUT на CH1. Сверить форму, частоту и размах.
-
-Последующие разделы описывают реализованные изменения и проверки в симуляторе. [Руководство v0.1.9](docs/FDPOS_Tedval_v0.1.9_RU.pdf) · [Сценарии проверок](docs/simulator.md)
+The entries below record implemented changes and simulator checks. [Current guide in English](docs/FDPOS_Tedval_v0.1.10_EN.pdf) · [Current guide in Russian](docs/FDPOS_Tedval_v0.1.10_RU.pdf) · [Simulator checks](docs/simulator.md)
 
 ## FDPOS_Tedval_v0.1.0
 
-- [x] Выбрать базу FNIRSI 20250619 и согласовать [начальные настройки](docs/math.md), индикацию В/дел в подменю и поведение в X-Y. Версия первой реализации — FDPOS_Tedval_v0.1.0.
-- [x] Открыть внешний заводской ISO в симуляторе и снять [эталонный экран Function](docs/evidence/stock-function.png).
-- [x] Пересобрать заводской ISO из декомпиляции, сверить SHA-256, все байты ISO и кадр Function в симуляторе.
-- [x] Добавить нативную строку Math и раздельные области касания. Проверить OFF/ON, доступность X-Y и Spectrum analyzer. [Кадр из симулятора](docs/evidence/math-function.png)
-- [x] Подключить Math к штатной перерисовке осциллограммы и маркеров. Проверить перекрытие меню и восстановление сетки.
-- [x] Подтвердить общий индекс CH1/CH2 в калиброванных буферах и пересчёт по штатным масштабам. Проверены разные В/дел, электрические нули и крайний цифровой диапазон при ×100. Проверка с физическим щупом указана ниже.
-- [x] Добавить подменю с тремя взаимоисключающими операциями. Проверить выбор при OFF и ON, сохранение выбора в сеансе и перерисовку осциллограммы после закрытия. [Кадр подменю](docs/evidence/math-options.png)
-- [x] Рассчитать три операции по синхронным отсчётам. Проверить отключённые входы, STOP, цвет и перемещение M на виртуальном приборе. [Разность](docs/evidence/math-wave-difference.png) · [Сумма](docs/evidence/math-wave-sum.png)
-- [x] Выбор M удержанием правого CH на одну секунду, независимый масштаб по кнопкам +/− и возврат к последнему физическому каналу.
-- [x] Двухпанельный Zoom для CH1, CH2 и M. Проверить выбор интервала, обе развёртки, В/дел, маркеры и повторное отображение полной сетки. [Кадр Zoom](docs/evidence/zoom-math.png) · [Проверка](tools/test-zoom.cjs)
+- [x] Selected the FNIRSI 20250619 base and defined the [startup settings](docs/math.md#startup-settings), the V/div indication in the Math panel and behavior in X-Y. The first implementation was FDPOS_Tedval_v0.1.0.
+- [x] Opened the external factory ISO in the simulator and captured the [reference Function screen](docs/evidence/stock-function.png).
+- [x] Rebuilt the factory ISO from the decompilation. Verified the SHA-256, every byte of the ISO and the Function screen in the simulator.
+- [x] Added the native Math row with separate touch targets. Checked OFF/ON and access to X-Y and Spectrum analyzer. [Simulator screen](docs/evidence/math-function.png)
+- [x] Integrated Math with stock waveform and marker redraws. Checked menu overlays and grid restoration.
+- [x] Confirmed that matching indices in the calibrated CH1 and CH2 buffers correspond to the same instant, and checked conversion at the stock scales. Tests covered different V/div settings, electrical zero levels and the digital range limit at ×100. Physical probe checks remain in the hardware backlog above.
+- [x] Added the panel with three mutually exclusive operations. Tested selection with Math off and on, persistence during the session and waveform redraw after closing the menu. [Math panel](docs/evidence/math-options.png)
+- [x] Calculated all three operations from synchronous samples. Checked disabled inputs, STOP, M's color and dragging on the virtual instrument. [Difference](docs/evidence/math-wave-difference.png) · [Sum](docs/evidence/math-wave-sum.png)
+- [x] Added the one-second hold on the right-hand CH selector to select M, independent scale adjustment with +/− and return to the last selected physical channel.
+- [x] Added two-pane Zoom for CH1, CH2 and M. Checked interval selection, both time scales, V/div, markers and restoration of the full grid. [Zoom screen](docs/evidence/zoom-math.png) · [Test](tools/test-zoom.cjs)
 
 ## FDPOS_Tedval_v0.1.1
 
-- [x] Сохранить положение M при вертикальном перемещении CH1 или CH2. Расчёт использует смещение и масштаб, с которыми записаны отсчёты. В симуляторе проверен жест до и после следующего захвата. [Проверка удержанной записи](docs/simulator.md#выбор-трассы-при-перетаскивании)
+- [x] Kept M in place during vertical drags of CH1 or CH2. The calculation uses the offset and scale recorded with the samples. Tested the gesture before and after the next acquisition in the simulator. [Frozen acquisition test](docs/simulator.md#dragging-a-trace)
 
 ## FDPOS_Tedval_v0.1.2
 
-- [x] Разделить жесты внутри рамки Zoom. Начальное движение вбок прокручивает увеличенный участок, движение вверх или вниз по трассе смещает её по вертикали. Выбранное направление действует до отпускания пальца. [Запись симулятора](docs/evidence/zoom-axis-gesture.png) · [Проверка](tools/test-zoom-gesture.cjs)
+- [x] Separated horizontal and vertical drags within the Zoom selection box. An initial sideways movement pans the enlarged interval. Moving vertically on a trace shifts that trace. The selected axis holds until release. [Zoom gesture in English](docs/evidence/zoom-axis-gesture.png) · [Zoom gesture in Russian](docs/evidence/zoom-axis-gesture-ru.png) · [Test](tools/test-zoom-gesture.cjs)
 
 ## FDPOS_Tedval_v0.1.3
 
-- [x] Добавить в Cursor Y окно M с V1, V2 и D-V. В обычном режиме и Zoom окна HOR, CH1, CH2 и M одновременно помещаются в штатном столбце. [Обычный экран](docs/evidence/math-cursors.png) · [Zoom](docs/evidence/math-cursors-zoom.png)
+- [x] Added the M readout with V1, V2 and D-V to Cursor Y. HOR, CH1, CH2 and M fit together in the stock readout column on the full grid and in Zoom. [Main screen](docs/evidence/math-cursors.png) · [Zoom](docs/evidence/math-cursors-zoom.png)
 
 ## FDPOS_Tedval_v0.1.4
 
-- [x] Вывести заряд и напряжение АКБ слева в нижней строке System, версии ПО выровнять справа. Уровень голубой заливки и число процентов берутся из одной оценки по шкале R21. [91% при 4,09 В](docs/evidence/system-versions.png) · [18% при 3,66 В](docs/evidence/system-battery-low.png)
+- [x] Added battery percentage and voltage at the left of the System footer and right-aligned both firmware versions. The blue icon fill and percentage share the R21 charge estimate. [91% at 4.09 V](docs/evidence/system-versions.png) · [18% at 3.66 V](docs/evidence/system-battery-low.png)
 
 ## FDPOS_Tedval_v0.1.5
 
-- [x] Подключить M к **Function → Color temperature**. При ON собственная плотность результата задаёт оттенок штатной палитры, при OFF возвращается коричневая линия. Маркеры M сохраняют свой цвет. Проверены обычная сетка, обе панели Zoom, редкое событие и обновление полосы в Roll. [Обычная сетка](docs/evidence/math-temperature-on.png) · [Частый и редкий уровни](docs/evidence/math-temperature-density.png) · [Zoom](docs/evidence/math-temperature-zoom.png)
+- [x] Connected M to **Function → Color temperature**. In the on state, Math hit density selects the color from the stock palette. Switching it off restores the brown trace. M markers keep their color throughout. Tests covered the main grid, both Zoom panes, an infrequent event and strip updates in Roll. [Main grid](docs/evidence/math-temperature-on.png) · [Frequent and rare levels](docs/evidence/math-temperature-density.png) · [Zoom](docs/evidence/math-temperature-zoom.png)
 
 ## FDPOS_Tedval_v0.1.6
 
-- [x] Синхронизировать плитки CH1 и CH2 в **Function → Math → Display** с глазами в карточках каналов. Настройка каждого канала доступна и при выключенной Math. В v0.1.6 значок глаза занимал всю область кнопки 60 × 28 пикселей. Видимый вход отмечен штатным синим, скрытый — бордовым `#880015`, выключенный — штатным серым. [Кнопки в v0.1.6](https://github.com/ValitovTimur/FDPOS_Tedval/blob/faf9c0f707f564161414f5b05285221fc24aab7b/docs/evidence/trace-visibility-controls.png) · [Исходный эскиз](Pctrs/16-Mod-Opts.bmp)
-- [x] Скрывать линии CH1 и CH2 по отдельности, в том числе в обеих панелях Zoom и в Roll. Левые маркеры остаются доступны. Захват и расчёт M сохраняют данные скрытого канала. [Только M](docs/evidence/trace-visibility-only-m.png) · [Zoom](docs/evidence/trace-visibility-zoom.png)
+- [x] Synchronized the CH1 and CH2 tiles in **Function → Math → Display** with the eyes on the channel cards. The controls work with Math off. In v0.1.6, the eye filled the entire 60 × 28 pixel button. A visible input used stock blue, a hidden input burgundy `#880015`, and a disabled input stock gray. [v0.1.6 buttons](https://github.com/ValitovTimur/FDPOS_Tedval/blob/faf9c0f707f564161414f5b05285221fc24aab7b/docs/evidence/trace-visibility-controls.png) · [Original sketch](Pctrs/16-Mod-Opts.bmp)
+- [x] Made CH1 and CH2 visibility independent on the main grid, in both Zoom panes and in Roll. The left-hand markers stay available, and acquisition and Math retain the hidden input's data. [M alone](docs/evidence/trace-visibility-only-m.png) · [Zoom](docs/evidence/trace-visibility-zoom.png)
 
 ## FDPOS_Tedval_v0.1.7
 
-- [x] Уменьшить значок глаза до 36 × 18 пикселей и расположить его по центру прежней зоны касания 60 × 28. [Видимый, скрытый и выключенный канал](docs/evidence/trace-visibility-controls.png)
+- [x] Reduced the eye icon to 36 × 18 pixels and centered it in the existing 60 × 28 touch target. [Visible, hidden and disabled inputs](docs/evidence/trace-visibility-controls.png)
 
 ## FDPOS_Tedval_v0.1.8
 
-- [x] Сохранить настройки Math и видимость CH1/CH2 в пяти штатных слотах. **Read configuration** восстанавливает выбранный профиль, **Power-on configuration** назначает профиль для следующего включения. Старые слоты сохраняют исходные настройки прибора. [Порядок использования](README.md#настроить-прибор-для-следующего-включения) · [Проверка формата и загрузки](tools/check-save-config.cjs)
+- [x] Saved Math settings and CH1/CH2 visibility in the five stock configuration slots. **Read configuration** restores the selected profile, and **Power-on configuration** selects the profile for the next startup. Older slots retain the scope's original settings. [Using profiles](README.md#save-and-load-a-configuration) · [Format and loading tests](tools/check-save-config.cjs)
 
 ## FDPOS_Tedval_v0.1.9
 
-- [x] Сохранить штатную панель **Capture output** при Math OFF. При Math ON добавить выбор **M** под CH1 и CH2. Обе границы и надпись **T-M** обозначают интервал математического канала. [Кадр](docs/evidence/capture-output-m.png) · [Эскиз](Pctrs/CaptureOutput-mod.png)
-- [x] Записывать для M выбранную сумму или разность синхронных отсчётов. Скрытые входы участвуют в расчёте, выключенные дают ноль. [Формат и расчёт](docs/math.md#захват-формы-сигнала)
-- [x] Сохранить CH1, CH2 и M на виртуальной SD-карте. После перезапуска симулятора выбрать каждую запись в **Browser → Capture browser** и воспроизвести её в генераторе. Для каждого источника сверены 317 сохранённых отсчётов и проверены форма и размах по 1250 отсчётам на выходе модели ЦАП. [Миниатюры](docs/evidence/capture-output-browser.png) · [Генератор](docs/evidence/capture-output-generator.png)
+- [x] Kept the stock **Capture output** panel with Math off. With Math on, added **M** below CH1 and CH2. The two boundaries and **T-M** label identify the Math interval. [Simulator screen](docs/evidence/capture-output-m.png) · [Design sketch](Pctrs/CaptureOutput-mod.png)
+- [x] Recorded M as the selected sum or difference of synchronous samples. Hidden inputs contribute to the calculation and disabled inputs contribute zero. [Format and calculation](docs/math.md#capturing-a-waveform)
+- [x] Saved CH1, CH2 and M to the virtual SD card. After restarting the simulator, selected each record in **Browser → Capture browser** and played it through the generator. All 317 saved samples matched for each source. Waveform shape and range were checked against 1250 modeled DAC samples per source. [Thumbnails](docs/evidence/capture-output-browser.png) · [Generator](docs/evidence/capture-output-generator.png)
 
 ## FDPOS_Tedval_v0.1.10
 
-- [x] Синхронизировать горизонтальный сдвиг M с CH1/CH2 между захватами в RUN. Нативный тест сравнивает положение импульса на обеих входных трассах и на M в обычном и температурном режимах. Проверяются движение в обе стороны, отпускание пальца и первый новый захват. [ARM-тест](tools/check-math-samples.cjs) · [Проверка экрана](tools/test-h-pan.cjs)
+- [x] Aligned horizontal movement of M with CH1 and CH2 between acquisitions in RUN. The native test compares pulse position on both input traces with M in solid and color-temperature modes. It checks both drag directions, release and the first new capture. [ARM test](tools/check-math-samples.cjs) · [LCD test](tools/test-h-pan.cjs)

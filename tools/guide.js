@@ -1,0 +1,52 @@
+// Both guides share their screenshots, callouts, page numbers and edition selection.
+const editions = ["v0.1.9", "v0.1.10"];
+const version = new URLSearchParams(location.search).get("version") || editions.at(-1);
+if (!editions.includes(version)) throw new Error("Unsupported guide edition: " + version);
+const modName = "FDPOS_Tedval_" + version;
+const fields = {version, modName, flashName:modName.replaceAll(".", "_") + ".iso"};
+for (const el of document.querySelectorAll("[data-since]")) {
+  if (editions.indexOf(version) < editions.indexOf(el.dataset.since)) el.remove();
+}
+const nodes = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT);
+while (nodes.nextNode()) {
+  const node = nodes.currentNode;
+  if (node.data.includes("{{")) node.data = node.data.replace(/\{\{(\w+)\}\}/g, (_, key) => fields[key]);
+}
+if (version === "v0.1.10") {
+  document.querySelector("[data-version-capture]").dataset.image = "system-versions-v0.1.10";
+}
+
+const svgNS = "http://www.w3.org/2000/svg";
+function element(name, attrs) {
+  const node = document.createElementNS(svgNS, name);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  return node;
+}
+for (const figure of document.querySelectorAll("figure[data-image]")) {
+  const [width, height] = figure.dataset.size.split(" ").map(Number);
+  const view = figure.dataset.view;
+  const scale = Math.min(1, Number(view.split(" ")[2]) / 820);
+  const svg = element("svg", {role:"img", "aria-label":figure.getAttribute("aria-label"), viewBox:view});
+  svg.append(element("image", {href:"../docs/evidence/"+figure.dataset.image+".png", width, height}));
+  const pins = figure.dataset.points || "";
+  pins.split(" ").filter(Boolean).forEach((pin, index) => {
+    const [x, y, tx, ty] = pin.split(",").map(Number);
+    const line = {x1:x, y1:y, x2:tx, y2:ty};
+    svg.append(element("line", {...line, stroke:"#271e17", "stroke-width":8*scale}));
+    svg.append(element("line", {...line, stroke:"#ffbf73", "stroke-width":4*scale}));
+    svg.append(element("circle", {cx:tx, cy:ty, r:4.5*scale, fill:"#ffbf73", stroke:"#382317", "stroke-width":2*scale}));
+    svg.append(element("circle", {cx:x, cy:y, r:18.5*scale, fill:"#ffbf73", stroke:"#362318", "stroke-width":3*scale}));
+    const number = element("text", {x, y:y+7*scale, "font-family":"Segoe UI,Arial,sans-serif", "font-weight":"700", "font-size":22*scale, "text-anchor":"middle", fill:"#362318"});
+    number.textContent = String(index+1);
+    svg.append(number);
+  });
+  figure.prepend(svg);
+}
+const contentsLabel = document.documentElement.dataset.contents;
+const sheets = [...document.querySelectorAll(".sheet")];
+sheets.forEach((s, i) => {
+ const footer = document.createElement("footer");
+ footer.className = "foot";
+ footer.innerHTML = '<a href="#start">FDPOS_Tedval ' + version + ' · ' + contentsLabel + '</a><span class="folio">' + String(i+1).padStart(2,"0") + ' / ' + String(sheets.length).padStart(2,"0") + '</span>';
+ s.append(footer);
+});

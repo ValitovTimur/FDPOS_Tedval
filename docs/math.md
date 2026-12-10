@@ -1,96 +1,98 @@
-# Математическая трасса M
+# Math trace M
 
-Пользовательские шаги с подписями на экране собраны в руководстве для v0.1.9. Ниже описаны поведение в разных режимах и проверочные сигналы. [Руководство PDF](FDPOS_Tedval_v0.1.9_RU.pdf)
+M shows the sum or difference of the two input voltages at each instant. The illustrated guides show the touchscreen controls for both versions. [v0.1.10 English](FDPOS_Tedval_v0.1.10_EN.pdf) · [v0.1.10 Russian](FDPOS_Tedval_v0.1.10_RU.pdf) · [v0.1.9 English](FDPOS_Tedval_v0.1.9_EN.pdf) · [v0.1.9 Russian](FDPOS_Tedval_v0.1.9_RU.pdf).
 
-## Настройки при запуске
+## Startup settings
 
-Тумблер включает вычисленную по отсчётам трассу с подвижным маркером. Стрелка **Function → Math** открывает три плитки операций и две плитки видимости. При запуске настройки Math загружаются из слота **Power-on configuration**. В заводском или старом профиле выбрана **CH1 − CH2**, а Math выключена. Три плитки операций образуют одну группу. Плитки видимости CH1 и CH2 переключаются независимо. Выбор сохраняется при закрытии панели и смене положения тумблера. Для следующего включения прибора запишите профиль через **Save configuration**. [Подменю и карточка канала](evidence/trace-visibility-controls.png)
+The switch on the **Function → Math** row enables the calculated trace and its movable marker. The arrow opens a panel with three operation buttons and two trace visibility buttons. At startup, the scope loads Math settings from the **Power-on configuration** slot. A factory profile or one saved before v0.1.8 starts with Math off and **CH1 − CH2** selected. Exactly one operation is active. CH1 and CH2 visibility can be toggled independently. Closing the panel or switching Math off retains the selection for the session. Use **Save configuration** to keep it for the next power cycle. [Math panel and channel card](evidence/trace-visibility-controls.png)
 
-## Управление
+## Controls
 
-Со старым или заводским профилем на сетке видны включённые штатные каналы. В меню **Function**, между **Color temperature** и **X-Y mode display**, появляется строка **Math**. У неё две независимые области касания.
+With a factory or older profile, the main grid shows the enabled input channels. Open **Function** and find **Math** between **Color temperature** and **X-Y mode display**. The switch and the arrow have separate touch targets.
 
-| Действие | Что видно на экране |
+| Action | Result |
 | --- | --- |
-| Нажать тумблер OFF → ON | Появляются вычисленная трасса и её маркер, в том числе при выключенных входах |
-| Нажать ON → OFF | Исчезают трасса и маркер M. При следующей перерисовке сетка и другие трассы видны и на их прежнем месте |
-| Нажать стрелку | Справа от Function открывается панель Math поверх осциллограммы. Тумблер сохраняет своё состояние. Настроить операцию можно и при OFF |
-| Выбрать операцию | Из трёх плиток подсвечена ровно одна. При включённой M сразу обновляются трасса и знак маркера |
-| Нажать CH1 или CH2 в строке Display либо глаз в карточке входа | Меняется видимость выбранной линии на обычной сетке и в обеих панелях Zoom. Второй переключатель того же входа сразу показывает новый выбор |
-| Коротко коснуться CH справа | Управление переходит с CH1 на CH2 или обратно |
-| Удерживать CH одну секунду при включённой Math | В правом поле появляется коричневая M. Под ней виден масштаб результата, например 200mV. Отпускание сохраняет выбор |
-| Нажать + или − при выбранной M | + переходит к меньшему значению В/дел, − к большему. Масштаб исходных каналов и положение нуля M сохраняются |
-| Коснуться или удерживать правое поле M | Восстанавливается ранее выбранный CH1 или CH2. Отключение Math тоже возвращает управление этому входу |
-| Потянуть маркер M вверх или вниз | Ноль M и её линия вместе сдвигаются по вертикали. Форма сигнала, масштаб и позиции CH1/CH2 сохраняются |
+| Switch Math on | The trace and marker appear, including when either or both inputs are disabled. |
+| Switch Math off | M and its marker disappear. The next redraw restores the grid and other signals underneath. |
+| Tap the arrow | The Math panel opens to the right of Function, over the waveform. The switch keeps its state. You can select an operation with Math off. |
+| Select an operation | One of the three buttons is highlighted. With Math on, the trace and the sign on the marker update immediately. |
+| Tap CH1 or CH2 under **Display**, or the eye on its channel card | The trace visibility changes on the main grid and in both Zoom panes. Both controls reflect the same setting. |
+| Tap the right-hand CH selector | Control switches between CH1 and CH2. |
+| Hold CH for one second with Math on | The selector shows a brown **M** with its scale underneath, for example **200mV**. M stays selected when you lift your finger. |
+| Tap **+** or **−** with M selected | **+** selects a smaller V/div value and **−** a larger one. Both input scales and the zero level of M stay in place. |
+| Tap or hold the right-hand M selector | Control returns to the last selected physical channel. Switching Math off also returns control to that input. |
+| Drag the M marker up or down | The zero level and trace move together. The waveform shape, its scale and the CH1/CH2 positions are preserved. |
 
-В подменю верхнюю строку занимает широкая плитка **CH1 + CH2**. Под ней две плитки **CH1 − CH2** и **CH2 − CH1**. Порядок операндов виден целиком. Маркер у левого края сетки показывает **M+** для суммы и **M−** для обеих разностей. Его заливка на эскизе — `#B97A57`. При выключенной **Color temperature** линия тоже коричневая. При включённой цвет определяется частотой попаданий результата M в каждый участок экрана. Маркер сохраняет коричневую заливку и знак операции в обоих режимах.
+The wide button at the top selects **CH1 + CH2**. The two buttons below show **CH1 − CH2** and **CH2 − CH1** in full. At the left edge of the grid the marker reads **M+** for addition and **M−** for either subtraction. Its design color is brown, `#B97A57`. With **Color temperature** off, the line is also brown. With the setting on, the line color reflects how often M passes through each part of the screen. The marker keeps its brown fill and operation sign in either mode.
 
-Используем тот же шрифт, размер подписей, оформление плиток и правила перекрытия, что у соседних элементов Function. Открытое меню перекрывает трассы. Оформление экранов — по [осциллограмме без Math](../Pctrs/14-Orig.bmp), эскизам [M+](../Pctrs/14-Mod+.bmp) и [M−](../Pctrs/14-Mod-.bmp), [исходному меню](../Pctrs/15-Orig.bmp) и состояниям [ON](../Pctrs/15-Mod-On.bmp) и [OFF](../Pctrs/15-Mod-Off.bmp).
+The controls use the same typeface, label size, button styling and overlay order as the surrounding Function menu. Open menus cover the traces underneath. [Original waveform](../Pctrs/14-Orig.bmp) · [M+ sketch](../Pctrs/14-Mod+.bmp) · [M− sketch](../Pctrs/14-Mod-.bmp) · [Original menu](../Pctrs/15-Orig.bmp) · [Math on](../Pctrs/15-Mod-On.bmp) · [Math off](../Pctrs/15-Mod-Off.bmp)
 
-## Видимость исходных трасс
+## Source trace visibility
 
-Плитки **Display → CH1 / CH2** и глаз в карточке каждого канала управляют одним признаком видимости для этого входа. В заводском профиле обе трассы видимы. Стартовый профиль может скрывать одну или обе. У включённого входа синий глаз означает видимую линию, бордовый — скрытую. При физическом отключении входа глаз становится серым. После повторного включения возвращается предыдущий выбор. Обе настройки работают и при Math OFF. [Эскиз подменю](../Pctrs/16-Mod-Opts.bmp)
+The **Display → CH1 / CH2** buttons and the eye on each channel card share one visibility setting per input. The factory profile shows both traces. A startup profile can hide either or both. On an enabled input, a blue eye means visible and a burgundy eye means hidden. Disabling an input turns its eye gray. Re-enabling it restores the previous visibility setting. Both visibility controls work with Math off. [Math panel sketch](../Pctrs/16-Mod-Opts.bmp)
 
-Скрытие действует на линию Y(t). Левый ярлык канала остаётся, триггер и измерения получают его отсчёты, M использует их наравне с видимым каналом. Это позволяет оставить только сумму или разность и в обычном режиме, и в Zoom. X-Y строит общую фигуру по обоим входам.
+Hiding an input affects its Y(t) trace. Its left-hand marker stays accessible, the trigger and measurements continue to receive its samples, and M still uses them. You can display only the sum or difference on the main grid or in Zoom. X-Y mode uses both inputs to draw the combined figure.
 
-## Как выбирается трасса для перетаскивания
+## Selecting a trace to drag
 
-Первое касание видимой части стрелки слева закрепляет её канал за жестом. Нажать можно на заливку, букву, цифру или кончик. Если ярлыки частично перекрываются, за открытый край нижнего ярлыка можно потянуть отдельно. При полном совпадении доступен верхний ярлык. Порядок от переднего к заднему — M, CH2, CH1. Сдвинув верхний, можно взять следующий. Отпускание завершает жест, и следующее касание заново выбирает цель по текущему кадру.
+Touch any visible part of a left-hand marker to select that trace for the whole gesture. Its fill, digit, letter and tip all respond. If markers overlap, you can grab an exposed edge of the one underneath. Where they coincide completely, the frontmost one takes the touch. From front to back the order is M, CH2, CH1. Move the top marker to reach the next one. Lifting your finger ends the gesture. The next touch selects against the current frame.
 
-Это правило действует для CH1, CH2 и M в обычном режиме и в каждой панели Zoom. Вертикальный сдвиг за ярлык сохраняет положение окна по времени. Внутри рамки верхней миниатюры направление выбирается по первому смещению на 6 пикселей от точки касания. При равном смещении по X и Y выбирается горизонталь. Движение вбок прокручивает увеличенный участок, вертикальное движение по трассе сдвигает только захваченный график. Новый выбор возможен после отпускания пальца. При касании самой осциллограммы учитывается расстояние до нарисованных трасс. На поле графика штатные активные курсоры сохраняют свой приоритет.
+The same rule applies to all three traces on the main grid and in both Zoom panes. A vertical marker drag preserves the time window. Inside the selection box in the upper Zoom overview, the first 6 pixels of travel from the initial touch determine the axis. A tie between horizontal and vertical travel selects horizontal. Drag sideways to pan the enlarged interval, or vertically on a trace to shift that trace. Lift your finger to choose a new direction. Touches on the plot use the distance to the drawn traces. Active stock cursors retain their priority on the plot.
 
-## Что именно складывается
+In v0.1.10, dragging the top **H** marker shifts CH1, CH2 and M together even when the scope is displaying the previous acquisition in RUN. In the simulator, changing direction with the finger down and releasing it preserved alignment through the next acquisition. The hardware check is tracked in the [backlog](../TODO.md#after-v019).
 
-Для каждого момента захвата `t` берём напряжения `u1(t)` и `u2(t)` в одной единице, например в вольтах. Для каждого входа учитываем собственные диапазон, коэффициент щупа и преобразование отсчёта относительно электрического нуля. Постоянная составляющая измеренного сигнала участвует в математике. Экранное положение ярлыка не входит в формулу. Операция выполняется над парой синхронных отсчётов до экранного округления, прореживания для рисунка и обрезки по краям сетки. В прошивке 20250619 это два калиброванных буфера Q6 по адресам `0x42AC7CF4` и `0x42B29F44`. Отсчёты с одинаковым индексом относятся к одному моменту выбранного сегмента захвата. При нескольких отсчётах на столбец экрана сохраняются минимум и максимум уже вычисленного результата. [Расчёт и преобразование координат](../src/math_samples.c)
+## The sample calculation
 
-В таблице «выкл.» означает, что пользователь выключил соответствующий канал на приборе. У отключённого канала берём ровно 0 В даже при наличии старых данных в буфере. Снятие щупа с сигнала при включённом входе оставляет канал активным.
+For each acquisition time `t`, the firmware converts the two input samples to voltages `u1(t)` and `u2(t)` in a common unit. It uses each input's range, probe factor and conversion relative to electrical zero. A DC component is part of the measured signal. Moving a marker changes its display position. The selected operation runs on the synchronous sample pair before any display rounding, decimation or clipping. Firmware 20250619 holds the two calibrated Q6 buffers at `0x42AC7CF4` and `0x42B29F44`. Matching indices refer to the same instant in the selected acquisition segment. If multiple samples fall in one pixel column, the renderer retains the minimum and maximum of the calculated result. [Sample and coordinate calculations](../src/math_samples.c)
+
+In the table, **Off** means the user disabled the channel on the scope. It contributes exactly 0 V, even if its buffer still contains a previous capture. Disconnecting a probe from the signal while the channel is enabled leaves the channel active.
 
 | CH1 | CH2 | CH1 + CH2 | CH1 − CH2 | CH2 − CH1 |
 | --- | --- | --- | --- | --- |
 | x | y | x + y | x − y | y − x |
-| x | выкл. | x | x | −x |
-| выкл. | y | y | −y | y |
-| выкл. | выкл. | 0 | 0 | 0 |
+| x | Off | x | x | −x |
+| Off | y | y | −y | y |
+| Off | Off | 0 | 0 | 0 |
 
-При двух выключенных каналах и Math ON горизонтальная линия проходит через ноль M. Общая горизонтальная развёртка связывает все три трассы. Собственные ноль и В/дел превращают напряжение M в координату Y. Если результат выходит за пределы сетки, отрисовка обрезается по её границе, арифметика сохраняет значение и знак.
+With both inputs off and Math on, the horizontal line lies at M's zero level. All three traces share the timebase. M has its own zero and V/div setting for mapping voltage to screen height. A result beyond the grid clips at the display boundary. Its numerical value and sign are preserved.
 
-## Начальные настройки и масштаб M
+## Initial settings and M scale
 
-Значения относятся к осциллограмме Y(t), включая Zoom.
+These settings apply to the Y(t) display, including Zoom.
 
-- Со штатным или пустым профилем при включении выбрана **CH1 − CH2**, ноль M находится на средней горизонтали сетки. Если для старта выбран профиль с настройками Math (формат введён в v0.1.8), восстанавливаются его операция, положение и масштаб M, включение Math и видимость входов. При OFF → ON в пределах сеанса сохраняются операция, положение и выбранный для M масштаб.
-- При первом включении M берёт более крупное числовое значение В/дел из активных входов. При одном активном входе берёт его масштаб, при двух выключенных — текущую настройку CH1. Затем масштаб можно независимо менять кнопками +/− в ряду 1–2–5 от 2 мВ/дел до 2000 В/дел. У M нет собственного щупа, поэтому доступны пределы всех штатных диапазонов. Крайние значения сохраняются при дальнейших нажатиях в том же направлении. Например, при 200 мВ/дел и 1 В/дел у M будет 1 В/дел. Текущее значение В/дел показывается в подменю Math и под правым селектором M.
-- В Zoom верхняя панель показывает обзор записи, нижняя — выделенный интервал. Масштаб времени нижней панели выбирается через HOR. На STOP можно менять интервал, операцию, положение и масштаб M для той же записи. Маркеры M в обеих панелях задают один ноль и сохраняют его при выходе из Zoom. В X-Y прошивка временно скрывает M и восстанавливает её при возврате к Y(t). [Экран Zoom](evidence/zoom-math.png)
+- A stock or empty profile selects **CH1 − CH2** and places M's zero at the center horizontal line. A startup profile with Math settings, introduced in v0.1.8, restores the operation, position, scale, Math switch and input visibility. Toggling Math off and back on in one session keeps its operation, position and scale.
+- On first use, M takes the larger numerical V/div setting of the enabled inputs. With one input enabled, it uses that input's scale. With both off, it uses the current CH1 setting. You can then change M independently with **+** and **−** in a 1–2–5 sequence from 2 mV/div to 2000 V/div. M has no probe of its own, so it covers the full range of the stock channel settings. Additional presses at either limit keep that value. For example, input scales of 200 mV/div and 1 V/div give M an initial scale of 1 V/div. The Math panel shows M's current scale. It also appears under the right-hand selector when M is selected.
+- In Zoom, the upper pane shows the acquisition overview and the lower pane shows the selected interval. **HOR** controls the lower pane's time scale. In STOP you can change the interval, operation, position and M scale using the same record. Both M markers share one zero level that carries over when you leave Zoom. X-Y mode temporarily hides M. Returning to Y(t) restores it. [Zoom screen](evidence/zoom-math.png)
 
-## Цветовая температура M
+## Math color temperature
 
-В **Function → Color temperature** один тумблер для CH1, CH2 и M. На обычной сетке и в обеих панелях Zoom цвет M определяется тем, как часто рассчитанная сумма или разность проходит через участок экрана. Редкие участки попадают в холодную часть штатной шкалы, частые — в тёплую. Яркость регулирует **Waveform light**. При выключении температурного режима трасса снова коричневая. Настройки операции, нуля и В/дел M действуют в обоих режимах.
+**Function → Color temperature** controls CH1, CH2 and M together. On the main grid and in both Zoom panes, the color of M depends on how often the calculated sum or difference passes through each part of the screen. Rare hits use the cool end of the stock palette, frequent hits the warm end. **Waveform light** controls brightness. Switching color temperature off restores the brown trace. The operation, zero and scale apply in both modes.
 
-Если подать одинаковый сигнал на оба входа, **CH1 − CH2** концентрируется около нуля M. При смене операции на **CH1 + CH2** в той же записи появляется кривая удвоенного напряжения. Цвет пересчитывается по выбранной операции. [Окраска и расчёт плотности](../src/math_heat.c)
+With identical inputs, **CH1 − CH2** concentrates around M's zero level. Switching to **CH1 + CH2** on the same record produces a curve with twice the input voltage. The firmware recalculates the colors for the selected operation. [Color and density calculation](../src/math_heat.c)
 
-## Курсоры по напряжению
+## Voltage cursors
 
-Обе горизонтальные линии **Cursor Y** общие для осциллограммы. Окно **M** показывает подписанные уровни V1 и V2 относительно нуля M, с учётом её В/дел. D-V — абсолютная разность уровней, как у CH1 и CH2. При перемещении нуля M оба уровня меняются на одну величину, а расстояние между ними сохраняется. В Zoom прошивка проецирует те же курсоры в увеличенную панель, сохраняя напряжения. [Расчёт уровней](../src/math_cursor_values.c) · [Кадр в Zoom](evidence/math-cursors-zoom.png)
+Both horizontal **Cursor Y** lines are shared by the traces. The **M** panel displays signed V1 and V2 relative to M's zero at its own V/div. D-V gives the absolute difference, as it does for CH1 and CH2. Moving M's zero changes both readings by the same amount and preserves the distance between them. In Zoom, the firmware projects the cursors into the detail pane while preserving their voltage readings. [Cursor calculation](../src/math_cursor_values.c) · [Zoom readout](evidence/math-cursors-zoom.png)
 
-## Захват формы сигнала
+## Capturing a waveform
 
-**Function → Capture output** останавливает развёртку и показывает рамку на основной сетке. Положение C1 и C2 задаёт интервал по времени. При включённой Math справа можно выбрать **M**. Тёмно-коричневая рамка и надпись **T-M** обозначают источник. Начало и конец можно перетаскивать за вертикальную линию, даже в точке её пересечения с трассой. [Кадр из симулятора](evidence/capture-output-m.png)
+**Function → Capture output** stops acquisition and draws a selection frame on the main grid. C1 and C2 delimit the time interval. With Math on, select **M** on the right. A dark brown frame and **T-M** identify the source. Drag either vertical boundary to move it, including where it crosses a trace. [Simulator screen](evidence/capture-output-m.png)
 
-Для M прошивка берёт синхронные пары отсчётов из замороженной записи и применяет текущую операцию с учётом калибровки обоих входов. В запись входят столбцы от C1 включительно до C2 исключительно. Если столбец покрывает несколько отсчётов, в него попадает среднее результата. При более мелком шаге используется линейная интерполяция. Скрытый вход участвует в расчёте, физически выключенный даёт ноль. Смещение ярлыка и В/дел M управляют только её отображением. Для сохранения нужны хотя бы два столбца с данными.
+For M, the firmware applies the current operation to synchronous sample pairs from the frozen record using the calibration of each input. The selection includes C1 and ends just before C2. When a column spans multiple samples it stores their mean result. At finer spacing it uses linear interpolation. Hidden inputs still contribute, and disabled inputs contribute zero. M's marker position and V/div affect only the display. Saving requires at least two columns with data.
 
-Формат **CAP** хранит по одной 16-битной ординате на столбец. Для M минимальное и максимальное напряжения выбранного участка задают границы диапазона кодов. Постоянному сигналу соответствует средний код 32768, в том числе при двух выключенных входах. Частоту повторения сохранённой формы, размах и постоянное смещение выхода задают настройки генератора. [Расчёт отсчётов записи](../src/capture_output_data.c)
+The **CAP** format stores one 16-bit vertical value per column. For M, the minimum and maximum voltages in the selected interval map to the limits of the code range. A constant signal maps to midpoint code 32768, including when both inputs are off. The generator controls the repetition frequency, peak-to-peak output and DC offset of the saved waveform. [Capture sample calculation](../src/capture_output_data.c)
 
-## Контрольные сигналы для проверки Math
+## Test signals
 
-| Опыт | Ожидаемый результат |
+| Check | Expected result |
 | --- | --- |
-| Подать в модель постоянные +0,8 В на CH1 и −0,3 В на CH2 | Сумма +0,5 В, CH1 − CH2 = +1,1 В, CH2 − CH1 = −1,1 В |
-| Подать одинаковую синусоиду с одинаковой фазой на оба канала, назначить разные В/дел и разнести маркеры | На одном и том же захвате идеальных сигналов обе разности дают 0 В, амплитуда суммы вдвое больше входной. На приборе отдельно измеряем остаток разности |
-| Совместить и затем развести два исходных маркера по Y | Результат в вольтах и положение M сохраняются. Перетаскивание M двигает только M |
-| По очереди выключить CH1, CH2, затем оба; перебрать три операции | Знак и уровень совпадают со всеми строками таблицы. После выключения канала предыдущая запись не проявляется в результате |
-| Двигать CH1 или CH2 по вертикали при RUN с удержанной записью | Пока новых отсчётов нет, напряжения обоих входов и линия M сохраняются. Следующий захват учитывает новое положение входа. Собственный маркер M перемещается отдельным жестом |
-| Переключать операцию и двигать M при STOP | Форма пересчитывается по той же записи. Новый захват не требуется |
-| Включить и выключить Math, открыть обе панели, закрыть их и проверить соседние строки | От старой трассы не остаётся пикселей. Стрелка доступна при OFF. Строки X-Y и Spectrum analyzer доступны и реагируют в своих новых координатах |
-| Подать результат выше и ниже границ сетки, затем вернуть его в диапазон | За краями сетки следов нет, знак и форма восстановлены. Штатные элементы панели остаются читаемыми |
+| Apply +0.8 V DC to CH1 and −0.3 V DC to CH2 in the model. | The sum is +0.5 V, CH1 − CH2 is +1.1 V and CH2 − CH1 is −1.1 V. |
+| Apply identical in-phase sine waves to the two channels, select different V/div settings and separate the markers. | On the same acquisition of the ideal inputs, both differences are 0 V and the sum has twice the input amplitude. The residual difference still needs measuring on hardware. |
+| Align the source markers vertically, then separate them. | The result in volts and the position of M stay the same. Dragging M moves only M. |
+| Disable CH1, CH2 and then both. Try all three operations. | Sign and level match the table above. Disabling a channel removes any contribution from its previous record. |
+| Move CH1 or CH2 vertically while RUN is showing the previous acquisition. | Both measured voltages and M stay in place until the next acquisition. The new record accounts for the changed input position. M's marker moves with its own drag gesture. |
+| Switch the operation and move M in STOP. | The scope recalculates the waveform from the same record. |
+| Switch Math on and off, open and close both panels, then use the adjacent menu items. | Closing the panels restores the plot. The arrow works with Math off. X-Y and Spectrum analyzer respond at their new positions. |
+| Drive the result above and below the visible range, then bring it back within the grid. | Drawing stays inside the grid. The sign and shape reappear correctly and the stock panel controls stay legible. |
 
-Первые два опыта проверяют разные вещи. Постоянные уровни выявляют перепутанный порядок вычитания. Синусоида выявляет рассинхронизацию отсчётов, которую проверка на постоянном сигнале пропустит.
+The DC test exposes a reversed subtraction order. The sine test can expose a timing mismatch between samples that a constant voltage would hide.

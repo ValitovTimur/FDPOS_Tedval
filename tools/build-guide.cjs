@@ -1,4 +1,4 @@
-// Print the Russian field guide with the project-local browser used by the simulator.
+// Print the field guides with the same project-local browser as the simulator.
 "use strict";
 const path = require("node:path");
 const fs = require("node:fs/promises");
@@ -8,25 +8,26 @@ const root = path.resolve(__dirname, "..");
 const runtime = path.join(root, "local/tools/simulator");
 const { chromium } = require(path.join(runtime, "playwright-core"));
 
-async function main() {
-  const { modName } = require("../firmware.json");
-  const source = path.join(__dirname, "guide-ru.html");
-  const output = path.join(root, "docs", modName + "_RU.pdf");
-  const browser = await chromium.launch({
-    executablePath: path.join(runtime, "edge/msedge.exe"),
-    headless: true,
-    args: ["--disable-background-networking", "--no-first-run"]
-  });
+async function printGuide(browser, version, lang) {
+  const title = "FDPOS_Tedval_" + version;
+  const source = path.join(__dirname, "guide-" + lang + ".html");
+  const url = pathToFileURL(source);
+  url.searchParams.set("version", version);
+  const output = path.join(root, "docs", title + "_" + lang.toUpperCase() + ".pdf");
+  const page = await browser.newPage();
+  const scriptErrors = [];
+  page.on("pageerror", error => scriptErrors.push(error.message));
   try {
-    const page = await browser.newPage();
     await page.route(/^https?:\/\//i, route => route.abort());
-    await page.goto(pathToFileURL(source).href);
-    if (!(await page.title()).includes(modName.slice(modName.lastIndexOf("_") + 1))) {
-      throw new Error("Update the guide to the release version in firmware.json before printing.");
+    await page.goto(url.href);
+    if (scriptErrors.length) throw Error(scriptErrors.join("\n"));
+    if (!(await page.title()).includes(version)) {
+      throw new Error("Missing edition in " + source);
     }
     const assetNames = await page.locator("svg image").evaluateAll(images =>
       [...new Set(images.map(image => image.getAttribute("href")))]
     );
+    if (!assetNames.length) throw new Error("Guide has no screenshots: " + source);
     // Embed the LCD images so they also print under a restricted file origin.
     const images = {};
     for (const asset of assetNames) {
@@ -60,6 +61,23 @@ async function main() {
     if (errors.length) throw Error(errors.join("\n"));
     await page.pdf({path:output, printBackground:true, preferCSSPageSize:true, tagged:true, outline:true});
     console.log(output);
+  } finally { await page.close(); }
+}
+
+async function main() {
+  const {modName} = require("../firmware.json");
+  const [version = modName.slice(modName.lastIndexOf("_") + 1), language, ...extra] = process.argv.slice(2);
+  if (!/^v\d+\.\d+\.\d+$/.test(version) || (language && !["en", "ru"].includes(language)) || extra.length) {
+    throw new Error("Usage: node tools/build-guide.cjs [vM.m.p] [en|ru]");
+  }
+  const browser = await chromium.launch({
+    executablePath: path.join(runtime, "edge/msedge.exe"), headless:true,
+    args:["--disable-background-networking", "--no-first-run"]
+  });
+  try {
+    for (const lang of language ? [language] : ["en", "ru"]) {
+      await printGuide(browser, version, lang);
+    }
   } finally { await browser.close(); }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

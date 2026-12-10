@@ -1,10 +1,10 @@
-# Симулятор осциллографа
+# Oscilloscope simulator
 
-В симуляторе можно опробовать прошивку мышью и повторить автоматические тесты. Рабочий HTML исполняет ARM-код v0.1.10, а сценарии проверяют его по отсчётам модели АЦП, пикселям LCD 1022 × 600 и данным генератора. Все пути ниже отсчитываются от корня проекта. [Руководство со скриншотами](FDPOS_Tedval_v0.1.9_RU.pdf)
+The simulator runs the v0.1.10 ARM firmware. You can operate the scope with a mouse or run the tests against virtual ADC samples, the 1022 × 600 LCD framebuffer and the generator output. Run the commands below from the project root. [Illustrated guide in English](FDPOS_Tedval_v0.1.10_EN.pdf) · [Illustrated guide in Russian](FDPOS_Tedval_v0.1.10_RU.pdf)
 
-Для ручной проверки откройте `local/simulator/FDPOS_Tedval.html` в браузере. В подготовленном файле уже выбран **FDPOS_Tedval_v0.1.10.iso**, CRC32 **185E3A65**. Для сравнения со штатной базой загрузите заводской ISO через **Open ISO…**. Для нового клона сначала подготовьте материалы и соберите HTML. [Источники](resources.md) · [Сборка](firmware.md#сборка)
+Open `local/simulator/FDPOS_Tedval.html` in a browser. The prepared file starts with **FDPOS_Tedval_v0.1.10.iso**, CRC32 **185E3A65**. To compare it with the original firmware, load the stock ISO through **Open ISO…**. In a fresh clone, prepare the inputs and build the HTML first. [Sources](resources.md) · [Build instructions](firmware.md#build)
 
-## Снять кадры штатной и модифицированной прошивок
+## Capture screenshots of stock and modified firmware
 
 ```powershell
 $node = '.\local\tools\simulator\node\node.exe'
@@ -12,73 +12,73 @@ $node = '.\local\tools\simulator\node\node.exe'
 & $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.10.iso build/checks/math-function.png --check-math
 ```
 
-Первая команда снимает штатное меню. Вторая сохраняет начальный кадр с Math OFF, затем проверяет независимые зоны нажатия. При несовпадении ожидаемого цвета переключателя, содержимого панели или набора открытых слоёв сценарий завершает процесс с кодом ошибки.
+The first Node command captures the stock menu. The second saves the initial Math OFF frame, then checks the separate touch targets. The script exits with an error if the toggle color, panel contents or open layers differ from the expected result.
 
-Дополнительные кадры для нужной последовательности касаний можно получить координатами в пикселях LCD. Первое нажатие в примере открывает подменю при OFF, второе выбирает CH2 − CH1. PNG каждого шага сохраняется рядом с первым кадром.
+For a custom sequence, supply touch coordinates in LCD pixels. The example opens the submenu with Math off, then selects CH2 − CH1. The script saves a PNG for each step alongside the first frame.
 
 ```powershell
 & $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.10.iso build/checks/sequence.png 505,260 860,294
 ```
 
-## Движение H между двумя захватами
+## Dragging H between acquisitions
 
-В рабочем симуляторе перерисовка экрана и поступление отсчётов АЦП выполняются отдельно. Поэтому можно увидеть, как при движении H под пальцем меняется положение уже записанных сигналов. Прежняя модель R21 могла подменить захват прямо во время отрисовки и тем самым скрывала отставание M в прошивке v0.1.9.
+The simulator refreshes the display separately from ADC acquisition, so you can drag H and see previously recorded signals move under your finger. The older R21 model could replace the acquisition during drawing, masking the M trace's lag in firmware v0.1.9.
 
 ```powershell
 & $node tools/test-h-pan.cjs
 & $node tools/check-math-samples.cjs
 ```
 
-Первый тест в RUN и STOP двигает H на +36, −24 и +52 пикселя от исходного положения и сравнивает реальные линии на LCD. До отпускания пальца исходные отсчёты и время захвата сохраняются. В одной и той же модели при RUN v0.1.9 оставляла M на месте, а в v0.1.10 все три линии следуют за H. Второй тест исполняет штатные обработчики ARM и сверяет обе окраски M с CH1/CH2 до и после следующего захвата. Аппаратный сценарий вынесен в [очередь проверок](../TODO.md#после-v019).
+In RUN and STOP, the first test moves H to +36, −24 and +52 pixels from its starting point and compares the traces drawn on the LCD. It checks that the original samples and their time reference are retained until release. On the same model in RUN, M stayed still in v0.1.9 while all three traces followed H in v0.1.10. The second test executes the stock ARM handlers and compares M with CH1 and CH2 in both M color modes before and after the next acquisition. The physical instrument check is still pending. [Hardware test backlog](../TODO.md#after-v019)
 
-## Проверка осциллограммы
+## Verify the waveform
 
 ```powershell
 .\local\tools\python-3.13.5\python.exe -B tools/build-simulator.py
 .\local\tools\simulator\node\node.exe tools/test-math-wave.cjs
 ```
 
-Первый сценарий сверяет SHA-256 исходного R21 и собирает рабочий HTML из него и готового ISO. Для этого ISO виртуальный АЦП использует один момент запуска для графиков CH1/CH2 и обоих буферов отсчётов, а также запоминает параметры захвата при RUN. Расчёт M, её маркер и обработка касаний выполняются в процессоре ARM симулятора. Второй сценарий сравнивает координаты коричневых пикселей LCD с ожидаемыми напряжениями, проверяет знак внутри маркера и сохраняет два полных кадра в `build/checks/`.
+The first script verifies the SHA-256 of the original R21 simulator and builds the working HTML from that file and the compiled ISO. For this ISO, the virtual ADC gives the CH1/CH2 plots and both sample buffers a common trigger time and records the acquisition settings in RUN. The simulated ARM processor computes M, draws its marker and handles touch. The second script checks the brown LCD pixels against the expected voltages, verifies the sign in the marker and saves two complete frames to `build/checks/`.
 
-Низкоуровневые проверки выполняются тем же проектным Node.js после сборки ISO.
+After building the ISO, run the low-level checks with the same project-local Node.js.
 
 ```powershell
 .\local\tools\simulator\node\node.exe tools/check-math-samples.cjs
 .\local\tools\simulator\node\node.exe tools/check-fonts.cjs
 ```
 
-Первая проверка подаёт пары слов Q6 прямо в буферы виртуального процессора и сверяет рассчитанные ARM-кодом координаты. Среди проверок есть узкий импульс между пикселями, перенос замороженного захвата по X, крайние развёртки 5 нс/дел и 50 с/дел и формат подписи В/дел. Вторая проверка сверяет шрифты. На уровне LCD проверены сигналы 40 и 80 кГц, разные вертикальные масштабы и нули входов, три операции при четырёх сочетаниях активности каналов, перемещение M и режим STOP. [Кадр разности](evidence/math-wave-difference.png) · [Кадр суммы](evidence/math-wave-sum.png)
+The first check feeds pairs of Q6 words directly into the virtual CPU's sample buffers and verifies the coordinates calculated by the ARM code. Cases include a narrow pulse between pixel columns, horizontal panning of a frozen acquisition, the timebase limits of 5 ns/div and 50 s/div, and V/div label formatting. The second check compares the fonts. LCD tests cover 40 and 80 kHz signals, different input scales and zero positions, all three operations across the four combinations of enabled channels, dragging M and STOP. [Difference waveform](evidence/math-wave-difference.png) · [Sum waveform](evidence/math-wave-sum.png)
 
-## Выбор M и масштаб
+## Select M and adjust its scale
 
-После пересборки симулятора откройте его заново или обновите вкладку. Включите Math и удержите правое поле CH до появления M. Измените масштаб кнопками + и −. Короткое или длинное нажатие на M возвращает управление тому входу, который был выбран перед удержанием.
+After rebuilding the simulator, reopen the HTML or refresh the tab. Enable Math and hold the CH selector on the right until it shows M. Adjust the scale with **+** and **−**. Tapping or holding M returns control to the input selected before the long press.
 
-Штатный эмулятор передаёт события перемещения и отпускания мыши. В сборке проекта модель сенсора передаёт также отсчёт удержания неподвижной кнопки CH, как это делает опрос сенсора в приборе.
+The upstream emulator reports mouse movement and release. The project's touch model also reports elapsed hold time on a stationary CH button, matching the instrument's touch polling.
 
 ```powershell
 .\local\tools\simulator\node\node.exe tools/test-math-scale.cjs
 ```
 
-На одном захвате в STOP одно нажатие **+** сменило 500 на 200 мВ/дел. Размах математической трассы в пикселях вырос в 2,5 раза относительно её нуля. Сценарий сравнивает координаты пикселей CH1 и CH2 до и после изменения и проходит все 19 ступеней в обоих направлениях. [500 мВ/дел](evidence/math-scale-500mV.png) · [200 мВ/дел](evidence/math-scale-200mV.png)
+On a frozen record in STOP, one tap on **+** changed the scale from 500 to 200 mV/div. The M trace grew by a factor of 2.5 in pixels about its zero. The test compares CH1 and CH2 pixel coordinates before and after the scale change and exercises all 19 steps in both directions. [500 mV/div](evidence/math-scale-500mV.png) · [200 mV/div](evidence/math-scale-200mV.png)
 
-## Выбор трассы при перетаскивании
+## Dragging a trace
 
 ```powershell
 .\local\tools\simulator\node\node.exe tools/test-trace-picking.cjs
 .\local\tools\simulator\node\node.exe tools/check-trace-tags.cjs
 ```
 
-Первый сценарий нажимает на пиксели готового экрана и проверяет нули всех трёх трасс во время движения и после отпускания. Например, на сборке `1F25732D` при небольшом перекрытии CH2 и M касание видимого голубого кончика CH2 в точке (19, 299) перемещало M. В отдельной проверке на STOP три из шести последовательных касаний по самим линиям CH1/CH2 выбирали другой вход. Вторая команда сравнивает штатную отрисовку меток с заводским ARM-кодом. В 80 сочетаниях режимов, положений и включённых каналов совпали растр, выбранный шрифт и цвет пера. Проверка охватывает совпадающие нули и положения вне сетки.
+The first script touches pixels on the rendered screen and checks all three trace zeros during the drag and after release. For example, on build `1F25732D`, a touch at (19, 299) on the visible cyan tip of CH2 moved M when the two markers slightly overlapped. In a separate STOP test, three of six successive touches on the CH1/CH2 lines picked the other input. The second command compares tag rendering with the stock ARM code. Across 80 combinations of mode, position and enabled channels, the bitmap, selected font and pen color matched. The test includes coincident zero positions and tags outside the grid.
 
-У модели R21 ускоренная отрисовка обходит штатные буферы, по которым оригинал определяет расстояние до CH1 и CH2. Рабочий симулятор передаёт прошивке расстояния до фактически нарисованных участков в каждой колонке. Прошивка выбирает цель и обрабатывает последующее движение. [Модель](../tools/simulator-zoom.js) · [Проверка жестов](../tools/test-trace-picking.cjs)
+The R21 drawing shortcut bypasses the stock buffers used to measure the distance to CH1 and CH2. The project simulator gives the firmware distances to the actual trace pixels in each column. The firmware selects the target and handles the rest of the gesture. [Model](../tools/simulator-zoom.js) · [Gesture test](../tools/test-trace-picking.cjs)
 
-Тест жестов также задерживает следующий захват виртуального АЦП во время перетягивания CH1 и CH2 в RUN. Касания обрабатывает прошивка. Для двух постоянных входных напряжений тест сверяет контрольные суммы записей обоих каналов и коричневые пиксели M в 19 колонках LCD. На v0.1.0 в первой проверяемой колонке M уходила со строки 349 на 393 при перемещении CH1. На v0.1.1 линия сохраняет координаты на обоих шагах жеста и после возобновления захвата. [Тест экрана](../tools/test-trace-picking.cjs) · [Проверка аппаратных путей записи на ARM](../tools/check-math-samples.cjs)
+The gesture test also delays the next virtual ADC acquisition while dragging CH1 and CH2 in RUN. The firmware handles the touches. With two DC inputs, the test compares checksums for both channel records and the brown M pixels in 19 LCD columns. In v0.1.0, dragging CH1 moved M from row 349 to row 393 in the first test column. In v0.1.1, M retained its coordinates during both drag steps and after acquisition resumed. [LCD test](../tools/test-trace-picking.cjs) · [ARM test of acquisition paths](../tools/check-math-samples.cjs)
 
-## Захват и воспроизведение в генераторе
+## Capture and generator playback
 
-Откройте `local/simulator/FDPOS_Tedval.html`. В рабочем симуляторе подключена виртуальная SD-карта на 64 МиБ. При первом запуске файловую систему создаёт сама прошивка. Записанные секторы хранятся в IndexedDB браузера и доступны после перезагрузки страницы в том же профиле. Если хранение браузером заблокировано, карта работает в текущем сеансе. Для проверки режима без карты откройте `FDPOS_Tedval.html?sd=0`. Карта симулятора независима от диска осциллографа. [Модель блочного устройства](../tools/simulator-sd.js)
+Open `local/simulator/FDPOS_Tedval.html`. The simulator has a 64 MiB virtual SD card. On first use, the firmware creates the filesystem. The browser stores written sectors in IndexedDB and restores them on reload in the same profile. If browser storage is blocked, the card works for the current session. Open `FDPOS_Tedval.html?sd=0` to test operation without a card. The simulator card is separate from the instrument's drive. [Block device model](../tools/simulator-sd.js)
 
-Проверку можно повторить из корня проекта следующими командами.
+To repeat the test, run the following commands from the project root.
 
 ```powershell
 $node = ".\local\tools\simulator\node\node.exe"
@@ -87,24 +87,24 @@ $node = ".\local\tools\simulator\node\node.exe"
 & $node tools/test-capture-output.cjs
 ```
 
-Первая команда сравнивает штатную панель двух входов с новой при выключенной Math. Вторая исполняет ARM-код и сверяет захваченные значения, миниатюру и таблицы генератора. Третья управляет сенсорным экраном, сохраняет три формы, перезагружает страницу и выбирает каждую запись в Capture browser. Затем она проверяет слова, загруженные в генератор, и подаёт его выход на виртуальный CH1. Снимки LCD и отчёт `roundtrip.json` находятся в `build/checks/capture-output/`. [Browser с тремя записями](evidence/capture-output-browser.png) · [Воспроизведение M](evidence/capture-output-generator.png)
+The first command compares the stock two-input panel with the modified panel while Math is off. The second executes ARM code and checks the captured values, thumbnail and generator tables. The third uses touchscreen input to save three waveforms, reload the page and select each record in Capture browser. It then verifies the words loaded into the generator and routes its output to virtual CH1. LCD screenshots and the `roundtrip.json` report are in `build/checks/capture-output/`. [Browser with three records](evidence/capture-output-browser.png) · [M playback](evidence/capture-output-generator.png)
 
-В контрольном прогоне v0.1.9 каждая из трёх форм содержала 317 точек. После загрузки с карты все точки совпали. При выборе M генератор сформировал таблицу из 1250 кодов ЦАП, корреляция с нормированной записанной формой составила 0,9993. Четвёртую запись создала штатная FNIRSI 20250619 на той же карте, после чего v0.1.9 открыла и воспроизвела её. [Выход генератора на виртуальном CH1](evidence/capture-output-loopback.png)
+In the v0.1.9 verification run, all 317 points in each of the three waveforms matched after reloading from the card. For M, the generator produced 1250 DAC codes with a correlation of 0.9993 against the normalized capture. Stock FNIRSI 20250619 created a fourth record on the same card. The v0.1.9 firmware then opened and played it. [Generator output on virtual CH1](evidence/capture-output-loopback.png)
 
-## Проверка Save configuration
+## Save configuration
 
 ```powershell
 & $node tools/check-save-config.cjs
 & $node tools/test-save-config.cjs build/checks/save-config
 ```
 
-Первая команда выполняет ARM-код сохранения и чтения на заводском и модифицированном ISO. Она проверяет формат и независимость пяти слотов, загрузку старых профилей, повреждение расширения, ошибку SPI и заводской сброс. В тесте холодного старта новый экземпляр CPU получает только содержимое флеш-памяти.
+The first command executes the ARM save and read routines from the stock and modified images. It checks the format and independence of the five slots, loading older profiles, a damaged extension, an SPI error and factory reset. For the cold-start test a fresh CPU receives only the flash contents.
 
-Вторая команда нажимает **Save configuration**, **Read configuration** и **Power-on configuration** на экране. Она записывает два разных профиля, загружает каждый, выбирает **Configuration 2** для включения и сверяет настройки Math и штатного канала после **Reset** и повторного открытия страницы. В стартовом профиле выбрана разность CH2 − CH1, скрыта жёлтая трасса CH1 и смещён ноль M. [Выбранный стартовый слот](evidence/config-power-on.png) · [Экран после перезапуска](evidence/config-after-restart.png)
+The second command taps **Save configuration**, **Read configuration** and **Power-on configuration** on screen. It writes and reads back two distinct profiles, selects **Configuration 2** for power-on and checks the Math and stock channel settings after **Reset** and after reopening the page. The startup profile selects CH2 − CH1, hides the yellow CH1 trace and offsets M zero. [Selected startup slot](evidence/config-power-on.png) · [Screen after restart](evidence/config-after-restart.png)
 
-Автономный HTML сохраняет пять секторов виртуальной SPI-флеш и сектор с номером стартового профиля в локальном хранилище браузера. Для повторной загрузки используйте тот же HTML в том же профиле браузера. На осциллографе эти записи хранятся во встроенной SPI-флеш.
+The standalone HTML keeps five virtual SPI flash sectors and the startup slot sector in the browser's local storage. Use the same HTML in the same browser profile to load them again. The oscilloscope stores these records in its onboard SPI flash.
 
-## Видимость исходных трасс
+## Input trace visibility
 
 ```powershell
 & $node tools/test-trace-visibility.cjs build/checks/visibility
@@ -112,87 +112,87 @@ $node = ".\local\tools\simulator\node\node.exe"
 & $node tools/check-math-sweep.cjs
 ```
 
-Первая команда нажимает плитки **Display** в Math и глаза в карточках каналов. На остановленной записи она сравнивает пиксели M и входные отсчёты при четырёх сочетаниях видимости на обычной сетке и в Zoom. В RUN она меняет сигнал на скрытом CH2 и проверяет, что на экране меняется M. [Подменю и три состояния глаза](evidence/trace-visibility-controls.png) · [Все три трассы](evidence/trace-visibility-all.png) · [На сетке только M](evidence/trace-visibility-only-m.png) · [Только M в Zoom](evidence/trace-visibility-zoom.png)
+The first command operates the **Display** tiles in Math and the eye icons on the channel cards. On a stopped acquisition, it compares M pixels and input samples across all four visibility combinations on both the main grid and in Zoom. In RUN it changes the signal on hidden CH2 and verifies that the displayed M trace responds. [Submenu and the three eye states](evidence/trace-visibility-controls.png) · [All traces](evidence/trace-visibility-all.png) · [M only](evidence/trace-visibility-only-m.png) · [M only in Zoom](evidence/trace-visibility-zoom.png)
 
-Вторая команда исполняет штатные обработчики ARM и сверяет вывод пикселей с заводским образом при обеих палитрах, в Zoom, Roll и X-Y. Третья проверяет три операции M при физическом отключении и визуальном скрытии входов. [Проверка отрисовки](../tools/check-trace-visibility.cjs) · [Проверка расчёта](../tools/check-math-sweep.cjs)
+The second command runs the stock ARM handlers and compares the rendered pixels against the stock image with both palettes and in Zoom, Roll and X-Y. The third checks all three M operations with inputs physically disabled and with traces hidden. [Drawing test](../tools/check-trace-visibility.cjs) · [Calculation test](../tools/check-math-sweep.cjs)
 
-## Аккумулятор и версии в System
+## Battery and version readouts in System
 
 ```powershell
 .\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.10.iso build/checks/system-versions.png --check-system
 ```
 
-Тест открывает System на заводском и модифицированном ISO и сравнивает штатную область меню по пикселям. Затем меняет усреднённый код АЦП при открытой панели и проверяет показания и заливку значка. При коде 41 получаем 4086 мВ и видим `91% 4.09 V`. При коде 28 получаем 3658 мВ и видим `18% 3.66 V`. Оба значения выводит код ISO. В модели `panel.setBatteryAdc(code)` задаёт вход для штатного пересчёта по калибровке. [Основной кадр](evidence/system-versions.png) · [Низкий заряд](evidence/system-battery-low.png) · [Обе строки крупно](evidence/system-battery-detail.png)
+The test opens System on both images and compares pixels in the stock menu area. With the panel still open, it changes the averaged ADC code and checks the readouts and icon fill. Code 41 gives 4086 mV and the display reads `91% 4.09 V`. Code 28 gives 3658 mV and `18% 3.66 V`. The ISO computes both readings. In the model, `panel.setBatteryAdc(code)` supplies the input to the stock calibration routine. [System menu](evidence/system-versions.png) · [Low charge](evidence/system-battery-low.png) · [Readout detail](evidence/system-battery-detail.png)
 
-Отдельный тест исполняет ARM-код обоих ISO. Он сверяет 2003 значения от 2499 до 4501 мВ, включая пороги штатного индикатора, и проводит две серии из трёх отсчётов через регистр АЦП и заводскую службу усреднения.
+A separate test runs ARM code from both images. It checks all 2003 values from 2499 to 4501 mV, including stock gauge thresholds, and passes two sets of three samples through the ADC register and the stock averaging service.
 
 ```powershell
 .\local\tools\simulator\node\node.exe tools/check-system-battery.cjs
 ```
 
-## Двухпанельный Zoom
+## Two-pane Zoom
 
-Откройте **Zoom** в верхней полосе. Верхняя треть показывает обзор и границы выбранного интервала, нижние две трети — сам интервал. Нажмите **HOR**, чтобы изменить время на деление нижней панели. Потяните зелёную метку **H** нижней панели по горизонтали, чтобы сдвинуть выбранный интервал. Нулевые маркеры CH1, CH2 и M доступны в обеих панелях. Повторное нажатие **Zoom** возвращает обычную сетку.
+Tap **Zoom** on the top bar. The top third of the screen shows the overview and selected interval boundaries, and the lower two-thirds show the selected interval. Tap **HOR** to change the detail pane's time/div. Drag its green **H** marker horizontally to move the interval. CH1, CH2 and M zero markers are available in both panes. Tap **Zoom** again to return to the main grid.
 
 ```powershell
 .\local\tools\simulator\node\node.exe tools/test-zoom.cjs build/checks
 ```
 
-Сценарий загружает по очереди заводской и модифицированный ISO в одну модель прибора. На входы подаются синусы 40 и 80 кГц. Для каждого окна сравниваются координаты линий на LCD с расчётом по амплитуде, частоте и фазе входов. Проверяются развёртки обзора 20 мкс/дел и увеличенного фрагмента 10 и 5 мкс/дел, сдвиг окна на STOP, неизменность записанных отсчётов, смена В/дел, операции, отключение Math и физических входов, перетаскивание маркеров и возврат. [Заводской ISO](evidence/zoom-stock.png) · [Прошивка с M](evidence/zoom-math.png)
+The script loads the stock and modified ISOs in turn on the same instrument model. It applies 40 and 80 kHz sine waves and compares LCD coordinates in each pane with positions calculated from input amplitude, frequency and phase. Checks cover an overview at 20 µs/div, detail at 10 and 5 µs/div, panning in STOP with recorded samples retained, V/div and operation changes, disabling Math and the physical inputs, dragging markers and returning to the main grid. [Stock ISO](evidence/zoom-stock.png) · [Firmware with M](evidence/zoom-math.png)
 
-Исходный R21 ускоряет отрисовку CH1/CH2, используя одну развёртку и полную высоту экрана. В рабочем стенде оба известных ISO используют модель двух окон. Для сверки со штатным ARM-отрисовщиком его запускали на замороженном сигнале CH1. Обзор был 20 мкс/дел. Увеличенную область измеряли при 10 мкс/дел с центром на 475-м пикселе, затем при 5 мкс/дел с центром на 531-м пикселе. Во всех 44 сравнениях диапазон пикселей CH1 в выбранном столбце пересекался с линией штатного ARM-отрисовщика. Толщина и яркость линии в ускоренной модели могут отличаться. [Модель CH1/CH2](../tools/simulator-zoom.js) · [Тест экрана](../tools/test-zoom.cjs)
+The original R21 model accelerates CH1/CH2 drawing using one timebase and the full screen height. The project model uses two panes for both supported ISOs. The stock ARM renderer was run on a frozen CH1 signal for comparison. The overview was 20 µs/div. The detail pane was first measured at 10 µs/div centered on pixel 475, then at 5 µs/div centered on pixel 531. In all 44 comparisons, the CH1 pixel range in the selected column intersected the stock ARM trace. Line thickness and brightness can differ in the accelerated model. [CH1/CH2 model](../tools/simulator-zoom.js) · [LCD test](../tools/test-zoom.cjs)
 
-### Перемещение внутри рамки Zoom
+### Dragging inside the Zoom selection box
 
-На развёртках 100 и 50 мкс/дел в симуляторе палец прошёл на 96 пикселей вправо и на 53 вниз. Рамка сместилась с 238–712 на 334–808, высота всех трёх ярлыков сохранилась. После отпускания следующее касание началось на M движением вверх. Её ярлык поднялся на 24 пикселя, последующий ход вправо оставил рамку в тех же координатах. [Запись обоих жестов](evidence/zoom-axis-gesture.png)
+At 100 and 50 µs/div, the simulated finger moved 96 pixels right and 53 down. The selection box shifted from columns 238–712 to 334–808, and all three tags stayed at the same height. After release, the next gesture started on M and moved upward. Its tag rose 24 pixels and the subsequent rightward movement left the box in place. [Gesture animation in English](evidence/zoom-axis-gesture.png) · [Gesture animation in Russian](evidence/zoom-axis-gesture-ru.png)
 
-Для повтора из корня проекта первая команда сохраняет исходные кадры LCD и координаты касания в `build/checks/zoom-gesture/`. Вторая добавляет к записи указатель пальца и пояснения под экраном. Без аргументов тест проверяет жесты без записи кадров.
+To reproduce this from the project root, run the first command to save raw LCD frames and touch coordinates to `build/checks/zoom-gesture/`. The second adds a touch pointer and writes two animations with English and Russian captions below the screen. With no arguments the gesture test runs without recording frames.
 
 ```powershell
 & $node tools/test-zoom-gesture.cjs local/simulator/FDPOS_Tedval.html build/math/math.map build/checks/zoom-gesture
 & $node tools/render-zoom-gesture.cjs
 ```
 
-### Сохранение HOR при входе и выходе
+### Retaining HOR when entering and leaving Zoom
 
-При основном HOR 100 мкс/дел на экране Zoom видны 100 и 50 мкс/дел. Рамка занимает половину обзора. Сдвиг метки H меняет её положение, обе подписи сохраняют значения. При выходе HOR остаётся 100 мкс/дел. [Кадр из симулятора](evidence/zoom-timebase-100us.png)
+With the main HOR set to 100 µs/div, Zoom shows 100 and 50 µs/div and the box covers half the overview. Moving H shifts the box while both scale labels retain their values. On exit, HOR is still 100 µs/div. [Simulator screenshot](evidence/zoom-timebase-100us.png)
 
-Раньше модель R21 подменяла диспетчер захвата. Даже в RUN у новой записи мог оставаться индекс исходных 20 мкс/дел. Теперь модель поставляет отсчёты, а ARM-код загруженного ISO по завершении захвата сохраняет его развёртку, смещение и параметры входов. В STOP запись сохраняет параметры последнего захвата. У заводского ISO можно отдельно воспроизвести возврат к этому масштабу кнопкой Zoom, если после STOP изменить HOR. Исправление в модифицированном ISO охватывает и этот случай. [Подготовка модели захвата](../tools/build-simulator.py)
+The R21 model previously replaced the acquisition dispatcher. A new record could retain the initial 20 µs/div index even in RUN. The project model now supplies samples, and the loaded ISO's ARM code saves the timebase, offset and input settings when acquisition completes. In STOP the record keeps the parameters of the last acquisition. On the stock ISO, changing HOR after STOP and tapping Zoom can restore that old timebase. The modified firmware also corrects this case. [Acquisition model setup](../tools/build-simulator.py)
 
-Первый тест проверяет подписи и ширину рамки по пикселям LCD. Второй вызывает обработчик кнопки в ARM-коде заводской и модифицированной прошивок на подготовленных захватах.
+The first test checks the labels and box width in the LCD pixels. The second invokes the ARM button handler on prepared captures with both stock and modified firmware.
 
 ```powershell
 .\local\tools\simulator\node\node.exe tools/test-zoom-timebase.cjs
 .\local\tools\simulator\node\node.exe tools/check-math-samples.cjs
 ```
 
-### Совместимость с другими инструментами
+### Compatibility with other tools
 
-| Инструмент | Что проверено |
+| Tool | Observed behavior |
 | --- | --- |
-| Cursor X, Cursor Y, Measure, Browser и Function | На STOP курсоры включались по одному и вместе. После выключения курсоров и закрытия каждого из трёх меню пиксели области графика восстановились. Показания M в обычном режиме и Zoom проверяются отдельным сценарием ниже |
-| X-Y и медленная развёртка | Штатная логика выводит прибор из Zoom при X-Y, при медленной развёртке в RUN и на предельной короткой развёртке. При возврате из X-Y доступна обычная осциллограмма. Zoom можно выбрать снова |
-| Color temperature | Включение в Function переключает M на штатную температурную палитру. У математической трассы своя плотность попаданий в каждой панели. Маркеры остаются коричневыми |
-| PNG и Screenshot | Кнопка Save PNG сохранила экран Zoom. Все пиксели декодированного PNG совпали с LCD, включая M. В исходной модели R21 без карты штатный Screenshot достиг лимита инструкций при построении миниатюры, а при увеличенном лимите заводской ISO запросил карту. |
+| Cursor X, Cursor Y, Measure, Browser and Function | In STOP, the cursors were enabled separately and together. After turning off the cursors and closing each of the three menus, the plot pixels returned to their original state. A separate test below checks M readings on the main grid and in Zoom. |
+| X-Y and slow sweep | Stock behavior exits Zoom for X-Y, a slow sweep in RUN and the shortest timebase. Returning from X-Y restores the main waveform. Zoom can then be selected again. |
+| Color temperature | Enabling it in Function gives M the stock temperature palette. M uses its own hit density in each pane. Its markers stay brown. |
+| PNG and Screenshot | Save PNG captured the Zoom screen. Every decoded PNG pixel matched the LCD, including M. Without a card, stock Screenshot on the original R21 model hit the instruction limit while building the thumbnail. With a higher limit, the stock ISO requested a card. |
 
-## Цветовая температура M
+## Color temperature on M
 
-Включите **Function → Math** и **Color temperature**. Рабочий HTML исполняет температурный отрисовщик M из ISO. Симулятор R21 ускоряет вывод физических CH1 и CH2 и даёт каждому из них один цвет. Поэтому по цветам этих двух трасс в HTML нельзя судить о том, как выглядят физические каналы на дисплее прибора.
+Enable **Function → Math** and **Color temperature**. The HTML executes the M density renderer from the ISO. R21 accelerates physical CH1/CH2 drawing and gives each a single color, so physical-channel colors on hardware must be checked on the instrument.
 
 ```powershell
 & $node tools/test-math-temperature.cjs build/checks/temperature
 & $node tools/check-math-sweep.cjs
 ```
 
-В контрольном кадре на оба входа подаётся одинаковый сигнал 75 кГц. В трёх сегментах **CH1 − CH2** даёт 0 В. В четвёртом тест поднимает CH2 на 200 мВ на уровне входных отсчётов, поэтому разность равна −200 мВ. В результате частая нулевая линия красная, редкая нижняя — голубая. [Два уровня разности](evidence/math-temperature-density.png)
+In the reference frame both inputs receive the same 75 kHz signal. **CH1 − CH2** gives 0 V in three segments. In the fourth, the test raises the CH2 input samples by 200 mV, giving a difference of −200 mV. The more frequent zero line appears red and the less frequent lower line appears cyan. [Two levels of the difference waveform](evidence/math-temperature-density.png)
 
-Для суммы тот же тест переключает OFF/ON на замороженной записи, меняет **Waveform light**, тянет цветную линию и проверяет обе панели Zoom. [OFF](evidence/math-temperature-off.png) · [ON](evidence/math-temperature-on.png) · [Zoom](evidence/math-temperature-zoom.png)
+For the sum, the same test switches Color temperature off and on with the record frozen, changes **Waveform light**, drags the colored trace and checks both Zoom panes. [Off](evidence/math-temperature-off.png) · [On](evidence/math-temperature-on.png) · [Zoom](evidence/math-temperature-zoom.png)
 
-Первый тест управляет тумблерами в Function и читает пиксели LCD. Второй исполняет обработчик частичного обновления Roll и проверяет вывод полосы. Дополнительно он сверяет положение M с расчётом для трёх операций и четырёх сочетаний включённых входов при разных В/дел CH1, CH2 и M. [Проверка экрана](../tools/test-math-temperature.cjs) · [Проверка Roll](../tools/check-math-sweep.cjs)
+The first test operates the Function toggles and reads the LCD pixels. The second executes the Roll partial-refresh handler and checks the resulting strip. It also compares M against calculated positions for three operations and all four input-enable combinations, with different V/div for CH1, CH2 and M. [LCD test](../tools/test-math-temperature.cjs) · [Roll test](../tools/check-math-sweep.cjs)
 
-## Совместная проверка Cursor X, Cursor Y и Math
+## Cursor X, Cursor Y and Math
 
-Включите Math и оба курсора. В левом столбце видны окна HOR, CH1, CH2 и M. Тест перетаскивает V1, V2, H1 и ноль M, меняет только масштаб M, затем проверяет обычную сетку, Zoom и отключение обоих входов. На контрольном кадре M показывает +241 мВ и −61,9 мВ. Расстояние между уровнями — 303 мВ. При входе в Zoom все три числа сохраняются. [Обычный экран](evidence/math-cursors.png) · [Zoom](evidence/math-cursors-zoom.png)
+Enable Math and both cursors. The left column shows HOR, CH1, CH2 and M. The test drags V1, V2, H1 and M zero, changes only the M scale, then checks the main grid, Zoom and operation with both inputs disabled. In the reference frame, M reads +241 mV and −61.9 mV, with a separation of 303 mV. All three readings are preserved on entering Zoom. [Main grid](evidence/math-cursors.png) · [Zoom](evidence/math-cursors-zoom.png)
 
 ```powershell
 & $node tools/test-math-cursors.cjs build/checks/cursors
@@ -200,48 +200,48 @@ $node = ".\local\tools\simulator\node\node.exe"
 & $node tools/check-math-samples.cjs
 ```
 
-Первая команда записывает кадры LCD в указанную папку. Вторая сравнивает штатные показания и пиксели с заводским образом, а также проверяет, что видимые автоизмерения помещаются под столбцом курсоров. Третья сверяет уровни M с заводским расчётом при одинаковом нуле и В/дел, включая совпадающие и переставленные курсоры. [Проверка экрана](../tools/test-math-cursors.cjs) · [Сравнение с оригиналом](../tools/check-cursor-panels.cjs)
+The first command writes LCD frames to the specified folder. The second compares stock readouts and pixels against the original image and checks that visible automatic measurements fit below the cursor column. The third compares M levels with the stock calculation at the same zero and V/div, including coincident and reversed cursors. [LCD test](../tools/test-math-cursors.cjs) · [Stock comparison](../tools/check-cursor-panels.cjs)
 
-## Восстановление нижней полосы
+## Restoring the bottom bar
 
-Из корня проекта запустите проверку, которая сравнивает нижние 48 строк LCD до открытия и после закрытия Function.
+From the project root, run the test below to compare the bottom 48 LCD rows before opening Function and after closing it.
 
 ```powershell
 .\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.10.iso build/checks/function-restore.png --check-restore
 ```
 
-Тест охватывает четыре случая. Это открытие и закрытие при выключенной Math, закрытие Function вместе с открытым подменю после выбора операции и включения Math, повторное открытие и закрытие при включённой Math, а также закрытие после изменения масштаба CH1. В предыдущей сборке первый сценарий оставлял 2 452 пикселя меню. После исправления в каждом сценарии все 49 056 пикселей нижней полосы совпали со своим исходным кадром. [До и после исправления](evidence/function-footer-comparison.png)
+The test covers four cases. It opens and closes Function with Math off, closes Function with its submenu still open after selecting an operation and enabling Math, reopens and closes Function with Math on, and closes it after changing the CH1 scale. In an earlier build, the first case left 2452 menu pixels behind. After the fix, all 49,056 pixels of the bottom bar matched their respective starting frames in all four cases. [Before and after in English](evidence/function-footer-comparison.png) · [Before and after in Russian](evidence/function-footer-comparison-ru.png)
 
-## Из чего собран стенд
+## Simulator dependencies
 
-| Файлы в проекте | Назначение и происхождение |
+| Project files | Purpose and source |
 | --- | --- |
-| `local/simulator/DPOS350P-JS-0.7.23-R21.html` | Эмулятор прибора и модель дисплея из архива R21. Его происхождение, имя архива и хеш указаны в [реестре материалов](resources.md) |
-| `local/downloads/simulator/node-v24.22.3-win-x64.exe` → `local/tools/simulator/node/node.exe` | Node.js 24.22.3 x64 выполняет сценарий. SHA-256 исходного EXE и рабочей копии — `86fc4785327db5f5c7558dc6156c543b433c313e813a222e088086222ab4afa6`. [Скачать EXE](https://nodejs.org/dist/v24.22.3/win-x64/node.exe) · [Суммы издателя](https://nodejs.org/dist/v24.22.3/SHASUMS256.txt) |
-| `local/downloads/simulator/playwright-core-1.62.1.tgz` → `local/tools/simulator/playwright-core/` | Playwright 1.62.1 открывает HTML, загружает выбранный файл и отправляет касания. SHA-512 из метаданных npm закреплён в установочном сценарии. [Скачать TGZ](https://registry.npmjs.org/playwright-core/-/playwright-core-1.62.1.tgz) · [Запись реестра](https://registry.npmjs.org/playwright-core/1.62.1) |
-| `local/tools/simulator/edge/` | Проектная копия Microsoft Edge x64 158.0.4370.61. Взяты `msedge.exe` и одноимённая с версией папка из штатного каталога `Application`. SHA-256 запускаемого EXE — `a650903e4105d1524e5e71aa19a38879699a803e9393bb60be5a5238c5ed85bd`. Для новой машины возможен перенос всей этой папки. Поставка той же версии доступна у Microsoft, SHA-256 MSI — `e6f4cba7a03701b795195fc4b8b95fc9658f71cf421e1b01580dd6abe609c09e`. [Страница издателя](https://www.microsoft.com/edge/business/download) · [MSI этой версии](https://msedge.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/c59768fe-8477-4787-8fcb-db3a04d957d3/MicrosoftEdgeEnterpriseX64.msi) |
-| [tools/setup-simulator.ps1](../tools/setup-simulator.ps1) | Подготовка локальных Node, Playwright и Edge. На Windows используются PowerShell и входящий в Windows `tar.exe` |
-| [tools/capture-function.cjs](../tools/capture-function.cjs) | Захват кадра, проверка внешнего ISO и регрессия меню. Браузер создаёт отдельный временный профиль, HTTP(S)-запросы страницы блокируются |
+| `local/simulator/DPOS350P-JS-0.7.23-R21.html` | Instrument emulator and display model from R21. The source, archive filename and hash are listed in the resource inventory. [Resource inventory](resources.md) |
+| `local/downloads/simulator/node-v24.22.3-win-x64.exe` → `local/tools/simulator/node/node.exe` | Node.js 24.22.3 x64 runs the scripts. The downloaded and working executables both have SHA-256 `86fc4785327db5f5c7558dc6156c543b433c313e813a222e088086222ab4afa6`. [Download EXE](https://nodejs.org/dist/v24.22.3/win-x64/node.exe) · [Publisher checksums](https://nodejs.org/dist/v24.22.3/SHASUMS256.txt) |
+| `local/downloads/simulator/playwright-core-1.62.1.tgz` → `local/tools/simulator/playwright-core/` | Playwright 1.62.1 opens the HTML, loads the selected file and sends touch events. The setup script pins the SHA-512 from the npm metadata. [Download TGZ](https://registry.npmjs.org/playwright-core/-/playwright-core-1.62.1.tgz) · [Registry entry](https://registry.npmjs.org/playwright-core/1.62.1) |
+| `local/tools/simulator/edge/` | Project-local Microsoft Edge x64 158.0.4370.61, consisting of `msedge.exe` and the matching version folder from the standard `Application` directory. The executable's SHA-256 is `a650903e4105d1524e5e71aa19a38879699a803e9393bb60be5a5238c5ed85bd`. Copy the whole folder to move it to another machine. Microsoft also supplies this version as an MSI with SHA-256 `e6f4cba7a03701b795195fc4b8b95fc9658f71cf421e1b01580dd6abe609c09e`. [Publisher](https://www.microsoft.com/edge/business/download) · [Version-specific MSI](https://msedge.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/c59768fe-8477-4787-8fcb-db3a04d957d3/MicrosoftEdgeEnterpriseX64.msi) |
+| [tools/setup-simulator.ps1](../tools/setup-simulator.ps1) | Prepares local Node, Playwright and Edge. On Windows it uses PowerShell and the bundled `tar.exe`. |
+| [tools/capture-function.cjs](../tools/capture-function.cjs) | Captures frames, checks external ISOs and runs menu regression tests. The browser uses a separate temporary profile and blocks HTTP(S) requests from the page. |
 
-Чтобы перенести готовый стенд без сети, скопируйте `local/simulator/` и `local/tools/simulator/` вместе с проектом и нужным ISO. Для восстановления комплектов Node и Playwright из клона выполните следующую команду. Если архивы уже есть в `local/downloads/simulator/`, сценарий проверит и использует их. При отсутствии архивов он скачает фиксированные версии по указанным ссылкам.
+To move a prepared simulator offline, copy `local/simulator/` and `local/tools/simulator/` together with the project and required ISO. To restore Node and Playwright in a fresh clone, run the following command. The script verifies and reuses archives already in `local/downloads/simulator/`. It downloads the pinned versions if the archives are missing.
 
 ```powershell
 .\tools\setup-simulator.ps1
 ```
 
-Если нужная версия Edge уже находится в `local/tools/simulator/edge/`, сценарий использует её. Иначе он копирует браузер из стандартного каталога установленного Microsoft Edge соответствующей версии. В параметре `-EdgeApplication` можно передать сохранённую поставку, содержащую `msedge.exe` и каталог `158.0.4370.61`. Скрипт проверяет версию поставки по хешу EXE и наличию компонентов. Это позволяет восстановить стенд на машине с другой системной версией Edge, сохранив воспроизводимость.
+If the matching Edge version is in `local/tools/simulator/edge/`, the script uses it. Otherwise it copies the browser from the standard installation directory for that version. Use `-EdgeApplication` to supply a saved distribution containing `msedge.exe` and the `158.0.4370.61` folder. The script checks the executable hash and the required components, so another machine can reproduce the setup even with a different system-wide Edge version.
 
-## Контроль заводского меню и добавленной строки Math
+## Stock Function menu and the Math row
 
-| Шаг | Что подтверждено |
+| Step | Verified behavior |
 | --- | --- |
-| Пересобранный штатный ISO | CRC32 `0C65D29E`, экран Function совпал побайтово с кадром исходного ISO. SHA-256 PNG — `c0ed883710d5e9d3fdf27f6128522e055224bcfedb6e78df302fcde3edfec343`. [Штатный экран](evidence/stock-function.png) |
-| Открытие Function в образе с Math | Строка Math между Color temperature и X-Y mode display. Исходное состояние OFF. Видны нижняя строка Spectrum analyzer и обе области нажатия Math. [Экран Math OFF](evidence/math-function.png) |
-| Стрелка Math при OFF | Панель открылась с CH1 − CH2. Автотест проверяет, что ровно одна из трёх плиток синяя. [Исходный выбор](evidence/math-options.png) |
-| Смена операций при OFF и ON | Касания всех трёх плиток меняют операцию независимо от тумблера. Повторный выбор активной плитки сохраняет её подсветку. [Обратная разность](evidence/math-options-ch2-minus-ch1.png) |
-| Закрытие стрелкой и касанием вне меню | После закрытия площадь подменю сравнивается по пикселям с исходной осциллограммой. При повторном открытии сохраняется последний выбор |
-| Соседние строки | Нижний переключатель включил X-Y при Math OFF. Ещё одно касание восстановило исходное меню. Касание Spectrum открыло штатный анализатор со слоями 38, 39 и 40 |
+| Rebuilt stock ISO | ISO CRC32 `0C65D29E`. The Function screenshot matched the original ISO frame byte for byte. PNG SHA-256 `c0ed883710d5e9d3fdf27f6128522e055224bcfedb6e78df302fcde3edfec343`. [Stock screen](evidence/stock-function.png) |
+| Open Function in the Math build | Math appears between Color temperature and X-Y mode display and starts off. The entire Spectrum analyzer row and both Math touch targets are visible. [Math off](evidence/math-function.png) |
+| Tap the arrow with Math off | The panel opens with CH1 − CH2 selected. The test checks that exactly one of the three tiles is blue. [Default selection](evidence/math-options.png) |
+| Change operations with Math off and on | All three tiles work in either state. Tapping the active tile again retains the highlight. [Reverse difference](evidence/math-options-ch2-minus-ch1.png) |
+| Close with the arrow or by tapping outside | The test compares the vacated submenu area with the original waveform pixel by pixel. Reopening retains the last selection. |
+| Neighboring rows | The lower toggle enabled X-Y with Math off. A second tap restored the initial menu. Tapping Spectrum opened the stock analyzer with layers 38, 39 and 40. |
 
-У модели АЦП есть ограничение при проверке штатного FFT в карточках CH1 и CH2. В стендах v0.1.9 и v0.1.10 при подаче тонов временные отсчёты обоих каналов меняются, но входные массивы FFT остаются нулевыми. Спектр физических входов в этом режиме нужно проверять на приборе.
+The ADC model has a known limitation with the stock FFT in the CH1 and CH2 cards. In the v0.1.9 and v0.1.10 simulators, applied tones change both channels' time-domain samples, but the FFT input arrays contain only zeros. Testing the input spectra in this mode requires the physical instrument.
 
-Симулятор проверяет логику прошивки и цифровую форму сигнала. Измерение остатка CH1 − CH2, быстродействия на физическом приборе и аналогового выхода генератора вынесено в отдельные испытания. [Очередь аппаратных проверок](../TODO.md#после-v019)
+The simulator checks firmware logic and digital waveforms. The residual CH1 − CH2 voltage, performance on the physical scope and analog generator output require separate bench measurements. [Hardware test backlog](../TODO.md#after-v019)

@@ -1,69 +1,76 @@
-# FDPOS_Tedval для FNIRSI DPOS350P
+# FDPOS_Tedval for the FNIRSI DPOS350P
 
-Версия **0.1.9** добавляет к заводской прошивке **FNIRSI 20250619** математический канал **M**. Он показывает сумму или разность двух синхронных входных напряжений. У результата свой ноль и масштаб. Его можно измерять курсорами, рассматривать в Zoom и записывать как форму для генератора.
+FDPOS_Tedval adds a math trace **M** to FNIRSI firmware **20250619**. It adds or subtracts CH1 and CH2 sample by sample. M has its own vertical position and scale. You can measure it with cursors, inspect it in Zoom and replay a captured interval through the built-in generator.
 
-**[Скачать прошивку и образ для отката](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9)** · **[Руководство со скриншотами (PDF)](docs/FDPOS_Tedval_v0.1.9_RU.pdf)**
+| Version | Firmware | Illustrated field guide |
+| --- | --- | --- |
+| **v0.1.9** · published release | [Update and factory rollback images](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9) | [English](docs/FDPOS_Tedval_v0.1.9_EN.pdf) · [Russian](docs/FDPOS_Tedval_v0.1.9_RU.pdf) |
+| **v0.1.10** · development build | [Build instructions and SHA-256](docs/firmware.md#build) | [English](docs/FDPOS_Tedval_v0.1.10_EN.pdf) · [Russian](docs/FDPOS_Tedval_v0.1.10_RU.pdf) |
 
-![Разность CH1 и CH2 на экране симулятора](docs/evidence/math-wave-difference.png)
+![DPOS350P simulator showing CH1, CH2 and the brown difference trace](docs/evidence/math-wave-difference.png)
 
-В рабочей сборке **v0.1.10** исправлено перемещение M по времени. При перетаскивании верхней метки **H** входы и M вместе следуют за пальцем на одном захвате. Образ для проверки на приборе — `build/math/flash/FDPOS_Tedval_v0_1_10.iso`. [Сборка и контрольная сумма](docs/firmware.md#сборка)
+In v0.1.10, dragging the top **H** marker shifts M together with the inputs while your finger is on the screen. The change has been verified against v0.1.9 in the simulator. The image for the on-device check is `build/math/flash/FDPOS_Tedval_v0_1_10.iso`.
 
-## Установка на DPOS350P
+## Install on the DPOS350P
 
-Скачайте `FDPOS_Tedval_v0_1_9.iso` из раздела **Assets** релиза. Откройте **System → USB connect** и сохраните нужные файлы прибора на ПК. Скопируйте ISO в корень USB-диска осциллографа под исходным именем. Перед обновлением в корне должен быть один ISO. Безопасно извлеките диск, выйдите из **USB connect**, отсоедините кабель и выключите и включите прибор. После обновления внизу **System** появится `FNIRSI 20250619 / FDPOS_Tedval_v0.1.9`.
+Download `FDPOS_Tedval_v0_1_9.iso` from the release assets. Open **System → USB connect** and back up the instrument files you want to keep. Copy the ISO to the root of the oscilloscope drive with its original filename. Keep just one ISO in the root. Eject the drive, exit **USB connect**, disconnect the cable and power-cycle the oscilloscope. After the update, the bottom of **System** reads `FNIRSI 20250619 / FDPOS_Tedval_v0.1.9`.
 
-Для возврата к заводской версии проделайте те же действия с `DPOS350P-FNIRSI-2025619.iso` из того же релиза. [Установка и контрольные суммы](docs/firmware.md#установка-на-прибор) · [Откат на заводскую прошивку](docs/firmware.md#откат-на-заводскую-прошивку)
+To restore factory firmware, follow the same procedure with `DPOS350P-FNIRSI-2025619.iso` from the same release. [Installation and checksums](docs/firmware.md#installation) · [Factory rollback](docs/firmware.md#rollback)
 
-## Вывести разность или сумму
+## Display a sum or difference
 
-1. Откройте **Function**. Стрелка в строке **Math** открывает подменю с операциями **CH1 + CH2**, **CH1 − CH2** и **CH2 − CH1**. Выбирать их можно и при выключенной Math.
-2. Включите тумблер **Math** и закройте меню. Слева появится коричневый маркер **M+** или **M−**. Потяните за него, чтобы сдвинуть результат вверх или вниз. При выключенной **Color temperature** трасса тоже коричневая. [Операции и включение](docs/math.md#управление)
-3. Удерживайте поле **CH** справа одну секунду до появления **M**. Кнопка **+** сделает значение В/дел меньше и увеличит трассу, **−** сделает его больше. Коснитесь **M**, чтобы вернуть управление предыдущему входу. Короткие нажатия на **CH** переключают CH1 и CH2. [Масштаб M в симуляторе](docs/evidence/math-scale-200mV.png)
+1. Open **Function** and tap the arrow on the **Math** row. Choose **CH1 + CH2**, **CH1 − CH2** or **CH2 − CH1**. You can select the operation while Math is off.
+2. Switch **Math** on and close the menu. Drag the brown **M+** or **M−** marker on the left to move M vertically. With **Color temperature** off, the trace is also brown. [Math controls](docs/math.md#controls)
+3. Hold the **CH** selector on the right for one second until it reads **M**. Tap **+** for a smaller V/div value to enlarge M, or **−** for a larger V/div value. Tap **M** to return to the previous input. Short taps on **CH** cycle between CH1 and CH2. [M at 200 mV/div](docs/evidence/math-scale-200mV.png)
 
-**Пример.** Если в один момент CH1 равен +0,8 В, а CH2 равен −0,3 В, сумма даст +0,5 В, CH1 − CH2 даст +1,1 В и CH2 − CH1 даст −1,1 В. Если выключить вход CH2 через **Channel enable**, в расчёте он даст 0 В. Если только скрыть жёлтую или голубую линию, оба напряжения продолжат участвовать в расчёте.
+For example, if CH1 is +0.8 V and CH2 is −0.3 V at the same instant, the sum is +0.5 V, CH1 − CH2 is +1.1 V and CH2 − CH1 is −1.1 V. Switching off **Channel enable** makes that input contribute 0 V. Hiding an input trace leaves its samples available to M.
 
-## Что изменилось на экране
+## Display and touch controls
 
-| Элемент | Как пользоваться |
+| Control | What it does |
 | --- | --- |
-| Видимость входов | В подменю Math переключайте плитки **Display → CH1/CH2** либо нажимайте глаз в карточке соответствующего входа. Синий глаз означает видимую трассу, бордовый — скрытую, серый — физически выключенный вход. Плитка и глаз меняются вместе. [Кнопки и состояния](docs/evidence/trace-visibility-controls.png) |
-| Перемещение графиков | Потяните за видимую часть левого ярлыка CH1, CH2 или M. Прошивка удерживает захваченный график до отпускания пальца. При перемещении CH1 или CH2 по замороженной записи M сохраняет своё положение. [Выбор трассы](docs/math.md#как-выбирается-трасса-для-перетаскивания) |
-| Zoom | Верхняя панель показывает обзор с выбранным **HOR**, нижняя открывается на одну ступень крупнее. При 100 мкс/дел в обзоре получится 50 мкс/дел внизу. В миниатюре начните тянуть рамку вбок для прокрутки, либо по трассе вверх или вниз для вертикального смещения. Направление действует до отпускания. При выходе возвращается масштаб обзора. [Пример обоих жестов](docs/evidence/zoom-axis-gesture.png) |
-| Cursor Y | При включённой Math окно **M** показывает V1, V2 и расстояние **D-V**. При совместном включении X и Y помещаются все четыре окна. В Zoom показания видны в нижней панели. [Обычная сетка](docs/evidence/math-cursors.png) · [Zoom](docs/evidence/math-cursors-zoom.png) |
-| Color temperature | Цвет M показывает, как часто результат попадал в каждую область. Шкала применяется к данным самой операции. Маркер M сохраняет коричневый цвет. [Частый и редкий уровни](docs/evidence/math-temperature-density.png) |
-| Function и System | После закрытия Function восстанавливается фон в зазорах нижних кнопок. Внизу System слева видны значок АКБ, оценка заряда и напряжение, справа — версии заводской базы и модификации. [Нижняя полоса](docs/evidence/function-footer-comparison.png) · [Строка System](docs/evidence/system-versions.png) |
+| Trace visibility | Use **Display → CH1/CH2** in the Math submenu or tap the eye in the channel settings. Blue means visible, dark red means hidden and grey means the input is disabled. Both controls reflect the same setting. [Channel controls](docs/evidence/trace-visibility-controls.png) |
+| Vertical dragging | Grab the visible part of a left-hand CH1, CH2 or M marker. The selected trace stays under your finger until release. Moving CH1 or CH2 on a frozen acquisition leaves M at its own vertical position. [How trace selection works](docs/math.md#selecting-a-trace-to-drag) |
+| Zoom | The upper pane keeps the selected **HOR** timebase. The lower pane opens one step closer, for example 50 µs/div with a 100 µs/div overview. Start dragging sideways in the overview window to pan in time, or vertically on a trace to move it. The initial direction holds until release. Exiting Zoom restores the overview timebase. [Gesture animation](docs/evidence/zoom-axis-gesture.png) |
+| Cursor Y | With Math on, the **M** panel shows the two cursor readings and **D-V**, their voltage difference. All four panels fit when X and Y cursors are on. Zoom shows the readings in the lower pane. [Full screen](docs/evidence/math-cursors.png) · [Zoom](docs/evidence/math-cursors-zoom.png) |
+| Color temperature | M uses the density of its own calculated samples to color the trace. Its marker stays brown. [Frequent and rare levels](docs/evidence/math-temperature-density.png) |
+| Function and System | Closing Function restores the gaps between the bottom controls. The System footer shows the battery icon, estimated charge and voltage on the left, and the factory and modified firmware versions on the right. [Menu redraw](docs/evidence/function-footer-comparison.png) · [System footer](docs/evidence/system-versions.png) |
 
-## Настроить прибор для следующего включения
+## Save and load a configuration
 
-1. Выставьте каналы, развёртку и Math. В **System → Configuration settings → Save configuration** выберите один из пяти слотов, например **Configuration 2**.
-2. В **Power-on configuration** выберите тот же номер. Прибор сразу применит этот профиль и будет загружать его при включении.
-3. После изменений снова нажмите **Save configuration** и выберите тот же слот. Для разовой загрузки любого профиля используйте **Read configuration**.
+1. Set the inputs, timebase and Math controls. Open **System → Configuration settings → Save configuration** and choose one of the five slots, for example **Configuration 2**.
+2. Select the same slot in **Power-on configuration**. The instrument applies it immediately and loads it at startup.
+3. After further changes, save to the slot again. Use **Read configuration** to recall another slot once.
 
-Вместе со штатными настройками сохраняются включение Math, операция, ноль M, её В/дел и видимость CH1 и CH2. У старого профиля сохраняются штатные настройки, Math выключена и обе исходные трассы разрешены к показу. [Выбор стартового слота](docs/evidence/config-power-on.png) · [Экран после перезапуска](docs/evidence/config-after-restart.png)
+The profile stores the native settings along with Math on/off, the operation, M's zero position and V/div, and both trace visibility settings. Older profiles retain their native settings and load with Math off and both input traces set to visible. [Startup slot](docs/evidence/config-power-on.png) · [After a restart](docs/evidence/config-after-restart.png)
 
-## Записать фрагмент для генератора
+## Capture an interval for the generator
 
-1. Для записи суммы или разности включите **Function → Math** и выберите операцию. Откройте **Function → Capture output**. Развёртка остановится.
-2. Выберите источник справа. При выключенной Math доступны **CH1** и **CH2**, при включённой появляется **M**. Потяните границы **C1** и **C2**, чтобы выделить интервал. Для M на коричневой рамке появится **T-M**. [Выбор интервала M](docs/evidence/capture-output-m.png)
-3. Нажмите розовую дискету. Откройте **Browser → Capture browser** и коснитесь миниатюры нужной записи. На ней появится синяя отметка **SET**. Нажмите **Return**. [Записи в Capture browser](docs/evidence/capture-output-browser.png)
-4. Откройте нижнюю карточку **GEN**, коснитесь плитки с текущей формой сигнала (например, **Square**) и выберите **Capture**. Генератор повторяет выбранный фрагмент как один период. Частоту, размах и смещение задайте в GEN. [Генератор в режиме Capture](docs/evidence/capture-output-generator.png) · [Выход на виртуальном CH1](docs/evidence/capture-output-loopback.png)
+1. Turn on **Function → Math** and select an operation. Open **Function → Capture output** to freeze the acquisition.
+2. Select **CH1**, **CH2** or **M** on the right. M is available when Math is on. Drag **C1** and **C2** to select the interval. The brown frame for M reads **T-M**. [Selecting an interval](docs/evidence/capture-output-m.png)
+3. Tap the pink disk icon. Open **Browser → Capture browser** and tap the recording. A blue **SET** mark identifies the selected thumbnail. Tap **Return**. [Saved waveforms](docs/evidence/capture-output-browser.png)
+4. Open **GEN** on the bottom bar, tap the current waveform (for example **Square**) and select **Capture**. The generator repeats the selected interval as one period. Set its frequency, amplitude and offset in GEN. [Generator settings](docs/evidence/capture-output-generator.png) · [Loopback to virtual CH1](docs/evidence/capture-output-loopback.png)
 
-## Симулятор и проверки
+## Simulator and hardware checks
 
-В подготовленной папке проекта откройте `local/simulator/FDPOS_Tedval.html` в браузере. В него встроен ISO v0.1.10. Архивы, инструменты сборки, браузер и движок тестов лежат в `local/`. Для нового клона сначала подготовьте материалы и соберите стенд. [Источники и инструменты](docs/resources.md) · [Порядок сборки](docs/firmware.md#сборка) · [Запуск симулятора](docs/simulator.md)
+In a prepared checkout, open `local/simulator/FDPOS_Tedval.html` in a browser. It includes the v0.1.10 ISO. The downloaded archives, build tools, browser and test runtime are under `local/`. For a fresh clone, prepare the inputs and build the simulator first. [Resources](docs/resources.md) · [Build instructions](docs/firmware.md#build) · [Simulator tests](docs/simulator.md)
 
-В симуляторе проверены три операции, отключение и скрытие входов, жесты, масштабы, курсоры, профили и цикл **Capture output → Capture browser → GEN** с перезагрузкой. На приборе остаётся измерить точность и быстродействие M, затем сверить захваченную форму с аналоговым выходом генератора. [Очередь работ](TODO.md)
+Simulator tests cover all three operations, disabled and hidden inputs, gestures, scales, cursors, profiles and the **Capture output → Capture browser → GEN** workflow across a restart. On-device checks of Math accuracy, update speed and the generator's analog output remain open. [Hardware checks and backlog](TODO.md)
 
-## Где что лежит
+## Repository layout
 
-| Путь | Содержимое |
+| Path | Contents |
 | --- | --- |
-| [firmware.json](firmware.json) | Версии заводской базы и модификации для подписи в System, ISO и симулятора |
-| [docs/releases/v0.1.9.md](docs/releases/v0.1.9.md) | Описание выпуска, установка и список отличий от заводской базы |
-| [docs/math.md](docs/math.md) | Алгоритм Math, управление и примеры с контрольными сигналами |
-| [docs/firmware.md](docs/firmware.md) | Установка и откат, штатная и модифицированная сборки, проверка образов |
-| [docs/simulator.md](docs/simulator.md) | Подготовка стенда, команды тестирования, результаты |
-| [docs/resources.md](docs/resources.md) | Архивы, инструменты и исходные проекты с путями и ссылками |
-| [src/](src/) · [tools/](tools/) | Код модификации, сценарии подготовки, сборки и проверок |
-| [Pctrs/](Pctrs/) · [docs/evidence/](docs/evidence/) | Авторские эскизы и контрольные кадры реально запущенных образов |
-| `local/` · `build/` | Локальные инструменты и источники, собранные ISO и результаты тестов |
+| [firmware.json](firmware.json) | Factory and modified version identifiers used in System, the ISO and the simulator |
+| [Release notes](docs/releases/v0.1.9.md) | Published changes, installation and rollback images |
+| [Math reference](docs/math.md) | Math controls, sample calculation and test signals |
+| [Firmware](docs/firmware.md) | Installation, rollback, stock and modified builds, and image verification |
+| [Simulator](docs/simulator.md) | Setup, test commands and results |
+| [Resources](docs/resources.md) | Upstream projects, download links, archives and project-local tools |
+| [src/](src/) · [tools/](tools/) | Firmware modifications and scripts for setup, building and testing |
+| [Pctrs/](Pctrs/) · [docs/evidence/](docs/evidence/) | Original design sketches and captures from running firmware images |
+| `local/` · `build/` | Local tools and inputs, generated ISOs and test results |
+
+## Project language
+
+Use English for repository documentation, issues, pull requests, commit messages and release notes. Publish user manuals and annotated illustrations in separate English and Russian editions. Keep instrument menu labels as shown on the screen.

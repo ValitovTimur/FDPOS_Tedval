@@ -1,12 +1,14 @@
-# Заводская база и математический канал
+# Stock firmware and the Math channel
 
-В основе FDPOS_Tedval лежит официальная прошивка FNIRSI DPOS350P 20250619. Установочный ISO и заводской ISO для отката доступны в одном выпуске. Для установки достаточно одного подходящего файла. [Релиз v0.1.9](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9) · [Руководство со скриншотами](FDPOS_Tedval_v0.1.9_RU.pdf)
+FDPOS_Tedval is based on official FNIRSI DPOS350P firmware 20250619. The v0.1.9 release includes the update ISO and the original FNIRSI ISO for rollback. Copy the image for the operation you want to perform. [Download v0.1.9](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9) · [English release guide](FDPOS_Tedval_v0.1.9_EN.pdf) · [Russian release guide](FDPOS_Tedval_v0.1.9_RU.pdf)
 
-## Сборка
+For the v0.1.10 development build, see the current illustrated guide. [English](FDPOS_Tedval_v0.1.10_EN.pdf) · [Russian](FDPOS_Tedval_v0.1.10_RU.pdf)
 
-Команды выполняются в PowerShell из корня проекта. Для нового клона поместите два исходных архива в `local/downloads/` и последовательно запустите `.\tools\setup-inputs.ps1` и `.\tools\setup-build.ps1`. Для браузерных тестов также выполните `.\tools\setup-simulator.ps1`. [Реестр архивов и средств сборки](resources.md)
+## Build
 
-Сборка в подготовленной рабочей папке выполняется тремя командами.
+Run the commands in PowerShell from the project root. For a fresh clone, put the two source archives in `local/downloads/` and run `.\tools\setup-inputs.ps1` followed by `.\tools\setup-build.ps1`. For browser tests, also run `.\tools\setup-simulator.ps1`. [Archives and build tools](resources.md)
+
+Once the workspace is ready, build the stock image, the Math firmware and the simulator in order.
 
 ```powershell
 .\local\tools\python-3.13.5\python.exe -B tools/build-stock.py
@@ -14,144 +16,144 @@
 .\local\tools\python-3.13.5\python.exe -B tools/build-simulator.py
 ```
 
-Первая команда извлекает четыре блока данных и заводское изображение заставки из собственного ISO, собирает 1 359 файлов ассемблера, компонует приложение и упаковывает его с заставкой в новый ISO. Упаковщик проверяет контрольную сумму контейнера, затем сценарий сравнивает SHA-256 и все байты с оригиналом. Вторая команда повторно сверяет базу, собирает собственный код Math и проверяет новый контейнер. Третья команда встраивает его в локальный HTML для интерактивного запуска. [Сценарий штатной сборки](../tools/build-stock.py) · [Сценарий Math](../tools/build-math.py)
+The first command extracts four data blocks and the splash screen from your stock ISO, assembles 1,359 assembly files, links the application and packages it with the splash screen in a new ISO. The packer checks the container checksum. The script then compares the SHA-256 digest and every byte with the original. The second command rechecks the stock base, builds the Math code and verifies the modified container. The third embeds it in a local HTML file for interactive testing. [Stock build script](../tools/build-stock.py) · [Math build script](../tools/build-math.py)
 
-| Результат проверки 10 декабря 2026 года | Размер | SHA-256 |
+| Image verified on 10 December 2026 | Size | SHA-256 |
 | --- | ---: | --- |
-| Оригинал `local/stock/DPOS350P-FNIRSI-2025619.iso` | 948 310 Б | `6635ddd661fa6aa6a36672c1428e74d0f78913a24fd5a425cebedff0acefd58c` |
-| Сборка `build/stock/DPOS350P.iso` | 948 310 Б | `6635ddd661fa6aa6a36672c1428e74d0f78913a24fd5a425cebedff0acefd58c` |
-| Модификация v0.1.9 (включая установочную копию) | 948 310 Б | `4add46547a57041f167d645e598776f5dffdc4dc9011b221197bd54c9a704071` |
-| Рабочая сборка v0.1.10 (включая установочную копию) | 948 310 Б | `9af24ec9c9f7260fa5b744253e6975cab55ba997f4669796bbe23973021a8c4b` |
+| Original `local/stock/DPOS350P-FNIRSI-2025619.iso` | 948,310 bytes | `6635ddd661fa6aa6a36672c1428e74d0f78913a24fd5a425cebedff0acefd58c` |
+| Rebuilt `build/stock/DPOS350P.iso` | 948,310 bytes | `6635ddd661fa6aa6a36672c1428e74d0f78913a24fd5a425cebedff0acefd58c` |
+| v0.1.9 release, including the installation copy | 948,310 bytes | `4add46547a57041f167d645e598776f5dffdc4dc9011b221197bd54c9a704071` |
+| v0.1.10 development build, including the installation copy | 948,310 bytes | `9af24ec9c9f7260fa5b744253e6975cab55ba997f4669796bbe23973021a8c4b` |
 
-Отдельная команда `fc.exe /B` подтвердила полное совпадение двух штатных образов. Оба открыли одинаковый экран Function с CRC32 ISO `0C65D29E`, а полученные PNG совпали побайтово. [Штатный экран](evidence/stock-function.png)
+An independent `fc.exe /B` comparison confirmed that the two stock images match byte for byte. Both images have ISO CRC32 `0C65D29E`. Both opened the same Function menu and produced byte-identical PNG screenshots. [Stock Function menu](evidence/stock-function.png)
 
-## Установка на прибор
+## Installation
 
-Из **Assets** на странице v0.1.9 скачайте `FDPOS_Tedval_v0_1_9.iso`. Для сверки используйте SHA-256 в таблице выше. [Страница выпуска](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9)
+Download `FDPOS_Tedval_v0_1_9.iso` from **Assets** on the v0.1.9 release page. Check its SHA-256 against the table above. [Release assets](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9)
 
-После сборки v0.1.10 файл для DPOS350P находится в `build/math/flash/FDPOS_Tedval_v0_1_10.iso`. По содержимому он совпадает с `build/math/FDPOS_Tedval_v0.1.10.iso` для симулятора. В штатном коде и R21 поиск в корне диска читает полное имя до первой точки и проверяет, что после неё идут ровно три строчные буквы `iso`. Образ с точками внутри номера версии пропускается. Если он уже на диске, используйте установочную копию из папки `flash/`. [Проверка имени в исходном ARM-коде](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/asm/func_4004f134.s)
+A local v0.1.10 build writes the installation image to `build/math/flash/FDPOS_Tedval_v0_1_10.iso`. Its contents match the simulator image `build/math/FDPOS_Tedval_v0.1.10.iso`. The stock and R21 update scanners read the filename up to the **first** dot and require exactly the three lowercase letters `iso` after it. Use the copy from `flash/` on the instrument so that the scanner recognizes the update. [Filename check in the original ARM code](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/asm/func_4004f134.s)
 
-1. Откройте **System → USB connect** и подключите прибор к ПК. Сохраните нужные пользовательские файлы. При переходе с R21 сохраните на ПК и уберите с диска модуль `DPOSPC.BIN`, если он там есть.
-2. Поместите установочный ISO в корень диска прибора. Оставьте в корне один файл обновления.
-3. После завершения копирования безопасно извлеките диск в Windows, выйдите из **USB connect**, отсоедините кабель и выключите и включите осциллограф. Дождитесь окончания обновления.
-4. Проверьте номер установленного образа внизу **System**. Для опубликованного релиза там указано `FDPOS_Tedval_v0.1.9`, для рабочей сборки — `FDPOS_Tedval_v0.1.10`. После успешной установки оставшийся ISO можно убрать с диска. [Заводская инструкция из архива FNIRSI](https://cdn.shopify.com/s/files/1/0694/8310/2426/files/DPOS350P_Firmware_file.zip)
+1. Open **System → USB connect** and connect the scope to your PC. Back up the instrument files you want to keep. If you are switching from R21 and the drive contains `DPOSPC.BIN`, move that module to your PC.
+2. Copy the installation ISO to the root of the scope's drive. Keep a single update file in the root directory.
+3. When copying finishes, safely eject the drive in Windows, exit **USB connect**, unplug the cable and power the scope off and on. Wait for the update to finish.
+4. Check the version at the bottom of **System**. The published release shows `FDPOS_Tedval_v0.1.9` and the development build shows `FDPOS_Tedval_v0.1.10`. After installation succeeds, you can remove the ISO from the drive. [FNIRSI instructions in the official archive](https://cdn.shopify.com/s/files/1/0694/8310/2426/files/DPOS350P_Firmware_file.zip)
 
-Команда `.\local\tools\simulator\node\node.exe tools/check-update-name.cjs` запускает штатную проверку имени на ARM-коде заводского образа и побайтно сверяет установочный файл с версионным ISO. [Тест имени](../tools/check-update-name.cjs)
+Run `.\local\tools\simulator\node\node.exe tools/check-update-name.cjs` to exercise the stock ARM filename check and compare the installation image byte for byte with the versioned ISO. [Filename test](../tools/check-update-name.cjs)
 
-## Откат на заводскую прошивку
+## Rollback
 
-1. Скачайте из **Assets** того же релиза `DPOS350P-FNIRSI-2025619.iso`. Это исходный образ FNIRSI 20250619, извлечённый из заводского архива. В подготовленном проекте он лежит в `local/stock/`. [Выпуск с образом для отката](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9)
-2. Через **System → USB connect** сохраните нужные файлы прибора на ПК. Перенесите имеющийся установочный ISO с диска прибора на ПК, затем скопируйте заводской ISO в корень. Имя файла и строчное расширение `.iso` сохраните.
-3. Безопасно извлеките диск в Windows, выйдите из **USB connect**, отсоедините кабель и выключите и включите прибор. Дождитесь окончания обновления.
-4. Откройте **Function**. На заводской версии сразу за **Color temperature** идёт **X-Y mode display**. В **System** нижним пунктом снова будет **Disk formatting**. [Штатный вид Function](evidence/stock-function.png)
+1. Download `DPOS350P-FNIRSI-2025619.iso` from **Assets** on the same release. This is the original FNIRSI 20250619 image from the manufacturer's archive. A prepared workspace also has a copy in `local/stock/`. [Rollback image](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9)
+2. Use **System → USB connect** to back up any instrument files you need. Move any existing update ISO from the scope's drive to your PC, then copy the stock ISO to the root. Keep its original name and lowercase `.iso` extension.
+3. Safely eject the drive in Windows, exit **USB connect**, unplug the cable and power the scope off and on. Wait for the update to finish.
+4. Open **Function**. In the stock menu, **X-Y mode display** immediately follows **Color temperature**. **Disk formatting** is again the last item in **System**. [Stock Function menu](evidence/stock-function.png)
 
-## Аккумулятор и версии в System
+## Battery and version readouts in System
 
-Под **Disk formatting** слева белым показаны оценка заряда и текущее напряжение АКБ с точностью вывода до 0,01 В. Голубая заливка белой батарейки соответствует тому же проценту. До первого пригодного измерения в строке стоят прочерки. Справа чёрным выровнены версия заводской базы и полное имя модификации. Обе группы используют штатный мелкий шрифт. [Кадр меню](evidence/system-versions.png)
+Below **Disk formatting**, the left side shows estimated charge and present battery voltage in white, with a display resolution of 0.01 V. The blue fill inside the white battery outline shows the same percentage. Dashes appear until the first valid measurement. The stock version and full modification name appear in black on the right. Both groups use the small stock font. [System menu](evidence/system-versions.png)
 
-Заводская служба усредняет отсчёты шестибитного АЦП и переводит среднее в милливольты с коэффициентами калибровки прибора. В точке `0x4004A308` прошивка берёт уже рассчитанное напряжение до округления штатной шкалы до десяти делений. В строке System допустимы коды АЦП 1–63 и напряжения 2500–4500 мВ. При изменении видимых цифр прошивка обновляет открытую панель. [Обработка измерения](../src/system_version.S) · [Проценты, формат и иконка](../src/system_battery.c)
+The stock service averages 6-bit ADC samples and converts the average to millivolts using the instrument's calibration coefficients. At `0x4004A308` the modification reads that voltage before the stock gauge rounds it to ten steps. The System readout accepts ADC codes 1–63 and voltages of 2500–4500 mV. The open panel refreshes when the displayed digits change. [Voltage measurement](../src/system_version.S) · [Percentage, formatting and icon](../src/system_battery.c)
 
-| Заряд, % | 0 | 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100 |
+| Charge (%) | 0 | 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Напряжение, мВ | 3500 | 3560 | 3690 | 3730 | 3760 | 3790 | 3840 | 3900 | 3970 | 4080 | 4150 |
+| Voltage (mV) | 3500 | 3560 | 3690 | 3730 | 3760 | 3790 | 3840 | 3900 | 3970 | 4080 | 4150 |
 
-Между точками шкалы R21 прошивка линейно интерполирует процент и округляет до целого. За крайними точками оценка ограничена 0 и 100%. Для вывода используем штатное усреднение FNIRSI. Нативный оверлей R21 дополнительно сглаживает напряжение во времени. [Источники расчёта](resources.md#индикация-акб)
+The firmware linearly interpolates between the R21 calibration points and rounds to the nearest whole percent. Readings outside the table are clamped to 0% or 100%. The display uses the stock FNIRSI averaging service. R21's native overlay also smooths the voltage over time. [Battery gauge sources](resources.md#battery-gauge)
 
-FNIRSI обозначает выпуск базы как `20250619` в журнале `DPOS350P Update Step & Log.txt` заводского архива. Для следующего выпуска измените `modName` в `firmware.json` и пересоберите ISO и симулятор. Из этого поля сборщик получает подпись и имя файла ISO. [Версии сборки](../firmware.json)
+FNIRSI identifies the base release as `20250619` in `DPOS350P Update Step & Log.txt` in the official archive. For a new release, change `modName` in `firmware.json` and rebuild both the ISO and the simulator. The build reads the version label and ISO filename from this field. [Build version](../firmware.json)
 
-## Что изменилось в прошивке
+## Changes to the firmware
 
-Функция отрисовки **Function** использует заводские примитивы шрифта, тумблера и стрелки. По стрелке она показывает справа панель выбора. Верхняя широкая плитка задаёт сумму, нижние задают две разности. Активная плитка подсвечена синим. Маска значка M получена из авторского эскиза. Подписи штатных строк берутся из действующей языковой таблицы. Высота окна и прямоугольники касания учитывают дополнительную строку. [Главное меню](../src/math_menu.S) · [Плитки операций](../src/math_options.S) · [Общая геометрия рисования и касаний](../src/math_layout.inc) · [Касания](../src/math_touch.S) · [Карта размещения](../src/math_menu.ld)
+The **Function** menu uses the stock font, toggle and arrow drawing routines. The arrow opens a panel to the right. The wide upper tile selects the sum and the two lower tiles select the two possible differences. Blue marks the active tile. The M icon mask comes from the original design sketch. Stock rows get their labels from the active language table. The window height and touch targets include the extra row. [Function menu](../src/math_menu.S) · [Operation tiles](../src/math_options.S) · [Drawing and touch geometry](../src/math_layout.inc) · [Touch handlers](../src/math_touch.S) · [Linker layout](../src/math_menu.ld)
 
-`build/stock/` содержит объектные файлы, `app.elf`, карту адресов `app.map` и упакованный заводской образ. В `build/math/` лежат собственный ELF, карта, бинарные секции и готовый ISO. Сценарий сборки ограничивает каждую модификацию границами секции. [Источник ассемблера и карты заводских функций](https://github.com/dev-marcos/dpos350p-decomp/tree/14c4cbec6ed654df7c834a49539a4da9f4434f11)
+`build/stock/` contains the object files, `app.elf`, the `app.map` address map and the packaged stock image. `build/math/` contains the modified ELF, its map, binary sections and the finished ISO. The build script checks that each modification fits in its assigned section. [Assembly source and stock function map](https://github.com/dev-marcos/dpos350p-decomp/tree/14c4cbec6ed654df7c834a49539a4da9f4434f11)
 
-Для размещения вычислительного кода сборщик сжимает служебную строку разделителей в семи штатных шрифтовых атласах до одного бита на столбец. Исходные пиксели начинаются со следующей строки. После запуска штатного и модифицированного инициализаторов тест сравнивает целиком девять дескрипторов шрифтов и все девять растров. [Чтение разделителей](../src/font_metrics.S) · [Проверка эквивалентности](../tools/check-fonts.cjs)
+To make room for the calculation code, the build packs the separator row in seven stock font atlases into one bit per column. The original glyph pixels start on the next row. After running both the stock and modified initializers, a test compares all nine complete font descriptors and all nine bitmaps. [Separator reader](../src/font_metrics.S) · [Font comparison](../tools/check-fonts.cjs)
 
-## Осциллограмма
+## Waveform display
 
-В обычной развёртке после штатной отрисовки входных каналов прошивка наносит результат в тот же кадровый буфер. Маркер M рисуется в проходе маркеров. Курсоры и меню сохраняют собственный порядок наложения. Входом расчёта служат два калиброванных массива Q6 одной записи. Для одноцветной линии берётся первый сегмент. В температурном режиме прошивка объединяет синхронные пары из активных сегментов, совмещая записи по их триггерам. Для каждой пары отсчётов M использует масштаб и ноль входов, при которых записаны данные. Прошивка сохраняет эти параметры при копировании первого сегмента, в начале заполнения медленной развёртки и при чтении отсчётов сохранённой осциллограммы. До следующей записи перетягивание CH1/CH2 меняет только положение соответствующей физической трассы. При каждом нажатии на плитку операция применяется заново к этой записи.
+On the main timebase, the firmware draws M into the same framebuffer after drawing the physical channels. It draws the M tag in the marker pass, preserving the layering of cursors and menus. Each calculation takes two calibrated Q6 sample arrays from the same acquisition. The solid line uses the first segment. In Color temperature mode, the firmware aligns active segments at their trigger positions and combines synchronous sample pairs. M uses each input's scale and zero at the time of recording. The firmware saves those settings when copying the first segment, when a slow sweep starts filling, and when reading samples from a saved waveform. Until a new record arrives, dragging CH1 or CH2 moves that physical trace alone. Selecting an operation recalculates M from the available record.
 
-Первое включение задаёт исходный масштаб результата. Например, при 500 и 200 мВ/дел на входах у M будет 500 мВ/дел. Подпись видна в подменю, а при регулировке также под буквой M справа. Контур ярлыка служит его зоной касания. Прошивка фиксирует канал, панель и исходное положение при первом контакте и применяет перемещение относительно этой точки.
+On first use, M takes its starting scale from the inputs. For example, inputs at 500 and 200 mV/div give M a starting scale of 500 mV/div. The scale appears in the submenu and below the right-hand M selector while adjusting it. The tag outline defines its touch target. At first contact, the firmware records the channel, pane and starting position, then measures movement from that point.
 
-Короткое касание правого селектора CH переключает входы. При включённой Math удержание на 1000 мс выбирает M. Следующий жест над M возвращает прежний вход. При выбранной M кнопки + и − изменяют её В/дел по штатным шагам 1–2–5. Выбранный вход, его регистры и параметры захвата сохраняются. [Селектор и обработка касания](../src/math_selector.S) · [Масштаб и обозначение M](../src/math_scale.S)
+Tap the CH selector on the right to switch between the inputs. With Math enabled, hold it for 1000 ms to select M. Tapping or holding M returns control to the previous input. While M is selected, **+** and **−** change its V/div in the stock 1–2–5 sequence. The firmware preserves the input selection, input registers and capture settings. [Selector and touch handling](../src/math_selector.S) · [M scale and label](../src/math_scale.S)
 
-[Привязка параметров к захвату](../src/math_capture.S) · [Расчёт отсчётов](../src/math_samples.c) · [Рисование](../src/math_render.S) · [Перемещение](../src/math_drag.S)
+[Capture calibration](../src/math_capture.S) · [Sample calculations](../src/math_samples.c) · [Drawing](../src/math_render.S) · [Dragging](../src/math_drag.S)
 
-## Перетаскивание метки H
+## Dragging the H marker
 
-При движении верхней метки H прошивка может успеть перерисовать экран до появления следующего захвата. В RUN математическая трасса v0.1.9 использовала прежние координаты, хотя CH1 и CH2 уже переместились. В v0.1.10 M вычисляет горизонтальный сдвиг по разнице между положением H, сохранённым со штатным захватом, и текущим положением H в отображаемой панели. После обновления захвата перенос уже входит в его координаты. Для обычной линии M и режима Color temperature используется один расчёт. [Расчёт координат M](../src/math_samples.c)
+While you drag the upper H marker, the display can refresh before a new acquisition is ready. In RUN, v0.1.9 drew M at its old position while CH1 and CH2 had already moved. In v0.1.10, M uses the difference between H saved with the stock acquisition and H currently displayed in that pane. The next acquisition already includes the new position. The solid M trace and Color temperature mode use the same calculation. [M coordinates](../src/math_samples.c)
 
-## Выбор трассы касанием
+## Selecting a trace by touch
 
-В штатном коде выбора две физические линии, попавшие в радиус 10 пикселей, сравнивались по размаху сигнала. Из-за этого касание непосредственно на одной линии могло двигать другую, а в Zoom терялся номер панели. Теперь прошивка сохраняет результат поиска ближайшей физической линии. Для M она проверяет видимые пиксели трассы с учётом затенения в обзоре. Соседние курсоры сохраняют штатный приоритет, когда палец касается поля графика.
+The stock touch handler compared the signal spans when two physical traces were within 10 pixels of a touch. This could move the other trace even when the finger landed directly on the desired one. In Zoom, the handler also lost track of the pane. The firmware now retains the nearest physical trace. For M it checks the visible trace pixels, including the shaded Zoom overview. Nearby cursors retain their stock priority when touching the plot area.
 
-Дублирующиеся участки штатной отрисовки CH1/CH2 заменены общей процедурой. Освободившееся в образе место использовано для обработки жестов. Проверка сравнивает цвета, шрифт и кадры с заводским двоичным кодом. У левых меток цель выбирается по контуру стрелки в момент нажатия. При перекрытии порядок захвата совпадает с порядком отрисовки. Прошивка хранит выбранный канал и панель до отпускания. Для захваченного ярлыка она включает штатную передачу координат удерживаемого пальца от контроллера GT911. Физические входы и уровень триггера обновляются через обычный цикл прибора. [Ярлыки и жесты](../src/math_view.c) · [Выбор линии M](../src/math_body_pick.c) · [Проверка в симуляторе](simulator.md#выбор-трассы-при-перетаскивании)
+A shared routine replaces duplicated stock CH1/CH2 drawing code, freeing space for gesture handling. The test compares colors, font and framebuffer output with the stock binary. On a left-hand tag, the initial touch must land within its arrow outline. If tags overlap, the topmost one takes the touch. The selected channel and pane stay locked until release. While a tag is held, the firmware enables stock continuous touch-coordinate reporting from the GT911 controller. The ordinary instrument loop updates the physical channels and trigger level. [Tags and gestures](../src/math_view.c) · [Picking the M trace](../src/math_body_pick.c) · [Simulator test](simulator.md#dragging-a-trace)
 
-## Двухпанельный Zoom
+## Two-pane Zoom
 
-Обзор в верхней трети сетки и увеличенный интервал в нижних двух третях используют одни калиброванные отсчёты CH1/CH2, общий электрический ноль M и её масштаб. Для каждой панели прошивка отдельно читает длительность деления и горизонтальное смещение, переводит результат в её координаты и обрезает линию по её границе. Маркер M рисуется и перетаскивается в каждой панели. Штатный код управляет рамкой обзора и триггером. [Геометрия панелей и жесты](../src/math_view.c) · [Математика по записи](../src/math_samples.c) · [Проверка двух панелей](simulator.md#двухпанельный-zoom)
+The overview in the upper third of the grid and the enlarged interval in the lower two-thirds share the calibrated CH1/CH2 samples, M zero and M scale. Each pane has its own time/div and horizontal offset. The firmware converts M to the pane's coordinates and clips it at the boundary. Both panes display a draggable M tag. The stock code controls the overview box and trigger. [Pane geometry and gestures](../src/math_view.c) · [Math on acquired samples](../src/math_samples.c) · [Two-pane test](simulator.md#two-pane-zoom)
 
-При входе Zoom сохраняет текущие время на деление и горизонтальное смещение обзора. Рамка открывается по центру видимого участка. Нижняя панель использует предыдущую ступень заводского ряда 1–2–5. Например, для 100 мкс/дел это 50 мкс/дел, для 50 мкс/дел — 20 мкс/дел. Выход сохраняет развёртку обзора. На предельных 5 нс/дел вход в Zoom недоступен.
+Entering Zoom preserves the overview time/div and horizontal offset and centers the selection on the visible interval. The detail pane uses the preceding step in the stock 1–2–5 sequence. For example, 100 µs/div opens at 50 µs/div and 50 µs/div opens at 20 µs/div. Exiting retains the overview timebase. Zoom is unavailable at the minimum of 5 ns/div.
 
-В заводском приложении `20250619` кнопка Zoom на входе и на выходе копировала масштаб и смещение последнего захвата в настройки обзора. Поэтому изменение HOR после STOP терялось. В v0.1.9 кнопка меняет только режим и параметры увеличенного окна. Параметры записи остаются доступными для расчёта времени отсчётов. [Обработчик Zoom](../src/zoom_timebase.S) · [Прямой тест ARM на обоих образах](../tools/check-math-samples.cjs)
+In stock `20250619`, entering and leaving Zoom copied the last acquisition's timebase and offset into the overview settings. This discarded any HOR adjustment made after STOP. In v0.1.9, the button changes only the mode and detail-pane settings. The acquisition parameters remain available for calculating sample times. [Zoom handler](../src/zoom_timebase.S) · [Direct ARM test on both images](../tools/check-math-samples.cjs)
 
 ## Capture Output
 
-При входе штатная прошивка останавливает развёртку и закрывает Zoom. При выключенной Math остаются две кнопки источника. При включённой Math выбор **M** окрашивает рамку C1–C2 в тёмно-коричневый цвет и помечает её **T-M**. Физические входы сохраняют свои штатные обработчики захвата. [Панель и обработка касаний](../src/capture_output_ui.S)
+On entry, the stock firmware stops the sweep and exits Zoom. With Math off, the two stock source buttons appear. With Math on, selecting **M** turns the C1–C2 frame dark brown and labels it **T-M**. The physical inputs use their stock capture handlers. [Panel and touch handling](../src/capture_output_ui.S)
 
-Для M прошивка переводит горизонтальный интервал между границами в индексы замороженной записи и применяет операцию к синхронным отсчётам с калибровкой каждого входа. На каждый столбец интервала записывается среднее. При шаге меньше одного отсчёта используется линейная интерполяция. Часть интервала за пределами имеющихся данных пропускается. Если для работающего входа осталось меньше двух точек, окно остаётся открытым, чтобы можно было передвинуть рамку. При обоих выключенных входах записывается нулевая форма на всю ширину интервала. [Подготовка отсчётов](../src/capture_output_data.c)
+For M, the firmware converts the horizontal interval between the boundaries into indices in the frozen record. It applies the selected operation to synchronous samples using each input's calibration. It records the average for each display column, using linear interpolation for steps smaller than one sample. It skips any part of the interval outside the available data. If fewer than two points remain for an enabled input, the panel stays open so you can move the frame. With both inputs disabled, it records a zero waveform across the full interval. [Capture sample preparation](../src/capture_output_data.c)
 
-Заводской формат хранит нормированную форму одного периода. Частоту, амплитуду и смещение воспроизведения выставляют в GEN. Для плоской записи миниатюра и предпросмотр показывают горизонтальную линию, а на ЦАП поступает заданное в генераторе смещение. Миниатюра использует 193 точки от начала до конца захвата. Генератор пересчитывает ту же форму на длину своей таблицы ЦАП, включая короткие записи. Записями CH1, CH2 и M управляют штатные Capture browser и генератор. Штатный файл данных занимает 475 000 байт и вмещает 250 полных записей по 1900 байт. Если свободных записей нет, нажатие дискеты оставляет рамку открытой. [Формирование записи и обработка постоянного уровня](../src/capture_output_bridge.S)
+The stock file format stores the normalized shape of one period. Set playback frequency, amplitude and offset in GEN. For a flat record, the thumbnail and preview show a horizontal line and the DAC outputs the configured generator offset. The thumbnail samples 193 points from start to finish. The generator resamples the same shape to the length of its DAC table, including for short records. The stock Capture browser and generator handle CH1, CH2 and M records. The 475,000-byte stock data file holds 250 complete records of 1900 bytes. If all slots are occupied, tapping the disk icon leaves the selection frame open. [Record generation and DC handling](../src/capture_output_bridge.S)
 
-## Окна курсоров
+## Cursor readouts
 
-Исходная прошивка вычисляет уровни CH1/CH2 и четыре показания HOR. При включённых Math и Cursor Y в конце столбца появляется окно M. Для всех окон напряжения используется штатное форматирование чисел и единиц. Когда в Zoom мало места, высота строк учитывает число каналов, состояние Cursor X и видимые ряды Measure. [Отрисовка окон](../src/cursor_panel.c) · [Расчёт напряжений M](../src/math_cursor_values.c) · [Проверка совместимости](simulator.md#совместная-проверка-cursor-x-cursor-y-и-math)
+The stock firmware calculates CH1/CH2 levels and four HOR readouts. With Math and Cursor Y on, an M readout appears at the bottom of the column. All voltage panels use the stock number and unit formatting. When space is tight in Zoom, row heights account for the number of channels, Cursor X and any visible Measure rows. [Cursor panel drawing](../src/cursor_panel.c) · [M voltage calculation](../src/math_cursor_values.c) · [Compatibility test](simulator.md#cursor-x-cursor-y-and-math)
 
-## Нижняя полоса под меню Function
+## Bottom bar under the Function menu
 
-Расширенное меню Function перекрывает нижний ряд кнопок. При перерисовке окна 3 прошивка восстанавливает чёрный фон в четырёх строках под границей сетки и шести зазорах между кнопками, затем вызывает штатную отрисовку самих кнопок. Индикатор батареи рисуется отдельно. [Код отрисовки](../src/status_strip.S) · [Сравнение в симуляторе](evidence/function-footer-comparison.png)
+The taller Function menu overlaps the bottom row of buttons. When redrawing window 3, the firmware restores the black background in the four rows below the grid border and in the six gaps between buttons, then calls the stock button renderer. The battery indicator is drawn separately. [Drawing code](../src/status_strip.S) · [Comparison in English](evidence/function-footer-comparison.png) · [Comparison in Russian](evidence/function-footer-comparison-ru.png)
 
-## Слоты конфигурации
+## Configuration slots
 
-В **System → Configuration settings** доступны пять независимых профилей. **Save configuration** записывает текущие настройки в указанный слот. **Read configuration** загружает слот в текущий сеанс. **Power-on configuration** сохраняет номер для загрузки при включении и сразу читает выбранный профиль. Заводской сброс выставляет начальные значения Math во всех пяти профилях и выбирает слот 1.
+**System → Configuration settings** provides five independent profiles. **Save configuration** writes the current settings to the selected slot. **Read configuration** loads the slot for the current session. **Power-on configuration** saves the startup slot number and loads that profile immediately. A factory reset restores Math defaults in all five profiles and selects slot 1.
 
-Штатный сериализатор занимает первые 317 байт в 4096-байтовом секторе каждого слота. Последние 16 байт содержат расширение Math. В записи есть сигнатура `FDMC`, версия формата, номер слота, флаги включения Math, операции и видимости, индекс В/дел, координата нуля M, два резервных байта и контрольная сумма FNV-1a. Файл прошивки обновляется отдельно от этих секторов SPI. [Формат записи](../src/math_config.c) · [Вызовы штатного сохранения и загрузки](../src/config_hooks.S)
+The stock serializer uses the first 317 bytes of each 4096-byte slot sector. The last 16 bytes hold the Math extension. It contains the `FDMC` signature, format version, slot number, Math enable, operation and visibility flags, V/div index, M zero coordinate, two reserved bytes and an FNV-1a checksum. Updating the firmware image is separate from writing these SPI sectors. [Record format](../src/math_config.c) · [Stock save and load hooks](../src/config_hooks.S)
 
-При загрузке старого профиля или повреждении расширения штатная часть читается обычным путём. Для Math применяются исходные значения — OFF, CH1 − CH2 и обе трассы видимы при включённых входах. При первом включении M выставляет масштаб по входным каналам и центрирует свой ноль. Сбой чтения самого сектора оставляет действующие параметры. [Нативная проверка](../tools/check-save-config.cjs)
+When a profile is old or its Math extension is damaged, the firmware loads the stock portion normally and applies the Math defaults. Math starts off with CH1 − CH2 selected, and both enabled input traces are visible. When first enabled, M takes its scale from the inputs and centers its zero. If the sector read itself fails, the current settings remain in effect. [Native configuration test](../tools/check-save-config.cjs)
 
-## Видимость CH1 и CH2
+## CH1 and CH2 visibility
 
-У каждого входа один бит в `math_trace_hidden_mask`. Плитка в Math и глаз в карточке читают и меняют этот бит. При старте прошивка загружает биты из выбранного профиля. В заводских и старых профилях обе трассы разрешены к показу. Штатный флаг включения входа задаёт доступность обеих кнопок. Значок глаза занимает 36 × 18 пикселей в центре области касания 60 × 28 пикселей. Между этой областью и тумблером канала остаётся 24 пикселя.
+Each input has one bit in `math_trace_hidden_mask`. The tile in Math and the eye in the channel card both read and change that bit. At startup the firmware loads the bits from the selected profile. Stock and older profiles show both traces by default. The stock input-enable flag determines whether the controls are available for that input. The eye is 36 × 18 pixels, centered in a 60 × 28-pixel touch target with a 24-pixel gap to the channel toggle.
 
-Для скрытого входа прошивка пропускает вывод его линии на сетку и выбор этой линии касанием. Приём отсчётов, выбор источника триггера и расчёт M используют прежние входные данные. В Zoom видимость распространяется на обе панели, в Roll — на вновь поступающую полосу. [Органы управления](../src/channel_visibility.S) · [Отрисовка и выбор трассы](../src/trace_visibility.S)
+Hiding an input skips drawing its trace on the grid and removes that line from touch selection. Acquisition, trigger source selection and M calculations continue using its input data. Visibility applies to both panes in Zoom and to each new strip in Roll. [Visibility controls](../src/channel_visibility.S) · [Drawing and picking traces](../src/trace_visibility.S)
 
-## Плотность трассы M
+## M trace density
 
-После выбора операции прошивка переводит пары Q6 в координаты M и считает попадания по столбцам сетки. Для обычной сетки, обзора и увеличенного фрагмента используются их собственные временные окна, масштаб по вертикали и максимум плотности. Штатная палитра RGB565 находится по адресу `0x42E47B8C`. Развёртка Roll публикует завершённую полосу M по мере поступления пар отсчётов. [Расчёт и отрисовка](../src/math_heat.c) · [Обновление полосы Roll](../src/math_sweep.S) · [Заводская палитра](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/nonmatching/platform/func_4005db9c.c)
+After applying the selected operation, the firmware projects the Q6 pairs onto M and counts hits in each grid column. The main grid, overview and detail pane each use their own time window, vertical scaling and peak density. The stock RGB565 palette is at `0x42E47B8C`. Roll publishes each completed strip of M as sample pairs arrive. [Density calculation and drawing](../src/math_heat.c) · [Roll strip update](../src/math_sweep.S) · [Stock palette](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/nonmatching/platform/func_4005db9c.c)
 
-Для M прошивка сглаживает плотность внутри каждого непрерывного участка максимум за четыре прохода. Штатные CH при удержании пальца могут дополнительно сокращать число проходов по нагрузке. У M делитель нормировки ограничен снизу единицей, а счётчики насыщенных участков обрабатываются с шириной 32 бита. Соседние столбцы повторно используют общие отсчёты. В тесте частичной развёртки использовано около 92 КиБ из диапазона 1 МиБ стека SVC. Скорость на физическом приборе предстоит измерить. [Карта памяти FNIRSI](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/docs/MEMORY_MAP.md)
+The firmware smooths density within each continuous M segment in up to four passes. For physical channels, the stock code may further reduce the pass count under load while a finger is held. The normalization divisor for M has a minimum of one, and saturated regions use 32-bit counters. Adjacent columns reuse shared samples. The partial-sweep test used about 92 KiB of the 1 MiB SVC stack range. Performance on a physical instrument still needs measurement. [FNIRSI memory map](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/docs/MEMORY_MAP.md)
 
-Чтобы код поместился в прежний размер образа, сборщик упаковывает первые 3744 глифа заводского шрифта 14 × 14. Каждый глиф занимает 25 байт. При рисовании используются те же 196 значимых бит. Остальные 11 глифов читаются штатным кодом. Тест исполняет обе версии отрисовщика и сравнивает каждый из 3755 знаков. [Сборщик](../tools/build-math.py) · [Отрисовщик](../src/heat_glyph.S) · [Проверка шрифта](../tools/check-fonts.cjs)
+To keep the image the same size, the build packs the first 3744 glyphs of the stock 14 × 14 font into 25 bytes each. The renderer uses the same 196 significant bits. Stock code reads the remaining 11 glyphs. The test runs both renderers and compares each of the 3755 glyphs. [Builder](../tools/build-math.py) · [Glyph renderer](../src/heat_glyph.S) · [Font test](../tools/check-fonts.cjs)
 
-## Проверка на экране симулятора
+## Function menu checks in the simulator
 
-Для ручной проверки откройте `local/simulator/FDPOS_Tedval.html`. Под экраном видны имя текущего ISO и CRC32 `185E3A65`. Автотест ниже проверяет подсветку трёх плиток при OFF и ON, восстановление закрытой области, сохранение выбора при повторном открытии Function и работу соседних строк.
+For a manual check, open `local/simulator/FDPOS_Tedval.html`. The current ISO name and CRC32 `185E3A65` appear below the screen. The automated test checks the three operation tiles with Math off and on, restoration of the area behind the menu, persistence of the selection when Function reopens and the adjacent menu rows.
 
 ```powershell
 .\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.10.iso build/checks/math.png --check-math
 ```
 
-| Касание в пикселях LCD | Проверенное поведение |
+| Touch target (LCD pixels) | Verified behavior |
 | --- | --- |
-| **Function** | Открыт слой 10. У Math исходно OFF. Нижняя строка Spectrum analyzer видна целиком |
-| **Тумблер Math** (440, 260) | OFF → ON, повторное касание возвращает исходный кадр |
-| **Стрелка Math** (505, 260) | Открывает и закрывает панель справа. Исходный выбор — CH1 − CH2. Состояние тумблера сохраняется |
-| **Плитки операций** | Касание переключает подсветку на выбранную операцию. Повторное касание активной плитки, поля панели и промежутка между плитками сохраняет выбор |
-| **X-Y** (505, 320) | Переключается по новой координате. Повторное касание возвращает исходный кадр |
-| **Spectrum analyzer** (505, 560) | Открываются штатные слои анализатора 38, 39 и 40 |
+| **Function** | Opens layer 10. Math defaults to OFF. The complete Spectrum analyzer row is visible at the bottom. |
+| **Math toggle** (440, 260) | Switches from OFF to ON. A second tap restores the initial frame. |
+| **Math arrow** (505, 260) | Opens and closes the panel on the right. CH1 − CH2 is the default selection. The toggle retains its state. |
+| **Operation tiles** | Tapping an operation highlights it. Tapping the active tile, the panel margin or the gap between tiles retains the selection. |
+| **X-Y** (505, 320) | Toggles at its new position. A second tap restores the initial frame. |
+| **Spectrum analyzer** (505, 560) | Opens stock analyzer layers 38, 39 and 40. |
 
-![Выбор математической операции при выключенной Math](evidence/math-options.png)
+![Selecting an operation with Math off](evidence/math-options.png)
 
-В русском интерфейсе строка находится между «Цветовая температура» и «Режим X-Y», а в нижней части окна целиком видна подпись спектрального анализатора. [Подменю на русском языке](evidence/math-options-ru.png)
+In the Russian UI, Math sits between the localized Color temperature and X-Y rows. The full Spectrum analyzer label fits at the bottom of the panel. [Russian submenu](evidence/math-options-ru.png)
 
-Проверка выполнена в симуляторе. Установка на прибор и проверка физического сенсора в этот этап не входили. [Подготовка стенда](simulator.md) · [Источники и инструменты](resources.md)
+These checks ran in the simulator. Installation and physical touchscreen tests were outside this test run. [Simulator setup](simulator.md) · [Sources and tools](resources.md)
