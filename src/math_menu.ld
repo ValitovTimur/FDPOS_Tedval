@@ -12,19 +12,26 @@ SECTIONS {
   .selector_draw 0x4001aa88 : { *(.text.math_scale_draw_hook) }
   .plot_touch 0x40051f60 : { *(.text.math_drag_hook) }
   .status_strip 0x4003d760 : { *(.text.status_strip_hook) }
+  /* The two disjoint stock channel-tag blocks end before T/H rendering.
+   * Their shared painter keeps the factory fonts, silhouette and draw order. */
+  .physical_tags 0x40023eb0 : { *(.text.physical_tags_hook) *(.text.math_view.begin) *(.text.math_view.paint_tag) *(.text.math_view.control) *(.text.math_view.tag_hit) *(.rodata.str1.*) }
+  .physical_gesture 0x40024294 : { *(.text.math_view.gesture) *(.text.math_view.center) }
+  .closest_trace 0x40069c6c : { *(.text.closest_trace) *(.text.math_view.channels) }
   .metrics 0x4002dcfc : { *(.text.font_metric_hook) }
   /* Each atlas keeps its header, pixel planes and original address. Only its
    * first row (the glyph separators) is packed; the linker inserts code in
    * the remaining bytes before the first rendered row. */
   .font0 0x4006ddf0 : { *(.rodata.separators0) *(.text.math_render) *(.text.math_scale_draw) *(.text.math_scale_label) *(.text.math_drag) *(.data.math_selector) }
-  .font1 0x40072d7c : { *(.rodata.separators1) *(.text.math_selector) *(.text.math_view.gesture) *(.data.math_view) }
+  .font1 0x40072d7c : { *(.rodata.separators1) *(.text.math_selector) *(.data.math_view) *(.text.math_body_pick) }
   .font2 0x40076c9c : { *(.rodata.separators2) *(.text.math_samples.A) *(.text.math_scale_step) *(.data.math_samples) }
   .font3 0x4007a4f0 : { *(.rodata.separators3) *(.text.math_samples.D) *(.text.math_samples.B) *(.text.status_strip) *(.data.math_drag) }
   .font4 0x4007da20 : { *(.rodata.separators4) *(.text.math_samples.C) *(.text.font_metrics) }
-  .font5 0x400809d4 : { *(.rodata.separators5) *(.text.math_view.draw) }
+  .font5 0x400809d4 : { *(.rodata.separators5) *(.text.math_view.draw) *(.text.time_handle_x) }
   .font6 0x400827a0 : { *(.rodata.separators6) *(.text.math_view.geometry) }
   /DISCARD/ : { *(.ARM.attributes) *(.comment) *(.note*) }
 }
+ASSERT(SIZEOF(.physical_tags) <= 0x388 && SIZEOF(.physical_gesture) <= 0x1b4, "Physical tag section overflows")
+ASSERT(SIZEOF(.closest_trace) <= 0x7c, "Closest trace section overflows")
 ASSERT(math_popup_open == math_enabled + 1 && math_operation == math_enabled + 2, "Menu state layout changed")
 ASSERT(ADDR(.rows) + SIZEOF(.rows) <= 0x4001d5ac, "Math exceeds original row code")
 ASSERT(SIZEOF(.height) == 4 && SIZEOF(.touch) == 4, "Bad hook width")
@@ -50,3 +57,6 @@ stock_value_width = 0x4002d71c;
 stock_value_text = 0x4002d724;
 stock_text_width = 0x4002d164;
 stock_plain_text = 0x4002ce7c;
+
+stock_font_set = 0x4002cccc;
+stock_span = 0x4002eba8;

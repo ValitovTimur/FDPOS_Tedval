@@ -33,7 +33,7 @@ def build():
     detect = "p.centerFirmware=c.read(0x40052314)===0xe51ff004;"
     text = replace_once(text, detect,
                         f"p.projectCapture=!!iso&&[0x0c65d29e,0x{zlib.crc32(iso):08x}].includes(crc32(iso));"
-                        + detect[:-1] + "||p.projectCapture;if(p.projectCapture)p.inputs.bindZoomPicking();")
+                        + detect[:-1] + "||p.projectCapture;if(p.projectCapture)p.inputs.bindTracePicking();")
     # Real hardware polls a stationary touch. R21 otherwise sends only a press
     # and release for this button. Feed one additional held sample using the
     # same pointer queue and clock as the stock centre-button long press.
@@ -73,6 +73,18 @@ def build():
     text = replace_once(text, "  xy(base,y0,height,colors){", zoom_model + "\n  xy(base,y0,height,colors){")
     xy = "if(c.read(SYS+0x652,1)){this.xy(base,y0,height,colors);return;}"
     text = replace_once(text, xy, xy + "\n    if(this.panel.projectCapture && c.read(SYS+0x2aa,1)){this.drawZoom(base,colors);return;}")
+    # R21 draws the regular Y(t) display from its JS input model instead of
+    # updating the native picking buffers. Record the exact clipped columns
+    # painted this frame. Reset before early returns (empty data, 0% light).
+    sample = "this.sample();if(!this.valid)return;"
+    text = replace_once(text, sample, "if(this.panel.projectCapture)this.drawnTraces=[];" + sample)
+    channel = "const buf=this.samples[k],col=colors[k];"
+    text = replace_once(text, channel, channel
+                        + "const ranges=this.panel.projectCapture?this.traceColumns(k,width+1):null;")
+    pixels = "for(let j=low;j<=high;j++)c.u16[base+(y0+j)*W+x0+x]=col;"
+    text = replace_once(text, pixels,
+                        "if(ranges&&low<=high){ranges[2*(x+1)]=y0+low;ranges[2*(x+1)+1]=y0+high;}"
+                        + pixels)
     OUTPUT.write_bytes(text.encode("utf-8"))
     print(f"{OUTPUT}  ISO CRC32 {zlib.crc32(iso):08X}")
 

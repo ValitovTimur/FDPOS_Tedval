@@ -1,4 +1,4 @@
-/* Window 5 owns the scope gesture. Only a press on M captures a drag.
+/* Window 5 owns the scope gesture. Only a visible target captures a drag.
  * TOUCH keeps the first point, current point and release point separately. */
 .syntax unified
 .arm
@@ -99,3 +99,40 @@ math_draw_vdiv:
 .balign 4
 .global math_zero_y
 math_zero_y: .word 300
+
+/* Stock 0x40023ea4 has saved registers, aligned its stack and loaded SYS into
+ * r4. Replace its duplicated physical-channel tag paths, then resume at the
+ * trigger-marker drawing block with the original callee-saved registers. */
+.section .text.physical_tags_hook, "ax"
+    bl draw_channel_tags
+    b 0x40024238
+
+/* Stock has already resolved the closest visible trace, with its Zoom pane.
+ * Its final amplitude heuristic used to override even an exact hit. */
+.section .text.closest_trace, "ax"
+    b 0x40069cec
+
+/* The compact Thumb-1 picking code uses the Cortex-A7 divide instruction
+ * via these EABI veneers. Thumb-1 also runs on the original R21 machine. */
+.global __aeabi_idiv, __aeabi_uidiv
+.type __aeabi_idiv, %function
+.type __aeabi_uidiv, %function
+__aeabi_idiv:
+    sdiv r0, r0, r1
+    bx lr
+__aeabi_uidiv:
+    udiv r0, r0, r1
+    bx lr
+
+/* Use the same signed timebase quotient as the native H marker painter. */
+.section .text.time_handle_x, "ax"
+.global stock_pixel_delay
+.type stock_pixel_delay, %function
+stock_pixel_delay:
+    mov ip, r1
+    ldrd r0, r1, [r0]
+    ldrd r2, r3, [ip]
+    orrs ip, r2, r3
+    moveq r0, #0
+    bxeq lr
+    b __aeabi_ldivmod

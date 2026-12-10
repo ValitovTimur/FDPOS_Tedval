@@ -29,6 +29,9 @@ SLOTS = {
     ".selector_draw": (0x4001AA88, 4),
     ".plot_touch": (0x40051F60, 4),
     ".status_strip": (0x4003D760, 4),
+    ".physical_tags": (0x40023EB0, 0x40024238 - 0x40023EB0),
+    ".physical_gesture": (0x40024294, 0x40024448 - 0x40024294),
+    ".closest_trace": (0x40069C6C, 0x40069CE8 - 0x40069C6C),
     ".metrics": (0x4002DCFC, 4),
     **{f".font{i}": (atlas + 4, width) for i, (atlas, width) in enumerate(FONT_ATLASES)},
 }
@@ -66,9 +69,12 @@ def build():
            "math_selector", "math_scale", "status_strip")
     for name in asm:
         run(tool("as"), "-mcpu=cortex-a7", "-I", ROOT / "src", "-o", name + ".o", ROOT / "src" / (name + ".S"))
-    c_files = ("math_samples", "math_view")
+    c_files = ("math_samples", "math_view", "math_body_pick")
     for name in c_files:
-        run(tool("gcc"), "-S", "-mcpu=cortex-a7", "-marm", "-Os", "-ffreestanding",
+        # Samples use the A7's native ARM arithmetic; Thumb-1 keeps plot input
+        # and markers inside their original slots and the R21 interpreter's ISA.
+        isa = ("-mcpu=cortex-a7", "-marm") if name == "math_samples" else ("-mcpu=arm926ej-s", "-mthumb")
+        run(tool("gcc"), "-S", *isa, "-Os", "-ffreestanding",
             "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
             "-o", name + ".s", ROOT / "src" / (name + ".c"))
         run(tool("as"), "-mcpu=cortex-a7", "-o", name + ".o", name + ".s")

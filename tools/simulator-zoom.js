@@ -10,7 +10,6 @@ drawZoom(base, colors) {
   const first = word(0x2c4), end = first + word(0x454), trigger = word(0x38c);
   const rate = Number(wide(0x5a8)) / 1e15; // mHz to samples per ps
   const q = word(0x1c0);
-  this.zoomRanges = [];
   if (!rate || !q || !xDiv || first >= end || end > 201000) return;
 
   for (let pane = 0; pane < 2; ++pane) {
@@ -34,8 +33,7 @@ drawZoom(base, colors) {
       const raw = c.u16.subarray(((ch ? 0x42b29f44 : 0x42ac7cf4) - RAM) / 2);
       const row = value => Math.max(top + 3, Math.min(bottom - 3,
         top + (pane ? 1 : 0) + Math.trunc((height - zero - (value - oldZero) * gain) * vertical)));
-      const ranges = new Int16Array(width * 2).fill(-1);
-      this.zoomRanges[pane * 2 + ch] = ranges;
+      const ranges = this.traceColumns(pane * 2 + ch, width);
       let previous = -1;
       for (let x = 1; x < width; ++x) {
         const pos = center + (x - mid) * step;
@@ -66,15 +64,23 @@ drawZoom(base, colors) {
   }
 }
 
+// An absent column uses -1. X is relative to the stock plot origin, Y is
+// the actual LCD row. Allocate only for traces drawn in the current frame.
+traceColumns(trace, width) {
+  const ranges = new Int16Array(width * 2).fill(-1);
+  this.drawnTraces[trace] = ranges;
+  return ranges;
+}
+
 // Stock drag selection compares four distances. The accelerated display does
 // not build the native intensity buffers. Supply distances to the rendered
 // columns, leaving cursor priority, overlap decisions and movement to ARM.
-bindZoomPicking() {
+bindTracePicking() {
   const c = this.c;
   for (let trace = 0; trace < 4; ++trace) {
     const pane = trace >> 1;
     this.panel.hooks.set(0x40069aec + 8*trace, () => {
-      if (!c.read(SYS + 0x2aa, 1) || c.read(SYS + 0x652, 1)) {
+      if (c.read(SYS + 0x652, 1)) {
         c.r[0] = trace;
         c.resumeAt = pane ? 0x40069858 : 0x400695d0; // original two-instruction veneer
         return;
@@ -83,8 +89,9 @@ bindZoomPicking() {
       const x = c.read(TOUCH + 4, 2) - c.read(SYS + 4, 2), y = c.read(TOUCH + 6, 2);
       const divider = c.read(SYS + 6, 2) + Math.floor(c.read(SYS + 10, 2) / 3);
       let distance = 0x7fffffff;
-      const ranges = this.zoomRanges?.[trace];
-      if (ranges && (pane ? y >= divider : y <= divider)) {
+      const ranges = this.drawnTraces?.[trace];
+      const split = c.read(SYS + 0x2aa, 1);
+      if (ranges && (!split || (pane ? y >= divider : y <= divider))) {
         const left = Math.max(1, x - radius), right = Math.min(ranges.length / 2 - 1, x + radius);
         for (let i = left; i <= right; ++i) {
           const low = ranges[2*i], high = ranges[2*i+1];
