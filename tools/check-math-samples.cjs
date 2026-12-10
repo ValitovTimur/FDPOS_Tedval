@@ -280,3 +280,68 @@ selectEvent(0, 13500);
 selectEvent(2, 14000);
 expectTarget(0, 1, "Second hold returns to CH2");
 console.log("Passed ARM selector checks for exact hold timing, timer wrap, single delivery, cancellation and CH restore.");
+
+// Invoke the stock or patched top-bar release in a bare CPU. No browser,
+// accelerated capture hook or simulator display logic participates here.
+function zoomToggleCases(image, patched) {
+    const view = new DataView(new ArrayBuffer(64 * 1024 * 1024));
+    new Uint8Array(view.buffer).set(fs.readFileSync(path.join(root, "build", image, "app.bin")));
+    const guest = new decoder.DisplayCPU(view, new Map());
+    const set = (offset, value, size = 4) => guest.write(sys + offset, value, size);
+    const get = offset => guest.read(sys + offset, 1);
+    const wideAt = offset => view.getBigInt64(sys - 0x40000000 + offset, true);
+    const putWide = (offset, v) => view.setBigInt64(sys - 0x40000000 + offset, v, true);
+    const period = i => wideAt(0xbd0 + i * 8);
+    guest.run(0x4003a680); // firmware's 1-2-5 lookup table
+    assert.equal(period(25), 100000000n);
+    set(0x2a8, 12, 1); set(0x2a7, 42, 1);
+    set(0x2ac, 1024, 2); set(8, 950, 2); set(0x1c, 95, 2);
+    set(0x554, 1); set(0x558, 1);
+    putWide(0x530, 250000000000n); // committed sample rate in mHz
+    function selectMain(i) {
+        guest.run(0x4003be50, [i]);
+        guest.run(0x4003a8bc);
+        assert.equal(get(0x588), i, "Test timebase must be selectable");
+    }
+    function toggle() {
+        guest.write(0x42e61ff8 + 0x52, 2, 1); // ordinary Zoom button release
+        guest.run(0x40052100);
+        guest.run(0x4003a8bc);
+        if (get(0x2aa)) guest.run(0x4004201c);
+    }
+    // Same live and recorded scale, then two directions of post-STOP browsing.
+    for (const [capture, selected, stop] of [[25, 25, 0], [24, 24, 0], [13, 13, 0], [23, 25, 1], [25, 23, 1]]) {
+        set(0x3c, 0, 1); set(0x2aa, 0, 1);
+        selectMain(capture);
+        const capturedDelay = 4n * period(capture);
+        putWide(0x570, capturedDelay);
+        set(0x38, 1, 1);
+        guest.run(0x4003beb4); // the completion routine used by the stock acquisition
+        assert.equal(get(0x5b0), capture);
+        assert.equal(wideAt(0x5b8), period(capture));
+        set(0x3c, stop, 1);
+        selectMain(selected);
+        const displayedDelay = stop ? -9n * period(selected) : capturedDelay;
+        putWide(0x570, displayedDelay);
+        const expected = patched ? selected : capture;
+        toggle();
+        assert.equal(get(0x2aa), 1);
+        assert.equal(wideAt(0x590), period(expected), image + " overview");
+        assert.equal(wideAt(0x5a0), period(expected - 1), image + " detail");
+        assert.equal(wideAt(0x570), patched ? displayedDelay : capturedDelay, image + " overview offset");
+        if (patched) assert.equal(wideAt(0x578), displayedDelay, "Detail starts centred on the displayed interval");
+        assert.equal(guest.read(sys + 0x24, 2), Number(950n * period(expected - 1) / period(expected)));
+        guest.run(0x400424b8, [Math.max(12, expected - 2)]); // a deeper detail scale when available
+        putWide(0x578, displayedDelay + period(expected));
+        toggle();
+        assert.equal(get(0x2aa), 0);
+        assert.equal(wideAt(0x590), period(expected), image + " after exit");
+        assert.equal(wideAt(0x570), patched ? displayedDelay : capturedDelay, image + " overview offset after exit");
+        assert.equal(wideAt(0x5e0), capturedDelay, image + " recorded trigger delay");
+        assert.equal(get(0x5b0), capture, image + " capture index");
+        assert.equal(wideAt(0x5b8), period(capture), image + " capture period");
+    }
+}
+zoomToggleCases("stock", false);
+zoomToggleCases("math", true);
+console.log("Passed direct ARM Zoom entry and exit on live and frozen captures, including the stock STOP reset.");

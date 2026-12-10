@@ -33,7 +33,16 @@ def build():
     detect = "p.centerFirmware=c.read(0x40052314)===0xe51ff004;"
     text = replace_once(text, detect,
                         f"p.projectCapture=!!iso&&[0x0c65d29e,0x{zlib.crc32(iso):08x}].includes(crc32(iso));"
-                        + detect[:-1] + "||p.projectCapture;if(p.projectCapture)p.inputs.bindTracePicking();")
+                        + detect[:-1] + """||p.projectCapture;
+  if(p.projectCapture){
+    p.inputs.bindTracePicking();
+    // Model the two acquisition paths. The original dispatcher still handles
+    // freeze/STOP and calls runtime_state_commit_copy after a completed capture.
+    p.hooks.delete(0x400419cc);
+    const acquire=()=>c.write(SYS+0x38,p.inputs.captureADC()?1:0,1);
+    p.hooks.set(0x40041918,acquire);  // full acquisition
+    p.hooks.set(0x4004191c,acquire);  // slow sweep
+  }""")
     # Real hardware polls a stationary touch. R21 otherwise sends only a press
     # and release for this button. Feed one additional held sample using the
     # same pointer queue and clock as the stock centre-button long press.
@@ -50,23 +59,15 @@ def build():
     text = text.replace(delay, delay + "/(this.panel.projectCapture?c.read(SYS+0x1c,2):1)")
     epoch = "(this.acqCenter||0)"
     text = replace_once(text, epoch, epoch + "-(this.panel.projectCapture?(this.acqPan||0):0)")
-    # The accelerated acquisition bypasses stock capture bookkeeping. Publish
-    # the scale, electrical zero and sample rate actually used for these words.
-    # captureADC has already returned for STOP or an invalid acquisition.
-    end = "if(!k)c.write(SYS+0xb30,Math.round(high-low));"
-    text = replace_once(text, end, end + """
-      if(this.panel.projectCapture){
-        const scale=k?0x110:0x50, origin=k?0x120:0x60;
-        c.write(SYS+scale+8,c.read(SYS+scale));
-        c.write(SYS+scale+12,c.read(SYS+scale+4));
-        c.write(SYS+origin+4,c.read(SYS+origin));
-        c.write(SYS+0x5a8,c.read(SYS+0x530));
-        c.write(SYS+0x5ac,c.read(SYS+0x534));
-        c.write(SYS+0x5e0,c.read(SYS+0x570));
-        c.write(SYS+0x5e4,c.read(SYS+0x574));
-        // Unlike the physical slow sweep, this virtual acquisition fills all n words at once.
-        if(c.read(SYS+0x28,1))c.write(SYS+0x6fc,n);
-      }""")
+    # captureADC returns early on STOP, an empty buffer or an invalid rate.
+    # A virtual sweep fills all n words at once. The native dispatcher commits
+    # period, horizontal index, delay, sample rate, gains and zeros together.
+    end = "    }\n  }\n  sample(){"
+    text = replace_once(text, end, """    }
+    if(this.panel.projectCapture && c.read(SYS+0x28,1))c.write(SYS+0x6fc,n);
+    return true;
+  }
+  sample(){""")
     # R21 bypasses the stock four-trace renderer at 0x4003c970. Recreate
     # both time windows from the guest acquisition for these two known images.
     zoom_model = (ROOT / "tools/simulator-zoom.js").read_text(encoding="utf-8")

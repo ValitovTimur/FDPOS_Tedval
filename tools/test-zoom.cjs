@@ -135,6 +135,8 @@ async function check(browser, profile, symbols) {
       await drag(10, full.m.zero, 10, 418);
       await tap(157, 24); await tap(440, 260); await tap(875, 92);
     }
+    // Compare the native 20/10 and 20/5 us/div viewports.
+    await tap(299, 565); await tap(328, 422);
     await tap(900, 24);
     const entering = await traces("enter Zoom, Math OFF");
     assert.equal(entering.zoom, 1); assert.ok(entering.div[1] < entering.div[0]);

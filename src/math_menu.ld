@@ -11,6 +11,9 @@ SECTIONS {
   .selector_touch 0x4005228c : { *(.text.math_selector_hook) }
   .selector_draw 0x4001aa88 : { *(.text.math_scale_draw_hook) }
   .plot_touch 0x40051f60 : { *(.text.math_drag_hook) }
+  .zoom_toggle 0x40052258 : { *(.text.zoom_toggle) }
+  .zoom_prepare 0x400424d4 : { *(.text.zoom_prepare) }
+  .zoom_limit 0x40042384 : { *(.text.zoom_limit) }
   .status_strip 0x4003d760 : { *(.text.status_strip_hook) }
   /* The two disjoint stock channel-tag blocks end before T/H rendering.
    * Their shared painter keeps the factory fonts, silhouette and draw order. */
@@ -30,6 +33,7 @@ SECTIONS {
   .font6 0x400827a0 : { *(.rodata.separators6) *(.text.math_view.geometry) }
   /DISCARD/ : { *(.ARM.attributes) *(.comment) *(.note*) }
 }
+ASSERT(SIZEOF(.zoom_toggle) <= 0x28 && SIZEOF(.zoom_prepare) <= 0x4c && SIZEOF(.zoom_limit) == 4, "Zoom code exceeds original handler")
 ASSERT(SIZEOF(.physical_tags) <= 0x388 && SIZEOF(.physical_gesture) <= 0x1b4, "Physical tag section overflows")
 ASSERT(SIZEOF(.closest_trace) <= 0x7c, "Closest trace section overflows")
 ASSERT(math_popup_open == math_enabled + 1 && math_operation == math_enabled + 2, "Menu state layout changed")
@@ -51,6 +55,9 @@ stock_fill_rect = 0x4002ecc4;
 stock_glyph = 0x4002f0e8;
 stock_set_rect = 0x4002f160;
 stock_function_touch_group = 0x4002f490;
+stock_zoom_mode_check = 0x40042350;
+stock_timebase_period_load = 0x4003a8bc;
+stock_zoom_index_set = 0x400424b8;
 stock_windows_mark_dirty = 0x4003cdc0;
 stock_slider = 0x40019cf8;
 stock_value_width = 0x4002d71c;

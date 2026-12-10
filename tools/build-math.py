@@ -28,6 +28,9 @@ SLOTS = {
     ".selector_touch": (0x4005228C, 4),
     ".selector_draw": (0x4001AA88, 4),
     ".plot_touch": (0x40051F60, 4),
+    ".zoom_toggle": (0x40052258, 0x28),
+    ".zoom_prepare": (0x400424D4, 0x4C),
+    ".zoom_limit": (0x40042384, 4),
     ".status_strip": (0x4003D760, 4),
     ".physical_tags": (0x40023EB0, 0x40024238 - 0x40023EB0),
     ".physical_gesture": (0x40024294, 0x40024448 - 0x40024294),
@@ -66,7 +69,7 @@ def build():
         (BUILD / f"font{i}.bits").write_bytes(packed)
 
     asm = ("math_menu", "math_options", "math_touch", "math_drag", "math_render", "font_metrics",
-           "math_selector", "math_scale", "status_strip")
+           "math_selector", "math_scale", "status_strip", "zoom_timebase")
     for name in asm:
         run(tool("as"), "-mcpu=cortex-a7", "-I", ROOT / "src", "-o", name + ".o", ROOT / "src" / (name + ".S"))
     c_files = ("math_samples", "math_view", "math_body_pick")
