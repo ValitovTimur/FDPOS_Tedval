@@ -127,14 +127,30 @@ math_channel_label:
     push {r0, r1}
     mov r0, #0
     str r0, [r8]                 /* left alignment and zero spacing */
-    ldr r0, =0x42e64f58          /* small stock font, lines are 50 and 53 px wide */
+    ldr r0, =0x42e64f58          /* small stock font, lines are 52 and 53 px wide */
     str r0, [r6]
     ldr r0, =MATH_COLOUR
     bl stock_colour
-    mov r0, r4
+    /* Centre "Hold 1" (26 px) and "s for" (24 px) with a 2 px half-space. */
+    sub r0, r4, #26
     add r1, r5, #28
     adr r2, .Lhold
-    bl centered_text
+    bl stock_plain_text
+    add r0, r4, #2
+    add r1, r5, #28
+    adr r2, .Lseconds
+    bl stock_plain_text
+
+    /* Give this 1 a stepped top left stroke beside its two-pixel stem. */
+    add r0, r5, #31
+    sub r1, r4, #3
+    mov r2, r1
+    bl stock_span
+    add r0, r5, #32
+    sub r1, r4, #4
+    sub r2, r4, #3
+    bl stock_span
+
     mov r0, r4
     add r1, r5, #39
     adr r2, .Lscale
@@ -147,6 +163,7 @@ math_channel_label:
 .Lstock_label:
     bl stock_glyph
     b 0x4001aa6c
-.Lhold:  .asciz "Hold 1s for"
+.Lhold:  .asciz "Hold 1"
+.Lseconds: .asciz "s for"
 .Lscale: .asciz "Math scale"
 .ltorg

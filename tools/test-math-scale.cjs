@@ -141,6 +141,16 @@ async function run() {
       const xs = line.map(index => index % 1022);
       assert.ok(Math.min(...xs) >= 958 && Math.max(...xs) < 1016, "Hint too close to the column edge");
     }
+    // The local stroke distinguishes 1 from a bar. Both columns before s are blank.
+    const rows = [];
+    for (let y = 338; y <= 345; ++y) {
+      let row = "";
+      for (let x = 983; x <= 988; ++x) row += hint[0].includes(y * 1022 + x) ? "#" : ".";
+      rows.push(row);
+    }
+    assert.deepEqual(rows, ["..##..", ".###..", "####..", ...Array(5).fill("..##..")],
+      "Expected a stepped 1 followed by two clear pixel columns");
+    assert.ok(hint[0].includes(341 * 1022 + 989), "The s must start after the half-space");
     await save("math-scale-hint");
     const initial = await state();
     assert.deepEqual(initial.sourceScale, [500000, 200000]);
