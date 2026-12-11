@@ -1,6 +1,6 @@
 # Oscilloscope simulator
 
-The simulator runs the v0.1.17 development firmware. You can operate the scope with a mouse or run the tests against virtual ADC samples, the 1022 × 600 LCD framebuffer and the generator output. Run the commands below from the project root. [v0.1.11 English guide](FDPOS_Tedval_v0.1.11_EN.pdf) · [v0.1.11 Russian guide](FDPOS_Tedval_v0.1.11_RU.pdf)
+The simulator runs the same v0.1.17 image used for hardware review. You can operate the scope with a mouse or run the tests against virtual ADC samples, the 1022 × 600 LCD framebuffer and the generator output. Run the commands below from the project root. [v0.1.17 English guide](FDPOS_Tedval_v0.1.17_EN.pdf) · [v0.1.17 Russian guide](FDPOS_Tedval_v0.1.17_RU.pdf)
 
 Open `local/simulator/FDPOS_Tedval.html` in a browser. The prepared file starts with **FDPOS_Tedval_v0.1.17.iso**, CRC32 **8159BC2E**. To compare it with the original firmware, load the stock ISO through **Open ISO…**. In a fresh clone, prepare the inputs and build the HTML first. [Sources](resources.md) · [Build instructions](firmware.md#build)
 
@@ -223,6 +223,14 @@ The LCD test checks the original Measure menu against stock pixel hashes, all 36
 
 The arithmetic test runs the compiled ARM code against known inputs, including unequal gains, all three operations, disabled and hidden channels, DC, pulses, sine waves, partial Roll updates, panning, interpolation and extreme sample rates and durations. The configuration test covers all five slots, full lists, invalid data and older firmware. The project simulator allows longer ARM runs while Math is on so a dense acquisition can be scanned before drawing the results.
 
+To check the crowded layout against the instrument, enable M and all 36 readings, then toggle [Cursor X](evidence/hardware/v0.1.17/68.png), [Cursor Y](evidence/hardware/v0.1.17/69.png), [both cursors](evidence/hardware/v0.1.17/70.png) and [Zoom with both cursors](evidence/hardware/v0.1.17/71.png). In Zoom with Cursor Y, entries 25–36 move to the right of the voltage panels. Switch off Cursor Y while leaving Cursor X on. All six rows should use the full width again and keep the original selection order.
+
+### Complex waveform check
+
+In a separate phase sweep, a 1 kHz square wave (±300 mV, 50% duty cycle) and a 1 kHz sine (±480 mV) were added over 10 ms at 5 MS/s. The ARM counter reported about 1 kHz at 0°, 90° and 145°, then about 2.964 kHz at 150°, 170° and 180°. At 180° it counted 29 crossing pairs in 9.7848 ms. The exact reading depends on the window and phase.
+
+On the instrument, the generator replayed the captured waveform at 1 kHz and the original CH1 counter reported 3.015 kHz. Compare the spacing of matching features with Cursor X when extra threshold crossings appear. [Hardware experiment](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7625755585) · [How to interpret F and T](math.md#why-a-1-khz-waveform-can-read-3-khz)
+
 ## Cursor X, Cursor Y and Math
 
 Enable Math and both cursors. The left column shows HOR, CH1, CH2 and M. The test drags V1, V2, H1 and M zero, changes only the M scale, then checks the main grid, Zoom and operation with both inputs disabled. In the reference frame, M reads +241 mV and −61.9 mV, with a separation of 303 mV. All three readings are preserved on entering Zoom. [Main grid](evidence/math-cursors.png) · [Zoom](evidence/math-cursors-zoom.png)
@@ -277,4 +285,4 @@ If the matching Edge version is in `local/tools/simulator/edge/`, the script use
 
 The ADC model has a known limitation with the stock FFT in the CH1 and CH2 cards. In the v0.1.9 and v0.1.10 simulators, applied tones change both channels' time-domain samples, but the FFT input arrays contain only zeros. Testing the input spectra in this mode requires the physical instrument.
 
-The simulator checks firmware logic and digital waveforms. The completed hardware checklist covers the residual CH1 − CH2 voltage, touch response and analog generator output on the physical DPOS350P. [Hardware checklist for v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8)
+The simulator checks firmware logic and digital waveforms. The [v0.1.11 hardware checklist](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8) covers residual CH1 − CH2 voltage, touch response and analog generator output. The [v0.1.17 review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10) covers the changes since v0.1.11. All 38 checks passed on the physical DPOS350P. [Hardware report and 51 screenshots](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7624689368)

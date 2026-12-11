@@ -1,6 +1,8 @@
 # Math trace M
 
-M shows the sum or difference of the two input voltages at each instant. The v0.1.11 guides show how to use M with trace dragging, Zoom, voltage cursors and Capture output. [English guide](FDPOS_Tedval_v0.1.11_EN.pdf) · [Russian guide](FDPOS_Tedval_v0.1.11_RU.pdf)
+M is the third trace on the grid. It shows the sum or difference of simultaneous CH1 and CH2 samples. Use the same gestures, V/div steps, Zoom, Roll, color temperature, cursors, all 12 automatic measurements and **Capture output** as for the input traces. The brown flag and readouts follow the scope’s own layout, fonts and controls. Probe, coupling and trigger source settings belong to the physical inputs.
+
+[Owner’s guide in English](FDPOS_Tedval_v0.1.17_EN.pdf) · [Russian edition](FDPOS_Tedval_v0.1.17_RU.pdf) · [38/38 hardware checks and 51 screenshots](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7624689368)
 
 ## Startup settings
 
@@ -50,6 +52,18 @@ The **Display → CH1 / CH2** buttons and the eye on each channel card share one
 From v0.1.15, a small burgundy eye beside the left marker identifies a hidden trace on the grid and in both Zoom panes. It follows the marker when dragged. If two hidden markers come close, the CH2 eye moves to the right of the CH1 eye. Use the channel card or the **Display** tile to change visibility. Showing the trace or disabling the input removes its indicator. [Marker detail](evidence/hidden-trace-marker-detail.png) · [CH1 hidden](evidence/hidden-trace-ch1.png) · [Both hidden in Zoom](evidence/hidden-trace-markers-zoom.png)
 
 Hiding an input affects its Y(t) trace. Its left-hand marker stays accessible, the trigger and measurements continue to receive its samples, and M still uses them. You can display only the sum or difference on the main grid or in Zoom. X-Y mode uses both inputs to draw the combined figure.
+
+### When several markers share a level
+
+Hide both input traces with their eyes and drag CH2 towards CH1. The [two burgundy eyes](evidence/hardware/v0.1.17/43.png) sit side by side when the markers meet. These small eyes indicate state. Tap the eye in the channel card or the corresponding **Display** button to show a trace again.
+
+Now drag M through the same level. Watch the [scale as the flags meet](evidence/hardware/v0.1.17/53.png). The label adapts to the selected style.
+
+- **A, B and E** leave room for one or two eyes before the scale.
+- **C** keeps the value inside the extended flag. The eyes move past its tip.
+- **D** can move the value above the flag or sideways to clear a marker or the pane boundary.
+
+Each Zoom pane places its own indicators. Compare [markers together](evidence/hardware/v0.1.17/44.png) with [markers apart](evidence/hardware/v0.1.17/45.png). If a cursor lies across the scale text, drag the brown **M+** or **M−** flag itself to move M.
 
 ## Selecting a trace to drag
 
@@ -107,9 +121,23 @@ Each tap appends a reading to the bottom row, then to the next row above it afte
 
 M is measured after adding or subtracting paired samples. For example, two identical signals cancel in **CH1 − CH2** and double in **CH1 + CH2**. An input hidden with the eye still contributes. A disabled input contributes zero. Moving M vertically or changing its V/div does not change the measured voltages.
 
-The sample window follows the main timebase, including in Zoom. Timing uses crossings around the middle of the M voltage range with hysteresis. Average and RMS use whole cycles where available. If there is no complete cycle, voltage statistics use the available interval and the timing readings are zero. A frozen display between adjacent samples uses the same linear interpolation as the trace. In Roll the calculation uses the completed part of the sweep.
+The sample window covers the main timebase, limited to available data. At 1 ms/div, ten divisions span 10 ms. In Zoom, Measure uses the overview timebase even as you narrow the detail window. Timing uses crossings around the middle of the M voltage range with hysteresis. Average and RMS use whole cycles where available. If there is no complete cycle, voltage statistics use the available interval and the timing readings are zero. A frozen display between adjacent samples uses the same linear interpolation as the trace. In Roll the calculation uses the completed part of the sweep.
 
-[All 36 readings](evidence/measure-full.png) fit in six rows. With [both cursors](evidence/measure-cursors.png) and [Zoom](evidence/measure-zoom-cursors.png), the fifth and sixth rows start to the right of the Y cursor panels. The lower four keep their original positions.
+### When Zoom, both cursors and all 36 readings are on
+
+1. Open [Measure with Math on](evidence/hardware/v0.1.17/62.png) and select all 12 readings for each trace. The [six rows](evidence/hardware/v0.1.17/66.png) fill from the bottom up, six values per row.
+2. Enable [Cursor X and Cursor Y](evidence/hardware/v0.1.17/70.png). The left column makes room for HOR, CH1, CH2 and M by reducing the spacing between lines. The voltage digits use the smaller factory font when necessary.
+3. Enter [Zoom](evidence/hardware/v0.1.17/71.png). The overview takes up the top of the grid. To leave the cursor column clear, readings 25–36 use narrower cells to its right. The first 24 keep their positions. The order and selection stay unchanged.
+
+The upper rows only need this offset in Zoom with Cursor Y active. Leaving Zoom or turning off Cursor Y gives them the full width again. [Simulator comparison](evidence/measure-zoom-cursors.png)
+
+### Why a 1 kHz waveform can read 3 kHz
+
+**F** counts cycles detected by level crossings. A sine wave usually crosses the middle of its range once in each direction per period. When added to a square wave, the same sine can cross the threshold several more times as the phase shifts. The counter can then see three short cycles inside one repeating shape. It has no way to identify which spectral component you meant to measure.
+
+Compare [1 kHz on all three traces](evidence/hardware/v0.1.17/66.png) with [M at 2.962 kHz and 337.7 µs](evidence/hardware/v0.1.17/70.png). In both captures the brown pattern repeats once per division at 1 ms/div. In the second, near opposite phase, the extra crossings are visible. The tester saved the result with **Capture output**, replayed it with **GEN → Capture** at **1,000 Hz**, **0.600 Vpp** and zero offset, and fed it into CH1. The original CH1 measurement showed **3.015 kHz** and **331.7 µs**. The whole pattern still repeated every 1 ms. The two counters showed the same limitation on this signal. The separate Zoom example above is another live acquisition. Its 1.333 kHz reading illustrates how the count can vary as the phase drifts.
+
+To measure the repetition rate, freeze the trace and put the two **Cursor X** lines on matching features one complete pattern apart. For a clearer reading, span several repeats and divide their count by the elapsed time. [Experiment, settings and explanation](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7625755585)
 
 ## Voltage cursors
 
@@ -128,7 +156,7 @@ The **CAP** format stores one 16-bit vertical value per column. For M, the minim
 | Check | Expected result |
 | --- | --- |
 | Apply +0.8 V DC to CH1 and −0.3 V DC to CH2 in the model. | The sum is +0.5 V, CH1 − CH2 is +1.1 V and CH2 − CH1 is −1.1 V. |
-| Apply identical in-phase sine waves to the two channels, select different V/div settings and separate the markers. | On the same acquisition of the ideal inputs, both differences are 0 V and the sum has twice the input amplitude. On the instrument, step C1 checks the residual for both subtraction orders. |
+| Apply identical in-phase sine waves to the two channels, select different V/div settings and separate the markers. | On the same acquisition of the ideal inputs, both differences are 0 V and the sum has twice the input amplitude. On the instrument, [v0.1.11 check C1](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8) covers the residual for both subtraction orders. |
 | Align the source markers vertically, then separate them. | The result in volts and the position of M stay the same. Dragging M moves only M. |
 | Disable CH1, CH2 and then both. Try all three operations. | Sign and level match the table above. Disabling a channel removes any contribution from its previous record. |
 | Move CH1 or CH2 vertically while RUN is showing the previous acquisition. | Both measured voltages and M stay in place until the next acquisition. The new record accounts for the changed input position. M's marker moves with its own drag gesture. |

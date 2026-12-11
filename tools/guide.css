@@ -151,3 +151,53 @@ figure .plate-label {order:-1}
 
 .initial-frame {display:grid;grid-template-columns:125mm 1fr;gap:6.5mm;align-items:center;margin-bottom:3.5mm}
 .initial-frame p {max-width:107mm;color:var(--sub);font-size:10.8pt}
+
+/* Hardware walkthrough shared by the v0.1.17 owner and release editions. */
+.v17 .heading {padding:4mm 0 4.5mm}
+.v17 .heading h2 {font-size:26.8pt}
+.v17 .plate-label {font-size:11.2pt}
+.v17 .guide-note b {color:#82402a}
+.v17 figure[data-pixels] svg image {image-rendering:pixelated}
+.v17 figure svg {overflow:hidden}
+.v17 .compare3 {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6mm}
+.v17 .compare3 figure {display:block}
+.v17 .compare3 .plate-label {margin-top:2.4mm}
+.v17 .compare3 .plate-label::before {content:"";background:#378278;display:block;width:8mm;height:.85mm;margin-bottom:1.9mm}
+.v17 .compare3 figcaption {min-height:12.3mm;font-size:10.7pt}
+.v17 .compare3 figure:has(.plate-label) {display:block}
+.v17 .focus {display:grid;grid-template-columns:minmax(0,164mm) minmax(0,1fr);gap:7mm;align-items:start}
+.v17 .close-stack {display:grid;gap:3.5mm}
+.v17 .focus .guide-steps {grid-template-columns:1fr;margin:0;gap:3.8mm}
+.v17 .focus .guide-steps li {padding-top:2.4mm}
+.v17 .focus .guide-steps p {margin-top:1.3mm}
+.v17 .mini {margin-top:3mm;border-top:1px solid var(--line);padding-top:2mm;font-size:10.3pt;color:var(--sub)}
+.v17 .side-key {display:grid;grid-template-columns:7mm auto;align-items:baseline;gap:1.6mm 2mm;margin-top:3mm;font-size:10.5pt;line-height:1.3}
+.v17 .side-key b {font-family:Consolas,monospace;font-size:11pt;color:#216b64}
+.v17 .measure-ribbon {margin-top:3mm}
+.v17 .measure-ribbon .plate-label {display:none}
+.v17 .measure-ribbon figcaption {font-size:10.3pt}
+.v17 .tight-steps li {font-size:10.4pt;line-height:1.29}
+.v17 .tight-steps li strong {font-size:11.5pt}
+.v17 .tight-steps {margin-top:3.6mm}
+#styles .focus {grid-template-columns:155mm 1fr}
+#crowded .focus {grid-template-columns:169mm 1fr}
+#period .plates .plate-label {font-size:11.4pt}
+#period .guide-steps {margin-top:5mm}
+#measure .plates {grid-template-columns:1fr 1fr;gap:6mm}
+#measure .plates figcaption {font-size:10.2pt}
+#shortcut .compare3 svg {max-height:87mm}
+#shortcut .guide-note {margin-top:5mm}
+#eyes .close-stack figure figcaption {font-size:9.6pt}
+#eyes .guide-note {margin-top:4mm}
+#crowded .zoom-key {display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;margin-top:4mm}
+#crowded .zoom-key div {border-top:2px solid #80a199;padding-top:1.6mm}
+#crowded .zoom-key p {font-size:10.6pt;line-height:1.3}
+#crowded .zoom-key h3 {font-size:11.8pt;margin-bottom:1mm}
+.cover-v17 .cover-main {grid-template-columns:103mm 1fr;gap:8mm;margin-top:11mm}
+.cover-v17 h1 {font-size:32pt;line-height:1.1}
+.cover-v17 .toc {margin-top:8mm;grid-template-columns:repeat(3,1fr);gap:0 6mm}
+.cover-v17 .toc a {font-size:10.6pt;line-height:1.25;padding:2.2mm 0}
+.cover-v17 .intro {font-size:12.4pt}
+.cover-v17 .cover-footline {bottom:18mm}
+.cover-v17 .cover-footline a {color:#b4e5da}
+html[data-edition="v0.1.17"] .cover-tour .toc a {padding:1.55mm 0}

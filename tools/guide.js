@@ -1,7 +1,18 @@
 // Both guides share their screenshots, callouts, page numbers and edition selection.
-const editions = ["v0.1.9", "v0.1.10", "v0.1.11"];
+const editions = ["v0.1.9", "v0.1.10", "v0.1.11", "v0.1.17"];
 const version = new URLSearchParams(location.search).get("version") || document.documentElement.dataset.edition || "v0.1.10";
 if (!editions.includes(version)) throw new Error("Unsupported guide edition: " + version);
+if (version === "v0.1.17") {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_COMMENT);
+  let anchor;
+  while (walker.nextNode()) {
+    if (walker.currentNode.data.trim() === "V017_FEATURES") anchor = walker.currentNode;
+  }
+  if (!anchor || !window.guideFeatures) throw Error("Use tools/build-guide.cjs to assemble the shared v0.1.17 pages.");
+  const content = document.createElement("template");
+  content.innerHTML = window.guideFeatures;
+  anchor.replaceWith(content.content);
+}
 const modName = "FDPOS_Tedval_" + version;
 const fields = {version, modName, flashName:modName.replaceAll(".", "_") + ".iso"};
 for (const el of document.querySelectorAll("[data-since]")) {
@@ -29,7 +40,14 @@ for (const figure of document.querySelectorAll("figure[data-image]")) {
   const view = figure.dataset.view;
   const scale = Math.min(1, Number(view.split(" ")[2]) / 820);
   const svg = element("svg", {role:"img", "aria-label":figure.getAttribute("aria-label"), viewBox:view});
-  svg.append(element("image", {href:"../docs/evidence/"+figure.dataset.image+".png", width, height}));
+  const screen = element("image", {href:"../docs/evidence/"+figure.dataset.image+".png", width, height});
+  if (figure.hasAttribute("data-pixels")) screen.style.imageRendering = "pixelated";
+  svg.append(screen);
+  // An outline can point out a whole panel without obscuring its data.
+  for (const box of (figure.dataset.boxes || "").split(" ").filter(Boolean)) {
+    const [x,y,w,h] = box.split(",").map(Number);
+    svg.append(element("rect", {x,y,width:w,height:h,fill:"none",stroke:"#ffbf73","stroke-width":2.4*scale,rx:3*scale}));
+  }
   const pins = figure.dataset.points || "";
   pins.split(" ").filter(Boolean).forEach((pin, index) => {
     const [x, y, tx, ty] = pin.split(",").map(Number);
@@ -39,7 +57,7 @@ for (const figure of document.querySelectorAll("figure[data-image]")) {
     svg.append(element("circle", {cx:tx, cy:ty, r:4.5*scale, fill:"#ffbf73", stroke:"#382317", "stroke-width":2*scale}));
     svg.append(element("circle", {cx:x, cy:y, r:18.5*scale, fill:"#ffbf73", stroke:"#362318", "stroke-width":3*scale}));
     const number = element("text", {x, y:y+7*scale, "font-family":"Segoe UI,Arial,sans-serif", "font-weight":"700", "font-size":22*scale, "text-anchor":"middle", fill:"#362318"});
-    number.textContent = String(index+1);
+    number.textContent = String(index + Number(figure.dataset.start || 1));
     svg.append(number);
   });
   figure.prepend(svg);

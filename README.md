@@ -1,41 +1,50 @@
 # FDPOS_Tedval for the FNIRSI DPOS350P
 
-FDPOS_Tedval builds on FNIRSI firmware **20250619**. You can read battery voltage in **System**, hide an input trace while still measuring it, and display the sum or difference of both channels as a third trace, **M**. M works with the scope’s Zoom, cursors, saved configurations and waveform generator.
+**Use the sum or difference of CH1 and CH2 like a third waveform on your DPOS350P.** Drag the brown **M** marker, adjust its volts per division, zoom in, measure a pulse or send a captured interval to the waveform generator. **M works inside the factory interface.** It uses the same FNIRSI menus, typefaces, colors and touch gestures as the input traces.
+
+![DPOS350P showing the brown sum at the top, a cyan sine wave in the middle and a yellow square wave below](docs/evidence/hardware/v0.1.17/25.png)
+
+*On the instrument, the yellow square wave and cyan sine wave add up to the brown trace. The **M+ 1V** marker gives the operation and scale. The hint under **CH1** tells you how to adjust M.*
+
+## Firmware and illustrated guides
 
 | Version | Firmware | Illustrated guides |
 | --- | --- | --- |
-| **v0.1.11** · latest release | [Update ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/FDPOS_Tedval_v0_1_11.iso) · [Release and rollback image](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11) · [Hardware checklist for v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8) · [SHA-256](docs/firmware.md#build) | Owner’s guide [EN](docs/FDPOS_Tedval_v0.1.11_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_RU.pdf)<br>Changes since v0.1.9 [EN](docs/FDPOS_Tedval_v0.1.11_changes_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_changes_RU.pdf) |
+| **v0.1.17** · tested on hardware, awaiting release approval | [Tested ISO](testing/v0.1.17/FDPOS_Tedval_v0_1_17.iso) · [What’s new](docs/releases/v0.1.17.md) · [38 of 38 checks passed](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10) · [Test report and 51 screenshots](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7624689368) | Owner’s guide [EN](docs/FDPOS_Tedval_v0.1.17_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.17_RU.pdf)<br>Changes since v0.1.11 [EN](docs/FDPOS_Tedval_v0.1.17_changes_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.17_changes_RU.pdf) |
+| **v0.1.11** · latest release | [Update ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/FDPOS_Tedval_v0_1_11.iso) · [Release and rollback image](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11) · [Hardware checklist](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8) · [SHA-256](docs/firmware.md#build) | Owner’s guide [EN](docs/FDPOS_Tedval_v0.1.11_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_RU.pdf)<br>Changes since v0.1.9 [EN](docs/FDPOS_Tedval_v0.1.11_changes_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_changes_RU.pdf) |
 | **v0.1.9** · previous release | [Update and factory rollback images](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9) | [English PDF](docs/FDPOS_Tedval_v0.1.9_EN.pdf) · [Russian PDF](docs/FDPOS_Tedval_v0.1.9_RU.pdf) |
 
-**Development build v0.1.17** adds [automatic measurements for M](#automatic-measurements-for-m) and saves the display order in each profile. [Test image](testing/v0.1.17/FDPOS_Tedval_v0_1_17.iso) · [Hardware review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10)
+[What changed](#what-changed-from-factory-firmware) · [Installation and rollback](#install-on-the-dpos350p) · [Upstream projects and authors](#upstream-credits) · [Report an issue](https://github.com/ValitovTimur/FDPOS_Tedval/issues/new)
 
-[What changed](#what-changed-in-v019) · [Installation and rollback](#install-on-the-dpos350p) · [Upstream projects and authors](#upstream-credits) · [Report an issue](https://github.com/ValitovTimur/FDPOS_Tedval/issues/new)
+<a id="what-changed-in-v019"></a>
 
-![Oscilloscope grid with the yellow square wave on CH1, cyan sine wave on CH2 and brown CH1 minus CH2 result](docs/evidence/math-wave-difference.png)
+## What changed from factory firmware
 
-*The examples below are LCD captures from the firmware running in the project simulator. Here the brown M trace shows what happens when the scope subtracts the sine wave from the square wave at each instant.*
-
-## What changed in v0.1.9
+FDPOS_Tedval builds on FNIRSI **20250619**. The walkthrough below covers the changes through **v0.1.17** and combines captures from the [physical instrument](docs/evidence/hardware/v0.1.17/) and the simulator. The scope calculates M from simultaneous samples of its two inputs. The waveform tools work the same way across all three traces. Probe attenuation, input coupling and trigger source still belong to the physical inputs.
 
 | On the scope | What you can do |
 | --- | --- |
-| [System](#check-the-battery-and-firmware) | **1.** Read the battery charge, measured voltage and both firmware versions. |
-| [Function and the waveform grid](#choose-a-math-operation) | **2.** Open the new Math row and dismiss the menu cleanly. **3.** Drag the intended trace by its marker. **4.** Choose any of three Math operations. |
-| [CH1, CH2 and M](#show-only-the-traces-you-need) | **5.** Hide either input without interrupting acquisition. **6.** Give M its own vertical scale. |
-| [Zoom](#zoom-in-and-navigate) | **7.** Keep the existing timebase when entering Zoom. **8.** Pan the selection window or move a trace with distinct gestures. |
-| [Cursor Y and Color temperature](#measure-levels-and-read-trace-density) | **9.** Read M with the voltage cursors. **10.** See which calculated levels occur most often. |
-| [Configuration settings](#save-and-load-a-configuration) | **11.** Save Math and trace visibility in a profile and restore them at power-on. |
-| [Capture output, Browser and GEN](#capture-an-interval-for-the-generator) | **12.** Record a segment of M. **13.** Replay it through the generator. **14.** Use factory recordings and get accurate playback of short and constant waveforms. |
-
-The v0.1.11 release adds [live horizontal panning of M](#horizontal-panning-in-v0110) and [time navigation with only M visible](#pan-with-only-math-visible-in-v0111).
+| [Function → Math](#choose-a-math-operation) | Add the two input voltages or subtract them in either order. Drag each trace by its marker. |
+| [Vertical scale](#adjust-the-scale-of-m) · [Label Variants](#choose-a-scale-label-for-m) | Give M its own V/div. Choose one of five label styles and see the scale next to the marker. |
+| [Trace visibility](#show-only-the-traces-you-need) | Hide one or both waveforms without interrupting acquisition. [Recognize hidden inputs even when the markers overlap.](#when-the-markers-meet) |
+| [Zoom](#zoom-in-and-navigate) | Retain your timebase, move the selection window and reposition traces. [Pan all three traces together](#horizontal-panning-in-v0110) or [scroll with only M visible](#pan-with-only-math-visible-in-v0111). |
+| [Measure](#automatic-measurements-for-m) · [Cursors](#measure-levels-and-read-trace-density) | Use the same 12 automatic measurements on each channel. [Keep all 36 readings visible alongside both cursor sets in Zoom.](#zoom-with-both-cursors-and-all-36-readings) |
+| [Color temperature](#measure-levels-and-read-trace-density) | See which calculated voltage levels occur most often. |
+| [Configuration settings](#save-and-load-a-configuration) | Restore Math, trace visibility, label style and measurement order at startup. |
+| [Capture output → Browser → GEN](#capture-an-interval-for-the-generator) | Save an interval of M and replay it. Use factory recordings and play short or constant waveforms. |
+| [System](#check-the-battery-and-firmware) | Read the battery charge, measured voltage and both firmware versions. |
 
 ### Check the battery and firmware
 
 Open **System** and look below **Disk formatting**. The battery icon and percentage give a quick estimate of remaining charge. The voltage beside them is the measured battery voltage. The black text on the right identifies the FNIRSI base and the installed modification.
 
+![The full DPOS350P display with System open. The battery and firmware row is at the bottom of the left menu, directly below Disk formatting.](docs/evidence/hardware/v0.1.17/21.png)
+
+*The scope above is running v0.1.17. The last row of the open menu shows **91%** and **4.09 V** on the left, with **FNIRSI 20250619** and **FDPOS_Tedval_v0.1.17** on the right.*
+
 ![Close-ups of the System footer at 91 percent and 4.09 V, and at 18 percent and 3.66 V](docs/evidence/system-battery-detail.png)
 
-*Two readings from the same gauge. The blue fill follows the percentage, which the firmware estimates from voltage.*
+*The enlarged examples from v0.1.9 show how the blue fill changes with the estimated charge. The right-hand version follows the installed build.*
 
 ### Choose a Math operation
 
@@ -43,9 +52,17 @@ Open **System** and look below **Disk formatting**. The battery icon and percent
 2. Switch **Math** on and tap the grid to close the menu. The result appears with a brown **M+** or **M−** marker. The bottom toolbar redraws cleanly, including the gaps where earlier modified builds left fragments of the menu. [Before and after the redraw fix](docs/evidence/function-footer-comparison.png)
 3. Drag the visible part of a left-hand **1**, **2** or **M** marker to move that trace vertically. Once selected, the trace follows your finger until release, even if markers cross. Dragging CH1 or CH2 keeps M at its own vertical position during a frozen acquisition. [Before touching CH1](docs/evidence/guide-drag-before.png) · [While dragging it](docs/evidence/guide-drag-held.png)
 
-![Function menu with separate Math switch and arrow, CH1 minus CH2 selected, and both input display tiles on](docs/evidence/math-options.png)
+![The original Function panel and its Math submenu on the instrument with CH1 plus CH2 selected](docs/evidence/hardware/v0.1.17/55.png)
 
-*The blue tile shows which input is subtracted. If CH1 is +0.8 V and CH2 is −0.3 V at the same instant, the sum is +0.5 V, CH1 − CH2 is +1.1 V and CH2 − CH1 is −1.1 V.*
+*The narrow bridge beside the Math arrow shows which row opened the panel. Here both input traces are visible and the wide blue button selects addition.* [Subtraction controls](docs/evidence/math-options.png) · [CH1 − CH2 on the grid](docs/evidence/math-wave-difference.png)
+
+If CH1 is +0.8 V and CH2 is −0.3 V at the same instant, the sum is +0.5 V, CH1 − CH2 is +1.1 V and CH2 − CH1 is −1.1 V.
+
+### Adjust the scale of M
+
+With Math on, hold the right-hand **CH1** or **CH2** selector or the [brown hint below it](docs/evidence/math-scale-hint-1s.png) for **one second**. Once **M** appears, use the same **+** and **−** buttons as for the inputs. Tap **+** for a smaller V/div value or **−** for a larger one. Stepping from [500 mV/div](docs/evidence/math-scale-500mV.png) to [200 mV/div](docs/evidence/math-scale-200mV.png) makes M 2.5 times taller and leaves both input scales intact.
+
+Tap or hold **M** to return to the last physical channel. Short taps on **CH** cycle between CH1 and CH2. With Math off, the [original selector](docs/evidence/math-scale-off.png) returns and the hold shortcut is inactive.
 
 ### Choose a scale label for M
 
@@ -53,7 +70,7 @@ Open **System** and look below **Disk formatting**. The battery icon and percent
 
 ![Function, Math and the five scale label styles](docs/evidence/label-variants.png)
 
-The value beside **M+** or **M−** is its vertical scale. Hold **CH** for one second with Math on, then use **+** or **−** to change it. The label updates in both Zoom panes. Drag the label to move M. **Save configuration** remembers the style in the selected slot, even with Math off. [Style C on the grid](docs/evidence/label-variants-grid.png) · [Both Zoom panes](docs/evidence/label-variants-zoom.png) · [All five styles](docs/math.md#scale-labels)
+The scale beside **M+** or **M−** updates in both Zoom panes. Drag the flag or its value to move M. If an active cursor crosses the value, the cursor takes priority there. Grab the flag to move M instead. **Save configuration** remembers the style in the selected slot, even with Math off. [Style C on the grid](docs/evidence/label-variants-grid.png) · [Both Zoom panes](docs/evidence/label-variants-zoom.png) · [All five styles](docs/math.md#scale-labels)
 
 ### Show only the traces you need
 
@@ -67,7 +84,15 @@ Tap the **CH1** or **CH2** tile under **Function → Math → Display**, or tap 
 
 ![Fivefold enlargement of the CH1 and CH2 markers with burgundy eyes](docs/evidence/hidden-trace-marker-detail.png)
 
-**To scale M**, turn Math on and hold the right-hand **CH** selector for **one second**. When it shows **M**, tap **+** for a smaller V/div value or **−** for a larger one. One step from 500 to 200 mV/div makes M 2.5 times taller and leaves both input scales intact. Tap M to return to the last input. Short taps on CH cycle between CH1 and CH2. [500 mV/div](docs/evidence/math-scale-500mV.png) · [200 mV/div](docs/evidence/math-scale-200mV.png)
+### When the markers meet
+
+Hide both input traces and drag their markers next to **M**. Watch the left edge of the grid. The two burgundy eyes move apart horizontally and the scale label makes room for them. The firmware draws these details over the waveform so you can still read them as the trace passes underneath.
+
+![Enlarged left edge of the grid with both burgundy eyes and the 1 V scale beside M as the brown waveform crosses the markers](docs/evidence/guide-v017-overlap.png)
+
+*In this [deliberate overlap test](docs/evidence/hardware/v0.1.17/53.png), the trace crosses both eyes and the **1V** label. M uses one volt per division. Both inputs still feed the sum even though only the brown trace is visible.*
+
+Grab any exposed part of a marker to move just that trace. If the markers coincide completely, the front one moves first, in the order **M**, **2**, **1**. With [style D](docs/evidence/hardware/v0.1.17/60.png), the value can move above the flag or to the side near the bottom edge or a neighboring marker.
 
 ### Zoom in and navigate
 
@@ -89,6 +114,8 @@ Try **Vpp** on CH1, CH2 and M, then **Vrms** in the same order. Close the menu. 
 
 A seventh reading starts a row above the first six. Turn a reading off and back on to [move it to the end](docs/evidence/measure-reordered.png). Switching Math off temporarily hides its readings. Switching it back on restores their places. [All 36 readings](docs/evidence/measure-full.png) · [Zoom with both cursors](docs/evidence/measure-zoom-cursors.png) · [Measurement details](docs/math.md#automatic-measurements)
 
+**Reading frequency on complex waveforms.** If the signal crosses the measurement threshold several times per repeat, **F** may read higher than the repetition rate. This can happen on a physical input as well as M. Place the X cursors on the same feature in two consecutive repeats and read **D-T** to check the period. [1 kHz capture and playback experiment](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7625755585)
+
 ### Measure levels and read trace density
 
 Turn on **Math** and **Cursor Y**. Drag V1 and V2 to two features on the trace. M has its own voltage readout, and **D-V** is the distance between those levels. Turning on **Cursor X** adds the HOR panel. All four panels fit on the full grid and in Zoom.
@@ -98,6 +125,21 @@ Turn on **Math** and **Cursor Y**. Drag V1 and V2 to two features on the trace. 
 *In this capture, +241 mV and −61.9 mV are about 303 mV apart. Each trace uses its own zero and V/div.* [Full-grid readouts](docs/evidence/math-cursors.png)
 
 Turn on **Function → Color temperature** to see how often **the calculated result** reaches a level. Frequent values appear warm and rare values appear cool. The marker stays brown. Switching the option off returns the line to brown. This works in the main view, Zoom and Roll. [Frequent and rare levels on M](docs/evidence/math-temperature-density.png)
+
+### Zoom with both cursors and all 36 readings
+
+Select all 12 measurements on each channel, enable **Cursor X** and **Cursor Y**, then open **Zoom**. Compare the [main grid on the instrument](docs/evidence/hardware/v0.1.17/70.png) with the same set of tools in Zoom below.
+
+![DPOS350P with the overview on top, the magnified interval below and all four cursor panels beside 36 measurements](docs/evidence/hardware/v0.1.17/71.png)
+
+*The upper pane keeps the 1 ms/div overview. The lower pane shows the selected interval at 500 µs/div. The two panes share the same signal record.*
+
+![Close-up of the cursor column and the two upper measurement rows starting to its right](docs/evidence/guide-v017-zoom.png)
+
+- **Down the left edge**, HOR gives the time readings. CH1, CH2 and M each show V1, V2 and D-V. As space tightens, the cursor panels use shorter rows and compact voltage digits.
+- **Across the bottom**, the first 24 readings keep their usual positions. With Zoom and Cursor Y active, readings 25–36 start to the right of the cursor column in narrower cells. The selection order stays the same.
+
+Exit Zoom to return to the full-width rows. M’s automatic measurements use the overview interval, so moving just the Zoom window leaves that measurement interval unchanged.
 
 ## Save and load a configuration
 
@@ -132,9 +174,11 @@ Hide both input traces under **Function → Math → Display**. Drag sideways on
 
 ## Install on the DPOS350P
 
-Download [FDPOS_Tedval_v0_1_11.iso](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/FDPOS_Tedval_v0_1_11.iso). Open **System → USB connect** and back up the instrument files you want to keep. Copy the ISO to the root of the oscilloscope drive with its original filename. Keep just one ISO in the root. Eject the drive, exit **USB connect**, disconnect the cable and power-cycle the oscilloscope. After the update, the bottom of **System** reads `FNIRSI 20250619 / FDPOS_Tedval_v0.1.11`.
+For the latest published release, download [FDPOS_Tedval_v0_1_11.iso](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/FDPOS_Tedval_v0_1_11.iso). The [tested v0.1.17 image](https://raw.githubusercontent.com/ValitovTimur/FDPOS_Tedval/16de13bc125c5445d51e9fe77a833cb4ac54198c/testing/v0.1.17/FDPOS_Tedval_v0_1_17.iso) includes the newer features shown above. Choose one image.
 
-To restore factory firmware, follow the same procedure with `DPOS350P-FNIRSI-2025619.iso` from the same release. [Installation and checksums](docs/firmware.md#installation) · [Factory rollback](docs/firmware.md#rollback)
+Open **System → USB connect** and back up the instrument files you want to keep. Copy the ISO to the root of the oscilloscope drive with its original filename. Keep just one ISO in the root. Eject the drive, exit **USB connect**, disconnect the cable and power-cycle the oscilloscope. After the update, [check the System footer](#check-the-battery-and-firmware) for `FNIRSI 20250619` and the version you installed.
+
+To restore factory firmware, follow the same procedure with `DPOS350P-FNIRSI-2025619.iso` from the [v0.1.11 release](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11). [Installation and checksums](docs/firmware.md#installation) · [Factory rollback](docs/firmware.md#rollback)
 
 ## Upstream credits
 
@@ -146,13 +190,15 @@ To restore factory firmware, follow the same procedure with `DPOS350P-FNIRSI-202
 
 Two further research references in Rocha’s decompilation are **mkubi’s FNIRSI-DPOS350P-Boot** (`03c30e3`), which documents and implements a custom boot chain, and **vander-mello’s dpos350p-analysis** (`f9949be`), which shares static-analysis scripts and notes on the device. Our update uses the factory boot path. [Boot project](https://github.com/mkubi/FNIRSI-DPOS350P-Boot/tree/03c30e3420d37fdb61abbfd6b0eb2230aa7055ed) · [Firmware analysis](https://github.com/vander-mello/dpos350p-analysis/tree/f9949bebea502cb13982c5e8b99e1cdbf0c344f4) · [Revisions recorded by the decompilation](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/tools/setup/20-third-party.sh)
 
-We plan to keep following these projects, credit the work we adopt and integrate selected additions into the stock FNIRSI interface. For a new feature, that means using the instrument’s existing menus, fonts and touch gestures, and checking that it works with the original channels, Zoom, saved profiles and capture files wherever they interact. One candidate is the community PC connection module. We are tracking its compatibility with the FNIRSI 20250619 base. [PC connection proposal](https://github.com/ValitovTimur/FDPOS_Tedval/issues/5) · [Sources, versions and checksums](docs/resources.md)
+We plan to keep following these projects, credit the work we adopt and integrate selected additions into the stock FNIRSI interface. For a new feature, that means using the instrument’s existing menus, fonts and touch gestures, and checking that it works with the original channels, Zoom, saved profiles and capture files wherever they interact. One candidate is the community PC connection module. We are tracking its compatibility with the FNIRSI 20250619 base. [PC connection proposal](https://github.com/ValitovTimur/FDPOS_Tedval/issues/5) · [Screen mirroring and control proposal](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12) · [Sources, versions and checksums](docs/resources.md)
 
 ## Simulator and hardware checks
 
 In a prepared checkout, open `local/simulator/FDPOS_Tedval.html` in a browser. The simulator builder embeds the development version from [firmware.json](firmware.json). The downloaded archives, build tools, browser and test runtime are under `local/`. For a fresh clone, prepare the inputs and build the simulator first. [Resources](docs/resources.md) · [Build instructions](docs/firmware.md#build) · [Simulator tests](docs/simulator.md)
 
 Simulator tests cover all three operations, disabled and hidden inputs, gestures, scales, cursors, profiles and the **Capture output → Capture browser → GEN** workflow across a restart. For v0.1.11, the tester completed all 29 steps on a physical DPOS350P, including Math-only panning, generator playback and factory rollback. [Hardware checklist for v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8)
+
+All [38 checks for v0.1.17](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10) passed on a physical DPOS350P. The [hardware report](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7624689368) groups the 51 screenshots by check, including overlapping markers, the five label styles, and Zoom with every measurement enabled.
 
 ## Issue tracker
 

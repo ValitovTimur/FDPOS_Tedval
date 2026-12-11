@@ -11,7 +11,7 @@ const { chromium } = require(path.join(runtime, "playwright-core"));
 
 function guideFiles(version, lang, kind) {
   const legacy = version === "v0.1.9" || version === "v0.1.10";
-  let layout = legacy ? "guide-" : "guide-current-";
+  let layout = legacy ? "guide-" : version === "v0.1.11" ? "guide-full-v0.1.11-" : "guide-current-";
   let basename = "FDPOS_Tedval_" + version;
   if (kind === "changes") {
     layout = "guide-changes-" + version + "-";
@@ -19,11 +19,12 @@ function guideFiles(version, lang, kind) {
   }
   return {
     source: path.join(__dirname, layout + lang + ".html"),
+    features: version === "v0.1.17" ? path.join(__dirname, "guide-features-" + version + "-" + lang + ".html") : null,
     output: path.join(root, "docs", basename + "_" + lang.toUpperCase() + ".pdf"),
   };
 }
 
-async function printGuide(browser, version, {source, output}) {
+async function printGuide(browser, version, {source, output, features}) {
   const url = pathToFileURL(source);
   url.searchParams.set("version", version);
   const page = await browser.newPage();
@@ -31,10 +32,20 @@ async function printGuide(browser, version, {source, output}) {
   page.on("pageerror", error => scriptErrors.push(error.message));
   try {
     await page.route(/^https?:\/\//i, route => route.abort());
+    if (features) {
+      // The owner guide and release notes share the same illustrated walkthrough.
+      await page.addInitScript(html => { window.guideFeatures = html; }, await fs.readFile(features, "utf8"));
+    }
     await page.goto(url.href);
     if (scriptErrors.length) throw Error(scriptErrors.join("\n"));
     if (!(await page.title()).includes(version)) {
       throw new Error("Missing edition in " + source);
+    }
+    if (features) {
+      const expected = ["shortcut", "eyes", "styles", "measure", "crowded", "period"];
+      for (const id of expected) {
+        if (await page.locator("section#" + id).count() !== 1) throw Error("Missing or repeated section " + id);
+      }
     }
     const assetNames = await page.locator("svg image").evaluateAll(images =>
       [...new Set(images.map(image => image.getAttribute("href")))]
@@ -62,6 +73,11 @@ async function printGuide(browser, version, {source, output}) {
       const bounds = sheet.getBoundingClientRect();
       const limit = sheet.querySelector("footer").getBoundingClientRect().top - 4;
       const out = [];
+      const nav = sheet.querySelector("nav.toc");
+      const summary = sheet.querySelector(".cover-footline");
+      if (nav && summary && nav.getBoundingClientRect().bottom + 4 > summary.getBoundingClientRect().top) {
+        out.push("Contents overlap the cover credits on page " + (i + 1));
+      }
       for (const el of sheet.querySelectorAll("h1,h2,h3,p,figcaption,figure,li,aside,nav,.file")) {
         const r = el.getBoundingClientRect();
         if (r.bottom > limit || r.right > bounds.right || r.left < bounds.left) {
@@ -73,6 +89,33 @@ async function printGuide(browser, version, {source, output}) {
     if (errors.length) throw Error(errors.join("\n"));
     await page.pdf({path:output, printBackground:true, preferCSSPageSize:true, tagged:true, outline:true});
     console.log(output);
+  } finally { await page.close(); }
+}
+
+// The README uses exact, integer magnifications. Do not smooth LCD lettering.
+async function renderDetails(browser) {
+  const page = await browser.newPage();
+  const base = path.join(root, "docs/evidence");
+  try {
+    for (const [file, name, x, y, w, h, scale] of [
+      [53, "overlap", 0, 272, 152, 65, 6],
+      [71, "zoom", 0, 301, 290, 244, 3],
+    ]) {
+      const src = await fs.readFile(path.join(base, "hardware/v0.1.17", file + ".png"));
+      const data = await page.evaluate(async ({payload, x, y, w, h, scale}) => {
+        const image = new Image();
+        image.src = "data:image/png;base64," + payload;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = w * scale;
+        canvas.height = h * scale;
+        const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(image, x, y, w, h, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL("image/png").split(",")[1];
+      }, {payload:src.toString("base64"), x, y, w, h, scale});
+      await fs.writeFile(path.join(base, "guide-v017-" + name + ".png"), Buffer.from(data, "base64"));
+    }
   } finally { await page.close(); }
 }
 
@@ -100,6 +143,7 @@ async function main() {
     args:["--disable-background-networking", "--no-first-run"]
   });
   try {
+    if (version === "v0.1.17") await renderDetails(browser);
     for (const job of jobs) await printGuide(browser, version, job);
   } finally { await browser.close(); }
 }

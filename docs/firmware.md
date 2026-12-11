@@ -1,8 +1,8 @@
 # Stock firmware and the Math channel
 
-FDPOS_Tedval is based on official FNIRSI DPOS350P firmware 20250619. The v0.1.11 release includes the tested update and the original FNIRSI ISO for rollback. [Download v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11)
+FDPOS_Tedval is based on official FNIRSI DPOS350P firmware 20250619. **v0.1.17 passed 38 of 38 hardware checks** and is awaiting documentation review before publication. [Test plan](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10) · [Hardware report and 51 screenshots](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7624689368) · [Published v0.1.11 and factory rollback](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11)
 
-The v0.1.11 release includes both panning fixes. Its guides show how M works with the stock voltage cursors, Zoom, profiles and waveform generator. [English guide](FDPOS_Tedval_v0.1.11_EN.pdf) · [Russian guide](FDPOS_Tedval_v0.1.11_RU.pdf)
+The calculated trace uses the stock interface for dragging, scaling, panning, Zoom, cursors, automatic measurements and waveform capture. [M controls and worked examples](math.md) · [v0.1.17 English guide](FDPOS_Tedval_v0.1.17_EN.pdf) · [v0.1.17 Russian guide](FDPOS_Tedval_v0.1.17_RU.pdf) · [Earlier editions](resources.md#release-files-for-v0111)
 
 ## Build
 
@@ -30,33 +30,33 @@ The first command extracts four data blocks and the splash screen from your stoc
 | [v0.1.14 development build](../testing/v0.1.14/FDPOS_Tedval_v0_1_14.iso), including the installation copy | 948,310 bytes | `7323dc0358ac5149381f88c4f8f5b5fee41874767516ec735c471917526a1532` |
 | [v0.1.15 development build](../testing/v0.1.15/FDPOS_Tedval_v0_1_15.iso), including the installation copy | 948,310 bytes | `9863d270336f0d88c0f1cb60c73aaf4f22fe18450833ec5fda2a4a11a91a6e63` |
 | [v0.1.16 development build](../testing/v0.1.16/FDPOS_Tedval_v0_1_16.iso), including the installation copy | 948,310 bytes | `d24287be3df49008ec0de7bc383db4d8f78e7343c0a69f3bee8f6b14de4c12ac` |
-| [v0.1.17 development build](../testing/v0.1.17/FDPOS_Tedval_v0_1_17.iso), including the installation copy | 948,310 bytes | `4b70eac473571d78a75a8c6a5dfb5a669eec280bfef0b0caf0102672c15ab823` |
+| [v0.1.17 hardware-tested candidate](../testing/v0.1.17/FDPOS_Tedval_v0_1_17.iso), including the installation copy | 948,310 bytes | `4b70eac473571d78a75a8c6a5dfb5a669eec280bfef0b0caf0102672c15ab823` |
 
 An independent `fc.exe /B` comparison confirmed that the two stock images match byte for byte. Both images have ISO CRC32 `0C65D29E`. Both opened the same Function menu and produced byte-identical PNG screenshots. [Stock Function menu](evidence/stock-function.png)
 
 ## Installation
 
-Download `FDPOS_Tedval_v0_1_11.iso` from **Assets** on the v0.1.11 release page. Check its SHA-256 against the table above. [Release assets](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11)
+Use the [v0.1.17 review image](../testing/v0.1.17/FDPOS_Tedval_v0_1_17.iso) to reproduce the hardware report. For the last published version, download `FDPOS_Tedval_v0_1_11.iso` from [v0.1.11 Assets](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11). Check the chosen file against its SHA-256 above. You can install either image directly.
 
 A local v0.1.17 build writes the installation image to `build/math/flash/FDPOS_Tedval_v0_1_17.iso`. Its contents match the simulator image `build/math/FDPOS_Tedval_v0.1.17.iso`. The stock and R21 update scanners read the filename up to the **first** dot and require exactly the three lowercase letters `iso` after it. Use the copy from `flash/` on the instrument so that the scanner recognizes the update. [Filename check in the original ARM code](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/asm/func_4004f134.s)
 
 1. Open **System → USB connect** and connect the scope to your PC. Back up the instrument files you want to keep. If you are switching from R21 and the drive contains `DPOSPC.BIN`, move that module to your PC.
 2. Copy the installation ISO to the root of the scope's drive. Keep a single update file in the root directory.
 3. When copying finishes, safely eject the drive in Windows, exit **USB connect**, unplug the cable and power the scope off and on. Wait for the update to finish.
-4. Check the version at the bottom of **System**. The footer identifies the installed image as `FNIRSI 20250619 / FDPOS_Tedval_v0.1.11` for the release or `FNIRSI 20250619 / FDPOS_Tedval_v0.1.17` for the development build. After installation succeeds, you can remove the ISO from the drive. [FNIRSI instructions in the official archive](https://cdn.shopify.com/s/files/1/0694/8310/2426/files/DPOS350P_Firmware_file.zip)
+4. Check the version at the bottom of **System**. The footer identifies the installed image as `FNIRSI 20250619 / FDPOS_Tedval_v0.1.11` for the release or `FNIRSI 20250619 / FDPOS_Tedval_v0.1.17` for the review image. After installation succeeds, you can remove the ISO from the drive. [FNIRSI instructions in the official archive](https://cdn.shopify.com/s/files/1/0694/8310/2426/files/DPOS350P_Firmware_file.zip)
 
 Run `.\local\tools\simulator\node\node.exe tools/check-update-name.cjs` to exercise the stock ARM filename check and compare the installation image byte for byte with the versioned ISO. [Filename test](../tools/check-update-name.cjs)
 
 ## Rollback
 
-1. Download `DPOS350P-FNIRSI-2025619.iso` from **Assets** on the same release. This is the original FNIRSI 20250619 image from the manufacturer's archive. A prepared workspace also has a copy in `local/stock/`. [Rollback image](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/DPOS350P-FNIRSI-2025619.iso)
+1. Download `DPOS350P-FNIRSI-2025619.iso` from **Assets** on the v0.1.11 release page. This is the original FNIRSI 20250619 image from the manufacturer's archive. A prepared workspace also has a copy in `local/stock/`. [Rollback image](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/DPOS350P-FNIRSI-2025619.iso)
 2. Use **System → USB connect** to back up any instrument files you need. Move any existing update ISO from the scope's drive to your PC, then copy the stock ISO to the root. Keep its original name and lowercase `.iso` extension.
 3. Safely eject the drive in Windows, exit **USB connect**, unplug the cable and power the scope off and on. Wait for the update to finish.
 4. Open **Function**. In the stock menu, **X-Y mode display** immediately follows **Color temperature**. **Disk formatting** is again the last item in **System**. [Stock Function menu](evidence/stock-function.png)
 
 ## Battery and version readouts in System
 
-Below **Disk formatting**, the left side shows estimated charge and present battery voltage in white, with a display resolution of 0.01 V. The blue fill inside the white battery outline shows the same percentage. Dashes appear until the first valid measurement. The stock version and full modification name appear in black on the right. Both groups use the small stock font. [System menu](evidence/system-versions.png)
+Below **Disk formatting**, the left side shows estimated charge and present battery voltage in white, with a display resolution of 0.01 V. The blue fill inside the white battery outline shows the same percentage. Dashes appear until the first valid measurement. The stock version and full modification name appear in black on the right. Both groups use the small stock font. [Full System menu on v0.1.17 hardware](evidence/hardware/v0.1.17/21.png) · [Enlarged v0.1.9 examples at 91% and 18%](evidence/system-battery-detail.png)
 
 The stock service averages 6-bit ADC samples and converts the average to millivolts using the instrument's calibration coefficients. At `0x4004A308` the modification reads that voltage before the stock gauge rounds it to ten steps. The System readout accepts ADC codes 1–63 and voltages of 2500–4500 mV. The open panel refreshes when the displayed digits change. [Voltage measurement](../src/system_version.S) · [Percentage, formatting and icon](../src/system_battery.c)
 
@@ -114,13 +114,19 @@ The stock file format stores the normalized shape of one period. Set playback fr
 
 ## Automatic measurements
 
-The [Measure menu](../src/measure_ui.c) keeps the original window dimensions and 80 × 40 buttons. The two physical groups use the factory translations, font modes and touch records. M has 12 independent records. One shared list preserves tap order, including M entries temporarily hidden with Math off. The selector removes just the requested entry even when the list is full.
+The [Measure menu](../src/measure_ui.c) keeps the original window dimensions and 80 × 40 buttons. The two physical groups use the factory translations, font modes and touch records. M has 12 independent records. One shared list preserves tap order, including M entries temporarily hidden with Math off. The selector removes just the requested entry even when the list is full. The vertical pitch between groups changes from 230 to 153 pixels when M is on. Compare [two groups](evidence/hardware/v0.1.17/63.png) and [three groups](evidence/hardware/v0.1.17/62.png) on the instrument.
 
 The [M calculator](../src/math_measure_values.c) uses paired, calibrated Q6 samples from the main time window. It runs only when a visible M reading is requested. The [display hooks](../src/measure_hooks.S) pass its values to the original number and unit renderer without borrowing the physical channel buffers. The M path also supplies the missing kV suffix and handles periods of 100 seconds or more. [Operation and limits](math.md#automatic-measurements)
 
+The timing counter sets its threshold halfway between the minimum and maximum of M, with a hysteresis band of approximately ±Vpp/32. The first crossing and the last crossing of the same polarity delimit the interval. Frequency is the number of complete crossing pairs divided by that interval. A complex shape can produce multiple pairs per fundamental period. The original [CH1/CH2 counter](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/nonmatching/platform/func_40032e0c.c#L141-L221) can instead use the trigger level on the active trigger input when it falls within the signal range. Both methods count crossings. The [generator loopback test](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7625755585) reproduced this behavior on the stock CH1 path at 3.015 kHz for a 1 kHz replay.
+
 ## Cursor readouts
 
-The stock firmware calculates CH1/CH2 levels and four HOR readouts. With Math and Cursor Y on, an M readout appears at the bottom of the column. All voltage panels use the stock number and unit formatting. When space is tight in Zoom, row heights account for the number of channels, Cursor X and any visible Measure rows. [Cursor panel drawing](../src/cursor_panel.c) · [M voltage calculation](../src/math_cursor_values.c) · [Compatibility test](simulator.md#cursor-x-cursor-y-and-math)
+The stock firmware calculates CH1/CH2 levels and four HOR readouts. With Math and Cursor Y active, M joins the 145-pixel column. With both inputs enabled and Cursor X active, the column needs 17 lines including headings. HOR uses five and each voltage group uses four. The renderer reduces the line spacing to fit above the first measurement row that crosses this column. HOR retains at least 17 pixels per line. Voltage digits switch to the 12-pixel factory font when their line height drops below 17 pixels.
+
+The Measure panel places six values per row from y = 518 upwards in 24-pixel steps. With an M reading present, Zoom and Cursor Y move rows five and six to x = 161 and reduce the cell width from 155 to 130 pixels. Rows one through four still start at x = 11. Only those four rows reserve space below the cursor stack in Zoom. Cursor X can be on or off. With no visible M reading, the stock measurement renderer draws the panel.
+
+[Full grid](evidence/hardware/v0.1.17/70.png) · [Same layout in Zoom](evidence/hardware/v0.1.17/71.png) · [Cursor drawing](../src/cursor_panel.c) · [M voltage calculation](../src/math_cursor_values.c) · [Compatibility tests](simulator.md#cursor-x-cursor-y-and-math)
 
 ## Bottom bar under the Function menu
 
@@ -143,6 +149,8 @@ When a profile lacks a valid FDMC record, the firmware loads the stock portion n
 Each input has one bit in `math_trace_hidden_mask`. The tile in Math and the eye in the channel card both read and change that bit. At startup the firmware loads the bits from the selected profile. Stock and older profiles show both traces by default. The stock input-enable flag determines whether the controls are available for that input. The eye is 36 × 18 pixels, centered in a 60 × 28-pixel touch target with a 24-pixel gap to the channel toggle.
 
 The 15 × 9 pixel marker eye uses the card's burgundy (`#880015`, RGB565 `0x8802`). It appears only for an enabled, hidden input. The first column is normally x = 22, leaving two clear columns after a full-size marker. For a coincident style C flag, the eye starts beyond the extended tip. If both eyes would be less than ten rows apart, the CH2 eye shifts right by 17 pixels. Both panes in Zoom use their own clipped marker positions. Each Roll update restores the eye pixels inside the completed strip after drawing the traces, even with Math off. [Marker positions](../src/math_view.c) · [Eye drawing](../src/channel_controls.c) · [Roll update](../src/math_sweep.S)
+
+[Label placement](../src/math_labels.c) makes space for the eye indicators independently in each pane. Styles A, B and E move the caption by one or two eye widths including spacing. C extends the flag itself. D can swap sides vertically or shift horizontally. The indicators have no visibility toggle on the grid. The M caption extends its drag target, with priority given to active cursor lines crossing the caption. [Hardware example](evidence/hardware/v0.1.17/53.png) · [Using overlapping markers](math.md#when-several-markers-share-a-level)
 
 Hiding an input skips drawing its trace on the grid and removes that line from touch selection. Acquisition, trigger source selection and M calculations continue using its input data. Visibility applies to both panes in Zoom and to each new strip in Roll. [Visibility controls](../src/channel_visibility.S) · [Drawing and picking traces](../src/trace_visibility.S)
 
