@@ -12,18 +12,19 @@ const { chromium } = require(path.join(runtime, "playwright-core"));
 function guideFiles(version, lang, kind) {
   const legacy = version === "v0.1.9" || version === "v0.1.10";
   let layout = legacy ? "guide-" : version === "v0.1.11" ? "guide-full-v0.1.11-" : "guide-current-";
+  if (version === "v0.1.17") layout = "guide-full-v0.1.17-";
   let basename = "FDPOS_Tedval_" + version;
   if (kind === "changes") {
     layout = "guide-changes-" + version + "-";
     // Earlier public releases retain their original asset names.
-    const previousRelease = {"v0.1.17": "v0.1.11"}[version];
+    const previousRelease = {"v0.1.17": "v0.1.11", "v0.1.18": "v0.1.11"}[version];
     basename = previousRelease
       ? "FDPOS_Tedval_Whats_New_in_" + version + "_since_" + previousRelease
       : basename + "_changes";
   }
   return {
     source: path.join(__dirname, layout + lang + ".html"),
-    features: version === "v0.1.17" ? path.join(__dirname, "guide-features-" + version + "-" + lang + ".html") : null,
+    features: ["v0.1.17", "v0.1.18"].includes(version) ? path.join(__dirname, "guide-features-" + version + "-" + lang + ".html") : null,
     output: path.join(root, "docs", basename + "_" + lang.toUpperCase() + ".pdf"),
   };
 }
@@ -48,12 +49,15 @@ async function printGuide(browser, version, {source, output, features}) {
     if (features) {
       const expected = ["eyes", "shortcut", "styles", "measure", "crowded"];
       const pages = await page.locator("section.sheet").evaluateAll(items => items.map(item => item.id));
+      const light = version === "v0.1.18" ? ["light"] : [];
       const order = pages.includes("math")
-        ? ["start", "math", "move", ...expected, "zoom", "readings", "capture", "profiles", "system", "install"]
-        : ["start", ...expected];
+        ? ["start", "math", "move", ...expected, "zoom", "readings", ...light, "capture", "profiles", "system", "install"]
+        : ["start", ...expected, ...light];
       if (pages.join() !== order.join()) throw Error("Unexpected guide order: " + pages.join());
       if (await page.locator("#shortcut figure[data-view='0 0 1022 600']").count() !== 1)
         throw Error("The scale tutorial needs a full instrument view.");
+      if (light.length && await page.locator("#light figure[data-view='0 0 1022 600']").count() !== 1)
+        throw Error("The brightness tutorial needs a full instrument view.");
       for (const id of expected) {
         if (await page.locator("section#" + id).count() !== 1) throw Error("Missing or repeated section " + id);
       }
@@ -104,15 +108,19 @@ async function printGuide(browser, version, {source, output, features}) {
 }
 
 // The README uses exact, integer magnifications. Do not smooth LCD lettering.
-async function renderDetails(browser) {
+async function renderDetails(browser, version) {
   const page = await browser.newPage();
   const base = path.join(root, "docs/evidence");
   try {
-    for (const [file, name, x, y, w, h, scale] of [
-      [53, "overlap", 0, 272, 152, 65, 6],
-      [71, "zoom", 0, 301, 290, 244, 3],
-    ]) {
-      const src = await fs.readFile(path.join(base, "hardware/v0.1.17", file + ".png"));
+    const shots = version === "v0.1.18" ? [
+      ["v0.1.18/zoom-cursors-v0.1.17", "v0.1.18/zoom-before-detail", 0, 398, 290, 156, 3],
+      ["v0.1.18/zoom-cursors", "v0.1.18/zoom-detail", 0, 398, 290, 156, 3],
+    ] : [
+      ["hardware/v0.1.17/53", "guide-v017-overlap", 0, 272, 152, 65, 6],
+      ["hardware/v0.1.17/71", "guide-v017-zoom", 0, 301, 290, 244, 3],
+    ];
+    for (const [file, name, x, y, w, h, scale] of shots) {
+      const src = await fs.readFile(path.join(base, file + ".png"));
       const data = await page.evaluate(async ({payload, x, y, w, h, scale}) => {
         const image = new Image();
         image.src = "data:image/png;base64," + payload;
@@ -125,7 +133,7 @@ async function renderDetails(browser) {
         ctx.drawImage(image, x, y, w, h, 0, 0, canvas.width, canvas.height);
         return canvas.toDataURL("image/png").split(",")[1];
       }, {payload:src.toString("base64"), x, y, w, h, scale});
-      await fs.writeFile(path.join(base, "guide-v017-" + name + ".png"), Buffer.from(data, "base64"));
+      await fs.writeFile(path.join(base, name + ".png"), Buffer.from(data, "base64"));
     }
   } finally { await page.close(); }
 }
@@ -154,7 +162,7 @@ async function main() {
     args:["--disable-background-networking", "--no-first-run"]
   });
   try {
-    if (version === "v0.1.17") await renderDetails(browser);
+    if (["v0.1.17", "v0.1.18"].includes(version)) await renderDetails(browser, version);
     for (const job of jobs) await printGuide(browser, version, job);
   } finally { await browser.close(); }
 }

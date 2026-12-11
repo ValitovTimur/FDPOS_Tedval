@@ -1,15 +1,15 @@
 # Oscilloscope simulator
 
-The simulator runs the same v0.1.17 image used for hardware review. You can operate the scope with a mouse or run the tests against virtual ADC samples, the 1022 × 600 LCD framebuffer and the generator output. Run the commands below from the project root. [v0.1.17 English guide](FDPOS_Tedval_v0.1.17_EN.pdf) · [v0.1.17 Russian guide](FDPOS_Tedval_v0.1.17_RU.pdf)
+The simulator runs the same v0.1.18 image used for hardware review. You can operate the scope with a mouse or run the tests against virtual ADC samples, the 1022 × 600 LCD framebuffer and the generator output. Run the commands below from the project root. [v0.1.18 English guide](FDPOS_Tedval_v0.1.18_EN.pdf) · [v0.1.18 Russian guide](FDPOS_Tedval_v0.1.18_RU.pdf)
 
-Open `local/simulator/FDPOS_Tedval.html` in a browser. The prepared file starts with **FDPOS_Tedval_v0.1.17.iso**, CRC32 **8159BC2E**. To compare it with the original firmware, load the stock ISO through **Open ISO…**. In a fresh clone, prepare the inputs and build the HTML first. [Sources](resources.md) · [Build instructions](firmware.md#build)
+Open `local/simulator/FDPOS_Tedval.html` in a browser. The prepared file starts with **FDPOS_Tedval_v0.1.18.iso**, CRC32 **22E7E565**. To compare it with the original firmware, load the stock ISO through **Open ISO…**. In a fresh clone, prepare the inputs and build the HTML first. [Sources](resources.md) · [Build instructions](firmware.md#build)
 
 ## Capture screenshots of stock and modified firmware
 
 ```powershell
 $node = '.\local\tools\simulator\node\node.exe'
 & $node tools/capture-function.cjs build/stock/DPOS350P.iso build/checks/rebuilt-function.png
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.17.iso build/checks/math-function.png --check-math
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.18.iso build/checks/math-function.png --check-math
 ```
 
 The first Node command captures the stock menu. The second saves the initial Math OFF frame, then checks the separate touch targets. The script exits with an error if the toggle color, panel contents or open layers differ from the expected result.
@@ -17,7 +17,7 @@ The first Node command captures the stock menu. The second saves the initial Mat
 For a custom sequence, supply touch coordinates in LCD pixels. The example opens the submenu with Math off, then selects CH2 − CH1. The script saves a PNG for each step alongside the first frame.
 
 ```powershell
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.17.iso build/checks/sequence.png 505,260 860,294
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.18.iso build/checks/sequence.png 505,260 860,294
 ```
 
 ## Dragging H between acquisitions
@@ -98,7 +98,7 @@ To repeat the test, run the following commands from the project root.
 
 ```powershell
 $node = ".\local\tools\simulator\node\node.exe"
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.17.iso build/checks/capture-controls.png --check-capture-controls
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.18.iso build/checks/capture-controls.png --check-capture-controls
 & $node tools/check-capture-output.cjs
 & $node tools/test-capture-output.cjs
 ```
@@ -139,7 +139,7 @@ The second command runs the stock ARM handlers and compares the rendered pixels 
 ## Battery and version readouts in System
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.17.iso build/checks/system-versions.png --check-system
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.18.iso build/checks/system-versions.png --check-system
 ```
 
 The test opens System on both images and compares pixels in the stock menu area. With the panel still open, it changes the averaged ADC code and checks the readouts and icon fill. Code 41 gives 4086 mV and the display reads `91% 4.09 V`. Code 28 gives 3658 mV and `18% 3.66 V`. The ISO computes both readings. In the model, `panel.setBatteryAdc(code)` supplies the input to the stock calibration routine. [System menu](evidence/system-versions.png) · [Low charge](evidence/system-battery-low.png) · [Readout detail](evidence/system-battery-detail.png)
@@ -195,6 +195,19 @@ The first test checks the labels and box width in the LCD pixels. The second inv
 | Color temperature | Enabling it in Function gives M the stock temperature palette. M uses its own hit density in each pane. Its markers stay brown. |
 | PNG and Screenshot | Save PNG captured the Zoom screen. Every decoded PNG pixel matched the LCD, including M. Without a card, stock Screenshot on the original R21 model hit the instruction limit while building the thumbnail. With a higher limit, the stock ISO requested a card. |
 
+## Waveform light
+
+```powershell
+$node = '.\local\tools\simulator\node\node.exe'
+& $node tools/test-waveform-light.cjs build/checks/waveform-light
+& $node tools/check-trace-visibility.cjs
+& $node tools/check-math-sweep.cjs
+```
+
+The [LCD test](../tools/test-waveform-light.cjs) uses the actual **Function** slider on one stopped 40 kHz acquisition. It records [13%](evidence/v0.1.18/normal-solid-low.png), [50%](evidence/v0.1.18/normal-solid-50.png) and [95%](evidence/v0.1.18/normal-solid-high.png) in both color modes on the main grid and in Zoom. It compares the M trace, marker, Measure digits, input buffers, scale and measurement values. A drag on the bright solid trace must select M on the main grid and in the shaded part of the overview.
+
+The simulator’s accelerated CH1 and CH2 display uses a square-root approximation and omits the traces at 0%. The real firmware can still paint signal hits at 0%. The [native comparison](../tools/check-trace-visibility.cjs) executes the stock and modified ARM painters directly at 0%, 50% and 100%, checks the Measure digit colors and verifies M’s picking color against the original Zoom blend at every slider position. Use the [sweep check](../tools/check-math-sweep.cjs) for 101 solid-trace settings in RUN and after stopping Roll. It also checks partial updates in live Roll, where the factory uses a fixed brightness setting. [Calculation and limits](firmware.md#waveform-light)
+
 ## Color temperature on M
 
 Enable **Function → Math** and **Color temperature**. The HTML executes the M density renderer from the ISO. R21 accelerates physical CH1/CH2 drawing and gives each a single color, so physical-channel colors on hardware must be checked on the instrument.
@@ -223,7 +236,9 @@ The LCD test checks the original Measure menu against stock pixel hashes, all 36
 
 The arithmetic test runs the compiled ARM code against known inputs, including unequal gains, all three operations, disabled and hidden channels, DC, pulses, sine waves, partial Roll updates, panning, interpolation and extreme sample rates and durations. The configuration test covers all five slots, full lists, invalid data and older firmware. The project simulator allows longer ARM runs while Math is on so a dense acquisition can be scanned before drawing the results.
 
-To check the crowded layout against the instrument, enable M and all 36 readings, then toggle [Cursor X](evidence/hardware/v0.1.17/68.png), [Cursor Y](evidence/hardware/v0.1.17/69.png), [both cursors](evidence/hardware/v0.1.17/70.png) and [Zoom with both cursors](evidence/hardware/v0.1.17/71.png). In Zoom with Cursor Y, entries 25–36 move to the right of the voltage panels. Switch off Cursor Y while leaving Cursor X on. All six rows should use the full width again and keep the original selection order.
+The [v0.1.17 instrument capture](evidence/hardware/v0.1.17/71.png) shows how the panels used to touch. To check the same controls on v0.1.18, enable Math and all 36 readings, then [both cursors and Zoom](evidence/v0.1.18/zoom-cursors.png). Readings 25–36 fit beside the cursor column. With both inputs enabled, six pixels separate the panels on the right and below, and another six separate the last row from the frame. Turn off Cursor X to check [Cursor Y alone](evidence/v0.1.18/zoom-y.png). Turn off Cursor Y to restore the full width while preserving the selection order.
+
+The [LCD test](../tools/test-measure.cjs) crosses each six-reading boundary in both cursor layouts. It compares gap pixels with the grid and traces before the panels were drawn, so a grid line through a gap is valid. It also checks label placement, units, row order and leaving and re-entering Zoom. The [ARM test](../tools/check-measure-values.cjs) compares the actual panel rectangles in **288 layouts** covering 1–36 readings, Cursor Y with and without Cursor X, and all four combinations of enabled inputs.
 
 ### Complex waveform check
 
@@ -248,7 +263,7 @@ The first command writes LCD frames to the specified folder. The second compares
 From the project root, run the test below to compare the bottom 48 LCD rows before opening Function and after closing it.
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.17.iso build/checks/function-restore.png --check-restore
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.18.iso build/checks/function-restore.png --check-restore
 ```
 
 The test covers four cases. It opens and closes Function with Math off, closes Function with its submenu still open after selecting an operation and enabling Math, reopens and closes Function with Math on, and closes it after changing the CH1 scale. In an earlier build, the first case left 2452 menu pixels behind. After the fix, all 49,056 pixels of the bottom bar matched their respective starting frames in all four cases. [Before and after in English](evidence/function-footer-comparison.png) · [Before and after in Russian](evidence/function-footer-comparison-ru.png)
@@ -285,4 +300,6 @@ If the matching Edge version is in `local/tools/simulator/edge/`, the script use
 
 The ADC model has a known limitation with the stock FFT in the CH1 and CH2 cards. In the v0.1.9 and v0.1.10 simulators, applied tones change both channels' time-domain samples, but the FFT input arrays contain only zeros. Testing the input spectra in this mode requires the physical instrument.
 
-The simulator checks firmware logic and digital waveforms. The [v0.1.11 hardware checklist](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8) covers residual CH1 − CH2 voltage, touch response and analog generator output. The [v0.1.17 review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10) covers the changes since v0.1.11. All 38 checks passed on the physical DPOS350P. [Hardware report and 51 screenshots](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7624689368)
+The simulator checks firmware logic and digital waveforms. The [v0.1.11 hardware checklist](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8) covers residual CH1 − CH2 voltage, touch response and analog generator output. The [v0.1.17 review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10) covers changes from v0.1.11 through v0.1.17. All 38 checks passed on the physical DPOS350P. [Hardware report and 51 screenshots](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7624689368)
+
+The owner separately confirmed [Waveform light](https://github.com/ValitovTimur/FDPOS_Tedval/issues/13) and [Zoom spacing](https://github.com/ValitovTimur/FDPOS_Tedval/issues/14) on the instrument with the [v0.1.18 image](../testing/v0.1.18/FDPOS_Tedval_v0_1_18.iso). The 101 slider positions and 288 layouts above are automated checks.

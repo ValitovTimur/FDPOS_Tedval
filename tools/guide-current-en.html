@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-contents="Contents" data-edition="v0.1.17">
+<html lang="en" data-contents="Contents" data-edition="v0.1.18">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -31,13 +31,14 @@
         <a href="#crowded"><i data-page></i> Use Zoom, cursors and Measure</a>
         <a href="#zoom"><i data-page></i> Pan and zoom all three traces</a>
         <a href="#readings"><i data-page></i> Use cursors and Color temperature</a>
+        <a href="#light"><i data-page></i> Adjust waveform brightness</a>
         <a href="#capture"><i data-page></i> Replay M through GEN OUT</a>
         <a href="#profiles"><i data-page></i> Save and recall a setup</a>
         <a href="#system"><i data-page></i> Check the battery and version</a>
         <a href="#install"><i data-page></i> Install or roll back</a>
-        <a href="https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7624689368"><i>↗</i> Hardware test report and screenshots</a>
+        <a href="https://github.com/ValitovTimur/FDPOS_Tedval#simulator-and-hardware-checks"><i>↗</i> Hardware checks</a>
       </nav>
-      <p class="from-stock">Still on factory firmware? Start with <a href="#install">installation on p. 14</a>. <a href="#system">Check the version on p. 13</a>, then <a href="#math">turn on Math on p. 2</a>.</p>
+      <p class="from-stock">Still on factory firmware? Start with <a href="#install">installation on p. 15</a>. <a href="#system">Check the version on p. 14</a>, then <a href="#math">turn on Math on p. 2</a>.</p>
       <div class="cover-footline">
         <div><b>Factory base</b>FNIRSI 20250619</div>
         <div><b>Firmware</b>FDPOS_Tedval {{version}}</div>
@@ -99,7 +100,7 @@
       </div>
       <aside class="guide-note"><b>Both controls change the same setting.</b> A hidden input still feeds M, measurements and triggering. Keep <b>Channel enable</b> on.</aside>
     </section>
-    <!-- V017_FEATURES -->
+    <!-- V018_FEATURES -->
     <section class="sheet feature" id="zoom">
       <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
       <div class="heading">
@@ -135,7 +136,7 @@
         <figure data-image="math-cursors-zoom" data-size="1022 600" data-view="0 218 572 300" aria-label="Read M in the lower Zoom pane" data-points="201,435,138,461"><div class="plate-label">Read M in the lower Zoom pane</div><figcaption>In the M panel (1), <b>V1</b> is +241 mV and <b>V2</b> is −61.9 mV. The voltage difference <b>D-V</b> is about 303 mV.</figcaption></figure>
 
         <div class="thermal-pair">
-          <figure data-image="math-temperature-off" data-size="1022 600" data-view="0 244 720 264" aria-label="Color temperature · OFF"><div class="plate-label">Color temperature · OFF</div><figcaption>The brown waveform matches the M marker.</figcaption></figure>
+          <figure data-image="math-temperature-off" data-size="1022 600" data-view="0 244 720 264" aria-label="Color temperature · OFF"><div class="plate-label">Color temperature · OFF</div><figcaption>At 50% brightness, the line matches the M marker.</figcaption></figure>
 
           <figure data-image="math-temperature-on" data-size="1022 600" data-view="0 244 720 264" aria-label="Color temperature · ON"><div class="plate-label">Color temperature · ON</div><figcaption>The trace changes color. The M marker stays brown.</figcaption></figure>
 
@@ -146,36 +147,20 @@
       <p class="after-note">Color temperature also works in both Zoom panes and in slow <b>Roll</b>. <b>X-Y mode display</b> uses CH1 and CH2. Return to the time display to see M again.</p>
     </section>
     <section class="sheet feature" id="capture">
-      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
-      <div class="heading">
-        <div class="eyebrow">Function → Capture output · Browser · GEN</div>
-        <h2>Replay a piece of M through GEN OUT</h2>
-      </div>
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>FNIRSI DPOS350P · {{version}}</span></header>
+      <div class="heading"><div class="eyebrow">Function → Capture output · Browser · GEN</div><h2>Save an M interval and replay it through GEN OUT</h2></div>
       <div class="plates">
-        <figure data-image="guide-stock-capture" style="width:115mm;margin:0 auto" data-size="1022 600" data-view="0 46 1022 516" aria-label="Factory capture panel with CH1 and CH2 source selection.">
-          <div class="plate-label">Factory firmware · Two capture sources</div>
-          <figcaption>The original CH1 and CH2 buttons also appear in this layout when Math is off.</figcaption>
-        </figure>
-        <figure data-image="capture-output-m" style="width:115mm;margin:0 auto" data-size="1022 600" data-view="0 46 1022 516" data-points="892,493,979,548 322,135,237,79 839,121,978,77" aria-label="Capture panel with the M source, C1 and C2 boundaries and save control.">
-          <div class="plate-label">With Math on · M joins CH1 and CH2</div>
-          <figcaption>Choose M (1), frame the interval with C1/C2 (2), and save it with the pink disk (3). The dark brown frame reads T-M.</figcaption>
-        </figure>
+        <figure data-image="guide-stock-capture" data-size="1022 600" data-view="0 46 1022 516" aria-label="Factory · CH1 or CH2" style="width:108mm;margin:0 auto"><div class="plate-label">Factory · CH1 or CH2</div><figcaption>Open <b>Function → Capture output</b>. With Math off, the same two source buttons appear.</figcaption></figure>
+        <figure data-image="capture-output-m" data-size="1022 600" data-view="0 46 1022 516" aria-label="Source and recording limits" data-points="892,493,979,548 322,135,237,79 839,121,978,77" style="width:108mm;margin:0 auto"><div class="plate-label">Math on · Frame and save</div><figcaption>① Choose M. ② Move C1 and C2 to the ends of the interval. ③ Tap the pink disk to save.</figcaption></figure>
       </div>
-      <div class="plates" style="margin-top:4mm">
-        <div>
-        <figure data-image="capture-output-browser" data-size="1022 600" data-view="0 31 615 177" data-points="156,89,29,53" aria-label="Saved shapes in Capture browser and blue SET label.">
-          <div class="plate-label">Select the saved interval</div>
-          <figcaption>Open <b>Browser → Capture browser</b>. Tap the thumbnail for the M recording, look for the blue <b>SET</b> mark (1), then tap <b>Return</b>.</figcaption>
-        </figure>
-        </div>
-        <div>
-          <figure data-image="capture-output-generator" data-size="1022 600" data-view="305 357 643 191" aria-label="Generator preview of the saved Math interval repeating.">
-            <div class="plate-label">Replay the shape</div>
-            <figcaption>Choose <b>GEN → waveform → Capture</b>. The selected interval becomes one period. GEN sets its frequency, Vpp and DC offset.</figcaption>
-          </figure>
-        </div>
+      <div class="plates" style="grid-template-columns:repeat(3,1fr);gap:5mm;margin-top:3mm">
+        <div><figure data-image="v0.1.18/capture-browser-return" data-size="1022 600" data-view="0 0 612 207" aria-label="Current M file above, Return button below" data-boxes="1,45,201,138"><div class="plate-label">1 · Select the saved shape</div></figure>
+          <figure data-image="v0.1.18/capture-browser-return" data-size="1022 600" data-view="0 540 612 60" aria-label="Current M file above, Return button below" data-boxes="2,542,165,55" style="margin-top:1mm"><figcaption>Open <b>Browser → Capture browser</b>. Tap the thumbnail (here 3). The blue <b>SET</b> marks the active shape. Tap <b>Return</b> at the bottom left.</figcaption></figure></div>
+        <div><figure data-image="v0.1.18/capture-gen-before" data-size="1022 600" data-view="302 356 650 244" aria-label="Square waveform name and pink GEN card" data-boxes="306,519,639,29 669,555,132,42"><div class="plate-label">2 · Open the waveform list</div><figcaption>Tap the pink <b>GEN</b> card on the scope’s bottom bar. In the generator panel, tap the waveform name directly below the preview (here <b>Square</b>).</figcaption></figure></div>
+        <div><figure data-image="v0.1.18/capture-gen-choose" data-size="1022 600" data-view="304 106 645 247" aria-label="Waveform menu with Capture in its bottom-right corner" data-boxes="811,287,117,46"><div class="plate-label">3 · Choose Capture</div></figure>
+          <figure data-image="v0.1.18/capture-gen-active" data-size="1022 600" data-view="305 376 643 123" aria-label="Preview of repeating selected Math shape" style="margin-top:1mm"><figcaption>Tap <b>Capture</b> at the bottom right. GEN now previews the saved shape. Set its frequency, amplitude and offset.</figcaption></figure></div>
       </div>
-      <p class="after-note">Changing M’s position or V/div leaves the recorded shape intact. Factory captures still play. Two-point files retain both ends, and flat captures play at the GEN offset.</p>
+      <p class="after-note">A single interval becomes one period at GEN OUT. Moving M or changing its V/div leaves the saved shape unchanged. Factory recordings still play.</p>
     </section>
     <section class="sheet feature" id="profiles">
       <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
@@ -207,7 +192,7 @@
         <h2>Check the battery and the installed firmware</h2>
       </div>
       <div class="big-view">
-        <figure data-image="hardware/v0.1.17/21" data-size="1022 600" data-view="0 0 1022 600" data-points="110,110,55,30 453,491,378,540" aria-label="Full DPOS350P screen with the System menu open and its footer beneath Disk formatting.">
+        <figure data-image="v0.1.18/system" data-size="1022 600" data-view="0 0 1022 600" data-points="110,110,55,30 453,491,378,540" aria-label="Full DPOS350P screen with the System menu open and its footer beneath Disk formatting.">
           <figcaption>Open <b>System</b> (1) at the top left. The status line (2) sits beneath <b>Disk formatting</b>, just above the channel controls.</figcaption>
         </figure>
         <div class="stack">
@@ -215,7 +200,7 @@
             <div class="plate-label">Factory firmware</div>
             <figcaption>The factory menu ends at Disk formatting.</figcaption>
           </figure>
-          <figure data-image="hardware/v0.1.17/21" data-size="1022 600" data-view="0 528 387 22" aria-label="Enlarged battery and firmware line.">
+          <figure data-image="v0.1.18/system" data-size="1022 600" data-view="0 528 387 22" aria-label="Enlarged battery and firmware line.">
             <div class="plate-label">With FDPOS_Tedval · Detail</div>
             <figcaption>The blue fill and <b>91%</b> show estimated charge. The scope reads <b>4.09 V</b> at the battery.</figcaption>
           </figure>
@@ -228,28 +213,25 @@
       </div>
     </section>
     <section class="sheet feature" id="install">
-      <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
-      <div class="heading">
-        <div class="eyebrow">Firmware · Installation and rollback</div>
-        <h2>Install {{version}} or return to FNIRSI firmware</h2>
-      </div>
+      <header class="top"><span class="brand">FDPOS_Tedval</span><span>FNIRSI DPOS350P · {{version}}</span></header>
+      <div class="heading"><div class="eyebrow">Installation and factory rollback</div><h2>Install {{version}} or return to FNIRSI firmware</h2></div>
       <div class="tour-files">
-        <div><b>FDPOS_Tedval {{version}}</b><a href="https://raw.githubusercontent.com/ValitovTimur/FDPOS_Tedval/16de13bc125c5445d51e9fe77a833cb4ac54198c/testing/v0.1.17/FDPOS_Tedval_v0_1_17.iso"><code>{{flashName}}</code></a></div>
-        <div><b>Factory firmware 20250619</b><a href="https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/DPOS350P-FNIRSI-2025619.iso"><code>DPOS350P-FNIRSI-2025619.iso</code></a></div>
+        <div><b>Download the update</b><a href="https://raw.githubusercontent.com/ValitovTimur/FDPOS_Tedval/9dc140242838b19e4f42b6312f91648f703ca954/testing/v0.1.18/FDPOS_Tedval_v0_1_18.iso"><code>{{flashName}}</code></a></div>
+        <div><b>Download factory firmware</b><a href="https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/DPOS350P-FNIRSI-2025619.iso"><code>DPOS350P-FNIRSI-2025619.iso</code></a></div>
       </div>
       <ol class="guide-steps">
-        <li><strong>Back up the instrument</strong><p>Open <b>System → USB connect</b>, connect the scope to your PC and copy the recordings and other files you want to keep. If migrating from community R21, back up DPOSPC.BIN and remove it from the scope drive if present.</p></li>
-        <li><strong>Copy the chosen image</strong><p>Place the ISO for your chosen firmware in the root of the scope drive as its only update ISO. Keep its downloaded name. The loader expects the first dot to be followed by <b>iso</b>.</p></li>
-        <li><strong>Restart and verify</strong><p>Safely eject the drive, exit <b>USB connect</b>, unplug USB and power-cycle. Wait for the update to finish. For the mod, check <b>System</b> for {{version}}. After a factory rollback, check that <b>Function</b> has no Math row. Remove the ISO after a successful update.</p></li>
+        <li><strong>Back up the scope</strong><p>Open <b>System → USB connect</b>, connect the scope to your PC and back up your recordings and screenshots. If migrating from community R21, back up DPOSPC.BIN and remove it from the scope drive if present.</p></li>
+        <li><strong>Copy one ISO</strong><p>Use the download links above. Keep just the chosen ISO in the root of the scope drive and retain its filename. The factory filename uses 2025619 for 19 June 2025, shown as 20250619 on screen.</p></li>
+        <li><strong>Restart and verify</strong><p>Safely eject, exit USB connect, unplug USB and power-cycle. Wait for the update to finish. Check the version in System. After rollback, the Math row disappears from Function. Reopen USB connect and remove the ISO after verifying the update.</p></li>
       </ol>
       <div class="toolbar-inset install-proof">
-        <figure data-image="hardware/v0.1.17/21" data-size="1022 600" data-view="0 482 387 65" aria-label="System footer identifying the stock base and this firmware build.">
-          <div class="plate-label">Check the installed version</div>
-          <figcaption>The modified scope shows both version names below Disk formatting.</figcaption>
+        <figure data-image="v0.1.18/system" data-size="1022 600" data-view="0 482 387 65" aria-label="Open System and look below Disk formatting">
+          <div class="plate-label">Open System and look below Disk formatting</div>
+          <figcaption><b>FNIRSI 20250619 / FDPOS_Tedval_v0.1.18</b><br>You can read this line without opening Disk formatting.</figcaption>
         </figure>
-        <div class="compact"><h3>Project and upstream work</h3>
-          <p>Marcos Rocha’s stock firmware reconstruction provides the build base. S. N. Patsinko’s DPOS350P-JS runs the simulator, and his R21 work supplies the battery charge curve.</p>
-          <p><a href="https://github.com/ValitovTimur/FDPOS_Tedval#upstream-credits">Full upstream credits</a> · <a href="https://github.com/ValitovTimur/FDPOS_Tedval/releases">Published releases</a> · <a href="https://github.com/ValitovTimur/FDPOS_Tedval/issues">Issue tracker</a></p>
+        <div class="compact"><h3>Project credits and verification</h3>
+          <p>Marcos Rocha reconstructed the factory firmware. S. N. Patsinko (Serhii74) developed the DPOS350P-JS simulator and the battery charge curve used in R21.</p>
+          <p><a href="https://github.com/ValitovTimur/FDPOS_Tedval#upstream-credits">Upstream credits</a> · <a href="https://github.com/ValitovTimur/FDPOS_Tedval#simulator-and-hardware-checks">Hardware checks</a> · <a href="https://github.com/ValitovTimur/FDPOS_Tedval/releases">Releases</a> · <a href="https://github.com/ValitovTimur/FDPOS_Tedval/issues">Issues</a></p>
         </div>
       </div>
     </section>

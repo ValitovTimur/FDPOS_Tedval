@@ -1,8 +1,8 @@
 # Math trace M
 
-M is the third trace on the grid. It shows the sum or difference of simultaneous CH1 and CH2 samples. Use the same gestures, V/div steps, Zoom, Roll, color temperature, cursors, all 12 automatic measurements and **Capture output** as for the input traces. The brown flag and readouts follow the scope’s own layout, fonts and controls. Probe, coupling and trigger source settings belong to the physical inputs.
+M is the third trace on the grid. It shows the sum or difference of simultaneous CH1 and CH2 samples. Use the same gestures, V/div steps, Zoom, Roll, waveform brightness, color temperature, cursors, all 12 automatic measurements and **Capture output** as for the input traces. The brown flag and readouts follow the scope’s own layout, fonts and controls. Probe, coupling and trigger source settings belong to the physical inputs.
 
-[Owner’s guide in English](FDPOS_Tedval_v0.1.17_EN.pdf) · [Russian edition](FDPOS_Tedval_v0.1.17_RU.pdf) · [38/38 hardware checks and 51 screenshots](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7624689368)
+[Owner’s guide in English](FDPOS_Tedval_v0.1.18_EN.pdf) · [Russian edition](FDPOS_Tedval_v0.1.18_RU.pdf) · [v0.1.17 hardware report with 38/38 checks and 51 screenshots](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7624689368)
 
 ## Startup settings
 
@@ -10,7 +10,7 @@ The switch on the **Function → Math** row enables the calculated trace and its
 
 ## Controls
 
-With a factory or older profile, the main grid shows the enabled input channels. Open **Function** and find **Math** between **Color temperature** and **X-Y mode display**. The switch and the arrow have separate touch targets.
+With a factory profile or one saved before v0.1.8, the main grid shows the enabled input channels. Open **Function** and find **Math** between **Color temperature** and **X-Y mode display**. The switch and the arrow have separate touch targets.
 
 | Action | Result |
 | --- | --- |
@@ -24,6 +24,7 @@ With a factory or older profile, the main grid shows the enabled input channels.
 | Tap **+** or **−** with M selected | **+** selects a smaller V/div value and **−** a larger one. Both input scales and the zero level of M stay in place. |
 | Tap or hold the right-hand M selector | Control returns to the last selected physical channel. Switching Math off also returns control to that input. |
 | Drag the M marker up or down | The zero level and trace move together. The waveform shape, its scale and the CH1/CH2 positions are preserved. |
+| Drag **Waveform light** at the top of **Function** | Changes the trace brightness on the main grid and in Zoom. The M flag, V/div text and Measure numbers keep their colors. |
 
 The wide button at the top selects **CH1 + CH2**. The two buttons below show **CH1 − CH2** and **CH2 − CH1** in full. At the left edge of the grid the marker reads **M+** for addition and **M−** for either subtraction. Its design color is brown, `#B97A57`. With **Color temperature** off, the line is also brown. With the setting on, the line color reflects how often M passes through each part of the screen. The marker keeps its brown fill and operation sign in either mode.
 
@@ -43,7 +44,7 @@ From v0.1.16, open [Function](evidence/label-variants-function.png), tap the [Ma
 
 The same choice applies to [M+](evidence/label-variants-sum.png) and [M−](evidence/label-variants-grid.png) on the main grid, [both Zoom panes](evidence/label-variants-zoom.png) and Roll. A change to M’s scale updates the value immediately. Drag the flag or its caption to move M. Where a cursor crosses the extra text, the cursor takes priority. If a hidden input shares the same level, the eye and the value move apart.
 
-You can choose a style while Math is off. Use **System → Configuration settings → Save configuration** to store it in any of the five slots. **Read configuration** and **Power-on configuration** restore that slot’s style. Older slots and damaged style records use A and retain any valid Math settings.
+You can choose a style while Math is off. Use **System → Configuration settings → Save configuration** to store it in any of the five slots. **Read configuration** and **Power-on configuration** restore that slot’s style. Slots saved before v0.1.16 and damaged style records use A and retain any valid Math settings.
 
 ## Source trace visibility
 
@@ -98,9 +99,17 @@ These settings apply to the Y(t) display, including Zoom.
 - On first use, M takes the larger numerical V/div setting of the enabled inputs. With one input enabled, it uses that input's scale. With both off, it uses the current CH1 setting. You can then change M independently with **+** and **−** in a 1–2–5 sequence from 2 mV/div to 2000 V/div. M has no probe of its own, so it covers the full range of the stock channel settings. Additional presses at either limit keep that value. For example, input scales of 200 mV/div and 1 V/div give M an initial scale of 1 V/div. The Math panel shows M's current scale. It also appears under the right-hand selector when M is selected.
 - In Zoom, the upper pane shows the acquisition overview and the lower pane shows the selected interval. **HOR** controls the lower pane's time scale. In STOP you can change the interval, operation, position and M scale using the same record. Both M markers share one zero level that carries over when you leave Zoom. X-Y mode temporarily hides M. Returning to Y(t) restores it. [Zoom screen](evidence/zoom-math.png)
 
+## Waveform light
+
+Open [**Function**](evidence/v0.1.18/function-light.png) and move the **Waveform light** slider at the top. With **Color temperature** off, the line gets darker or lighter. At the factory setting of **50%**, it matches the brown M marker. The marker, its scale label and the numbers along the bottom keep the same color at every setting.
+
+Try it on a stopped acquisition. Compare [13%](evidence/v0.1.18/normal-solid-low.png), [50%](evidence/v0.1.18/normal-solid-50.png) and [95%](evidence/v0.1.18/normal-solid-high.png). The M line changes brightness while its Vpp stays at **640 mV** and its RMS at **226 mV**. You can still drag the line itself, including in the shaded part of the Zoom overview.
+
+The slider also works with [Color temperature in Zoom](evidence/v0.1.18/zoom-heat-high.png). During a live **Roll** sweep the instrument uses a fixed brightness setting for all three traces. Press **STOP** to apply the slider to the frozen sweep.
+
 ## Math color temperature
 
-**Function → Color temperature** controls CH1, CH2 and M together. On the main grid and in both Zoom panes, the color of M depends on how often the calculated sum or difference passes through each part of the screen. Rare hits use the cool end of the stock palette, frequent hits the warm end. **Waveform light** controls brightness. Switching color temperature off restores the brown trace. The operation, zero and scale apply in both modes.
+**Function → Color temperature** controls CH1, CH2 and M together. On the main grid and in both Zoom panes, the color of M depends on how often the calculated sum or difference passes through each part of the screen. Rare hits use the cool end of the stock palette, frequent hits the warm end. Switching color temperature off restores the brown trace. The operation, zero and scale apply in both modes.
 
 With identical inputs, **CH1 − CH2** concentrates around M's zero level. Switching to **CH1 + CH2** on the same record produces a curve with twice the input voltage. The firmware recalculates the colors for the selected operation. [Color and density calculation](../src/math_heat.c)
 
@@ -117,7 +126,7 @@ Turn on **Function → Math** and open [Measure](evidence/measure-on.png). Selec
 | T+, T− | T+, T− | High and low pulse widths |
 | Du+, Du− | Dt+, Dt− | High and low duty cycle in percent |
 
-Each tap appends a reading to the bottom row, then to the next row above it after six readings. Removing one closes the gap. Selecting it again puts it last. **Save configuration** stores the complete order in the chosen slot. **Read configuration** and **Power-on configuration** restore it. With Math off, the original CH1/CH2 layout appears and M keeps its places in the saved order. A profile from an earlier version starts with its own CH1/CH2 readings and no M measurements.
+Each tap appends a reading to the bottom row, then to the next row above it after six readings. Removing one closes the gap. Selecting it again puts it last. **Save configuration** stores the complete order in the chosen slot. **Read configuration** and **Power-on configuration** restore it. With Math off, the original CH1/CH2 layout appears and M keeps its places in the saved order. A profile saved before v0.1.17 starts with its own CH1/CH2 readings and no M measurements. Profiles saved in v0.1.17 retain their M measurements and list order in v0.1.18.
 
 M is measured after adding or subtracting paired samples. For example, two identical signals cancel in **CH1 − CH2** and double in **CH1 + CH2**. An input hidden with the eye still contributes. A disabled input contributes zero. Moving M vertically or changing its V/div does not change the measured voltages.
 
@@ -127,15 +136,17 @@ The sample window covers the main timebase, limited to available data. At 1 ms/d
 
 1. Open [Measure with Math on](evidence/hardware/v0.1.17/62.png) and select all 12 readings for each trace. The [six rows](evidence/hardware/v0.1.17/66.png) fill from the bottom up, six values per row.
 2. Enable [Cursor X and Cursor Y](evidence/hardware/v0.1.17/70.png). The left column makes room for HOR, CH1, CH2 and M by reducing the spacing between lines. The voltage digits use the smaller factory font when necessary.
-3. Enter [Zoom](evidence/hardware/v0.1.17/71.png). The overview takes up the top of the grid. To leave the cursor column clear, readings 25–36 use narrower cells to its right. The first 24 keep their positions. The order and selection stay unchanged.
+3. Enter [Zoom](evidence/v0.1.18/zoom-cursors.png). The overview takes up the top third of the grid. Readings 1–24 fill four rows below the cursor panels. Readings 25–36 fit to their right in two narrower rows. The order and selection stay unchanged.
 
-The upper rows only need this offset in Zoom with Cursor Y active. Leaving Zoom or turning off Cursor Y gives them the full width again. [Simulator comparison](evidence/measure-zoom-cursors.png)
+Compare the same screen in [v0.1.17](evidence/v0.1.18/zoom-cursors-v0.1.17.png) and [v0.1.18](evidence/v0.1.18/zoom-cursors.png). In the new layout, a six-pixel gap separates the cursor panels from the readings on the right and below. A matching gap separates the bottom row from the grid border. The table also adjusts when you select fewer readings or leave [only Cursor Y](evidence/v0.1.18/zoom-y.png) on. Turning off Cursor Y or leaving Zoom restores the full row width.
+
+**Reading the two sets of numbers.** In the [v0.1.18 frame](evidence/v0.1.18/zoom-cursors.png), H1 and H2 are six horizontal divisions apart. The stock HOR panel uses the overview scale of 5 µs/div even though the lower pane displays 2 µs/div. It reports **D-T = 30 µs** and its reciprocal, **D-F = 33.33 kHz**. The brown Measure cells give **T = 25 µs** and **F = 40 kHz** from the acquired waveform. In the M cursor panel, V1 and V2 are **1.99 V** apart on the M scale. The waveform’s maximum and minimum are +320 and −320 mV, so Measure reports **Vpp = 640 mV**.
 
 ### Why a 1 kHz waveform can read 3 kHz
 
 **F** counts cycles detected by level crossings. A sine wave usually crosses the middle of its range once in each direction per period. When added to a square wave, the same sine can cross the threshold several more times as the phase shifts. The counter can then see three short cycles inside one repeating shape. It has no way to identify which spectral component you meant to measure.
 
-Compare [1 kHz on all three traces](evidence/hardware/v0.1.17/66.png) with [M at 2.962 kHz and 337.7 µs](evidence/hardware/v0.1.17/70.png). In both captures the brown pattern repeats once per division at 1 ms/div. In the second, near opposite phase, the extra crossings are visible. The tester saved the result with **Capture output**, replayed it with **GEN → Capture** at **1,000 Hz**, **0.600 Vpp** and zero offset, and fed it into CH1. The original CH1 measurement showed **3.015 kHz** and **331.7 µs**. The whole pattern still repeated every 1 ms. The two counters showed the same limitation on this signal. The separate Zoom example above is another live acquisition. Its 1.333 kHz reading illustrates how the count can vary as the phase drifts.
+Compare [1 kHz on all three traces](evidence/hardware/v0.1.17/66.png) with [M at 2.962 kHz and 337.7 µs](evidence/hardware/v0.1.17/70.png). In both captures the brown pattern repeats once per division at 1 ms/div. In the second, near opposite phase, the extra crossings are visible. The tester saved the result with **Capture output**, replayed it with **GEN → Capture** at **1,000 Hz**, **0.600 Vpp** and zero offset, and fed it into CH1. The original CH1 measurement showed **3.015 kHz** and **331.7 µs**. The whole pattern still repeated every 1 ms. The two counters showed the same limitation on this signal. Another [Zoom capture from that instrument test](evidence/hardware/v0.1.17/71.png) reads 1.333 kHz as the phase drifts.
 
 To measure the repetition rate, freeze the trace and put the two **Cursor X** lines on matching features one complete pattern apart. For a clearer reading, span several repeats and divide their count by the elapsed time. [Experiment, settings and explanation](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7625755585)
 

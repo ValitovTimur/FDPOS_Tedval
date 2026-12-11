@@ -10,7 +10,7 @@
 
 | Version | Firmware | Illustrated guides |
 | --- | --- | --- |
-| **v0.1.17** · tested on hardware, awaiting release approval | [Tested ISO](testing/v0.1.17/FDPOS_Tedval_v0_1_17.iso) · [What’s new](docs/releases/v0.1.17.md) · [38 of 38 checks passed](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10) · [Test report and 51 screenshots](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7624689368) | Owner’s guide · All additions since FNIRSI 20250619 [EN](docs/FDPOS_Tedval_v0.1.17_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.17_RU.pdf)<br>What’s new in v0.1.17 compared with v0.1.11 [EN](docs/FDPOS_Tedval_Whats_New_in_v0.1.17_since_v0.1.11_EN.pdf) · [RU](docs/FDPOS_Tedval_Whats_New_in_v0.1.17_since_v0.1.11_RU.pdf) |
+| **v0.1.18** · tested on hardware, awaiting release approval | [Tested ISO](testing/v0.1.18/FDPOS_Tedval_v0_1_18.iso) · [What’s new](docs/releases/v0.1.18.md) · [Brightness](https://github.com/ValitovTimur/FDPOS_Tedval/issues/13#issuecomment-7629323231) · [Zoom layout](https://github.com/ValitovTimur/FDPOS_Tedval/issues/14#issuecomment-7629326724) | Owner’s guide · All additions since FNIRSI 20250619 [EN](docs/FDPOS_Tedval_v0.1.18_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.18_RU.pdf)<br>What’s new in v0.1.18 compared with v0.1.11 [EN](docs/FDPOS_Tedval_Whats_New_in_v0.1.18_since_v0.1.11_EN.pdf) · [RU](docs/FDPOS_Tedval_Whats_New_in_v0.1.18_since_v0.1.11_RU.pdf) |
 | **v0.1.11** · latest release | [Update ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/FDPOS_Tedval_v0_1_11.iso) · [Release and rollback image](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11) · [Hardware checklist](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8) · [SHA-256](docs/firmware.md#build) | Owner’s guide [EN](docs/FDPOS_Tedval_v0.1.11_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_RU.pdf)<br>Changes since v0.1.9 [EN](docs/FDPOS_Tedval_v0.1.11_changes_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_changes_RU.pdf) |
 | **v0.1.9** · previous release | [Update and factory rollback images](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9) | [English PDF](docs/FDPOS_Tedval_v0.1.9_EN.pdf) · [Russian PDF](docs/FDPOS_Tedval_v0.1.9_RU.pdf) |
 
@@ -20,7 +20,7 @@
 
 ## What changed from factory firmware
 
-FDPOS_Tedval builds on FNIRSI **20250619**. The walkthrough below covers the changes through **v0.1.17** and combines captures from the [physical instrument](docs/evidence/hardware/v0.1.17/) and the simulator. The scope calculates M from simultaneous samples of its two inputs. The waveform tools work the same way across all three traces. Probe attenuation, input coupling and trigger source still belong to the physical inputs.
+FDPOS_Tedval builds on FNIRSI **20250619**. The walkthrough below covers the changes through **v0.1.18** and combines captures from the [physical instrument](docs/evidence/hardware/v0.1.17/) and the simulator. The scope calculates M from simultaneous samples of its two inputs. The waveform tools work the same way across all three traces. Probe attenuation, input coupling and trigger source still belong to the physical inputs.
 
 | On the scope | What you can do |
 | --- | --- |
@@ -29,7 +29,7 @@ FDPOS_Tedval builds on FNIRSI **20250619**. The walkthrough below covers the cha
 | [Trace visibility](#show-only-the-traces-you-need) | Hide one or both waveforms without interrupting acquisition. [Recognize hidden inputs even when the markers overlap.](#when-the-markers-meet) |
 | [Zoom](#zoom-in-and-navigate) | Retain your timebase, move the selection window and reposition traces. [Pan all three traces together](#horizontal-panning-in-v0110) or [scroll with only M visible](#pan-with-only-math-visible-in-v0111). |
 | [Measure](#automatic-measurements-for-m) · [Cursors](#voltage-cursors-and-color-temperature) | Use the same 12 automatic measurements on each channel. [Keep all 36 readings visible alongside both cursor sets in Zoom.](#zoom-with-both-cursors-and-all-36-readings) |
-| [Color temperature](#voltage-cursors-and-color-temperature) | See which calculated voltage levels occur most often. |
+| [Waveform light](#adjust-the-brightness-of-m) · [Color temperature](#voltage-cursors-and-color-temperature) | Adjust all three traces together or use colors to show how often M reaches each level. |
 | [Configuration settings](#save-and-load-a-configuration) | Restore Math, trace visibility, label style and measurement order at startup. |
 | [Capture output → Browser → GEN](#capture-an-interval-for-the-generator) | Save an interval of M and replay it. Use factory recordings and play short or constant waveforms. |
 | [System](#check-the-battery-and-firmware) | Read the battery charge, measured voltage and both firmware versions. |
@@ -38,13 +38,13 @@ FDPOS_Tedval builds on FNIRSI **20250619**. The walkthrough below covers the cha
 
 Open **System** and look below **Disk formatting**. The battery icon and percentage give a quick estimate of remaining charge. The voltage beside them is the measured battery voltage. The black text on the right identifies the FNIRSI base and the installed modification.
 
-![The full DPOS350P display with System open. The battery and firmware row is at the bottom of the left menu, directly below Disk formatting.](docs/evidence/hardware/v0.1.17/21.png)
+![The full DPOS350P display with System open. The battery and firmware row is at the bottom of the left menu, directly below Disk formatting.](docs/evidence/v0.1.18/system.png)
 
-*The scope above is running v0.1.17. The last row of the open menu shows **91%** and **4.09 V** on the left, with **FNIRSI 20250619** and **FDPOS_Tedval_v0.1.17** on the right.*
+*This simulator frame shows v0.1.18. The last row of the open menu shows **91%** and **4.09 V** on the left, with **FNIRSI 20250619** and **FDPOS_Tedval_v0.1.18** on the right.*
 
-![Close-ups of the System footer at 91 percent and 4.09 V, and at 18 percent and 3.66 V](docs/evidence/system-battery-detail.png)
+![Close-ups of the System footer at 91 percent and 4.09 V, and at 18 percent and 3.66 V](docs/evidence/v0.1.18/system-detail.png)
 
-*The enlarged examples from v0.1.9 show how the blue fill changes with the estimated charge. The right-hand version follows the installed build.*
+*Both examples use v0.1.18. As the estimated charge drops, the blue fill shrinks. The firmware identifiers stay on the right.*
 
 ### Choose a Math operation
 
@@ -116,7 +116,7 @@ To recreate the selection shown above, choose **CH1 − CH2**, open **Measure** 
 
 ![The ordered readings on the waveform screen](docs/evidence/measure-grid.png)
 
-A seventh reading starts a row above the first six. Turn a reading off and back on to [move it to the end](docs/evidence/measure-reordered.png). Switching Math off temporarily hides its readings. Switching it back on restores their places. [All 36 readings](docs/evidence/measure-full.png) · [Zoom with both cursors](docs/evidence/measure-zoom-cursors.png) · [Measurement details](docs/math.md#automatic-measurements)
+A seventh reading starts a row above the first six. Turn a reading off and back on to [move it to the end](docs/evidence/measure-reordered.png). Switching Math off temporarily hides its readings. Switching it back on restores their places. [All 36 readings](docs/evidence/measure-full.png) · [Zoom with both cursors](docs/evidence/v0.1.18/zoom-cursors.png) · [Measurement details](docs/math.md#automatic-measurements)
 
 **Reading frequency on complex waveforms.** If the signal crosses the measurement threshold several times per repeat, **F** may read higher than the repetition rate. This can happen on a physical input as well as M. Place the X cursors on the same feature in two consecutive repeats and read **D-T** to check the period. [1 kHz capture and playback experiment](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7625755585)
 
@@ -130,18 +130,37 @@ Turn on **Math** and **Cursor Y**. Drag V1 and V2 to two features on the trace. 
 
 Turn on **Function → Color temperature** to see how often **the calculated result** reaches a level. Frequent values appear warm and rare values appear cool. The marker stays brown. Switching the option off returns the line to brown. This works in the main view, Zoom and Roll. [Frequent and rare levels on M](docs/evidence/math-temperature-density.png)
 
+### Adjust the brightness of M
+
+**New in v0.1.18.** Switch on **Math**. At the top of **Function**, drag **Waveform light** to the left to dim the traces or to the right to brighten them. At 50%, the solid M line matches the brown marker. The marker, scale label and Measure digits keep their colors as you adjust the slider.
+
+![Function open with the Waveform light slider at 50 percent, Color temperature off and Math on](docs/evidence/v0.1.18/function-light.png)
+
+| Waveform light at 13% | Waveform light at 95% |
+| --- | --- |
+| ![Dimmer traces, with M at 640 mV peak to peak and 226 mV RMS](docs/evidence/v0.1.18/normal-solid-low.png) | ![Brighter traces with the same M measurements](docs/evidence/v0.1.18/normal-solid-high.png) |
+
+*The same stopped record in the simulator, with CH1 − CH2 selected. The brown line gets brighter. Its measured values stay at **640 mV Vpp** and **226 mV RMS**.*
+
+The slider also works in [both Zoom panes](docs/evidence/v0.1.18/zoom-solid-high.png) and with [Color temperature](docs/evidence/v0.1.18/zoom-heat-high.png). During a live **Roll** sweep the instrument uses fixed brightness. Stop the sweep to adjust it. [Examples and verification](https://github.com/ValitovTimur/FDPOS_Tedval/issues/13#issuecomment-7629323231)
+
 ### Zoom with both cursors and all 36 readings
 
-Select all 12 measurements on each channel, enable **Cursor X** and **Cursor Y**, then open **Zoom**. Compare the [main grid on the instrument](docs/evidence/hardware/v0.1.17/70.png) with the same set of tools in Zoom below.
+With Math on, clear the blue buttons in **Measure**, then select all 12 readings for CH1, CH2 and M in that order. Enable **Cursor X** and **Cursor Y** and tap **Zoom**.
 
-![DPOS350P with the overview on top, the magnified interval below and all four cursor panels beside 36 measurements](docs/evidence/hardware/v0.1.17/71.png)
+![DPOS350P with the overview on top, the magnified interval below and all four cursor panels beside 36 measurements](docs/evidence/v0.1.18/zoom-cursors.png)
 
-*The upper pane keeps the 1 ms/div overview. The lower pane shows the selected interval at 500 µs/div. The two panes share the same signal record.*
+*Both panes show the same record. The overview is at 5 µs/div and the detail at 2 µs/div.*
 
-![Close-up of the cursor column and the two upper measurement rows starting to its right](docs/evidence/guide-v017-zoom.png)
+**Read the left column as cursor spacing.** HOR uses the overview scale. Six divisions between H1 and H2 give **D-T = 30 µs** and **D-F = 33.33 kHz** (1/D-T). The brown Measure row gives the waveform’s own **F = 40 kHz** and **T = 25 µs**. Likewise, **D-V = 1.99 V** is the distance between the Y cursors on the M scale. The waveform spans **640 mV Vpp**.
+
+| v0.1.17 · The first cyan row touches the M panel | v0.1.18 · Equal space below and to the right |
+| --- | --- |
+| ![The lower corner before the spacing fix](docs/evidence/v0.1.18/zoom-before-detail.png) | ![Six pixels on each side of the cursor panel and above the grid border](docs/evidence/v0.1.18/zoom-detail.png) |
 
 - **Down the left edge**, HOR gives the time readings. CH1, CH2 and M each show V1, V2 and D-V. As space tightens, the cursor panels use shorter rows and compact voltage digits.
-- **Across the bottom**, the first 24 readings keep their usual positions. With Zoom and Cursor Y active, readings 25–36 start to the right of the cursor column in narrower cells. The selection order stays the same.
+- **Across the bottom**, the first 24 readings use the full width. With Zoom and Cursor Y active, readings 25–36 fit to the right of the cursor column. All six columns keep their tap order.
+- **New in v0.1.18.** In this layout there are six pixels of space below the cursor panels, six to their right and six above the bottom border. Shorter lists and [Cursor Y alone](docs/evidence/v0.1.18/zoom-y.png) use the actual cursor height. [Before and after](https://github.com/ValitovTimur/FDPOS_Tedval/issues/14#issuecomment-7629326724)
 
 Exit Zoom to return to the full-width rows. M’s automatic measurements use the overview interval, so moving just the Zoom window leaves that measurement interval unchanged.
 
@@ -178,7 +197,7 @@ Hide both input traces under **Function → Math → Display**. Drag sideways on
 
 ## Install on the DPOS350P
 
-For the latest published release, download [FDPOS_Tedval_v0_1_11.iso](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/FDPOS_Tedval_v0_1_11.iso). The [tested v0.1.17 image](https://raw.githubusercontent.com/ValitovTimur/FDPOS_Tedval/16de13bc125c5445d51e9fe77a833cb4ac54198c/testing/v0.1.17/FDPOS_Tedval_v0_1_17.iso) includes the newer features shown above. Choose one image.
+For the latest published release, download [FDPOS_Tedval_v0_1_11.iso](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/FDPOS_Tedval_v0_1_11.iso). The [tested v0.1.18 image](https://raw.githubusercontent.com/ValitovTimur/FDPOS_Tedval/9dc140242838b19e4f42b6312f91648f703ca954/testing/v0.1.18/FDPOS_Tedval_v0_1_18.iso) includes the newer features shown above. Choose one image.
 
 Open **System → USB connect** and back up the instrument files you want to keep. Copy the ISO to the root of the oscilloscope drive with its original filename. Keep just one ISO in the root. Eject the drive, exit **USB connect**, disconnect the cable and power-cycle the oscilloscope. After the update, [check the System footer](#check-the-battery-and-firmware) for `FNIRSI 20250619` and the version you installed.
 
@@ -203,6 +222,8 @@ In a prepared checkout, open `local/simulator/FDPOS_Tedval.html` in a browser. T
 Simulator tests cover all three operations, disabled and hidden inputs, gestures, scales, cursors, profiles and the **Capture output → Capture browser → GEN** workflow across a restart. For v0.1.11, the tester completed all 29 steps on a physical DPOS350P, including Math-only panning, generator playback and factory rollback. [Hardware checklist for v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8)
 
 All [38 checks for v0.1.17](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10) passed on a physical DPOS350P. The [hardware report](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7624689368) groups the 51 screenshots by check, including overlapping markers, the five label styles, and Zoom with every measurement enabled.
+
+The owner then verified both v0.1.18 fixes on the instrument. The [Waveform light report](https://github.com/ValitovTimur/FDPOS_Tedval/issues/13#issuecomment-7629323231) and [Zoom spacing report](https://github.com/ValitovTimur/FDPOS_Tedval/issues/14#issuecomment-7629326724) link the tested ISO and show matching simulator frames. Automated tests checked all 101 slider positions and 288 Zoom layouts.
 
 ## Issue tracker
 
@@ -229,7 +250,7 @@ Each published release includes two illustrated guides. Publish each guide as a 
 
 Between releases, report each completed firmware change in a **Markdown comment on its GitHub issue**. Describe what changed and how to try it, and include screenshots showing the result. Add a before-and-after pair when the difference becomes clearer side by side.
 
-Generate the PDFs during release preparation. Name the comparison on the cover, in the PDF title and in the filename using both release numbers. For example, **What’s new in v0.1.17 compared with v0.1.11**. Keep the owner’s guide focused on additions to the original instrument. Keep investigations that confirm factory behavior in the relevant issue.
+Generate the PDFs during release preparation. Name the comparison on the cover, in the PDF title and in the filename using both release numbers. For example, **What’s new in v0.1.18 compared with v0.1.11**. Keep the owner’s guide focused on additions to the original instrument. Keep investigations that confirm factory behavior in the relevant issue.
 
 ### First-time reader review
 
@@ -244,7 +265,7 @@ Generate the PDFs during release preparation. Name the comparison on the cover, 
 | --- | --- |
 | [firmware.json](firmware.json) | Factory and modified version identifiers used in System, the ISO and the simulator |
 | [testing/](testing/) | Flashable candidate images linked from bug reports and hardware checklists |
-| [v0.1.11 release notes](docs/releases/v0.1.11.md) · [v0.1.9 release notes](docs/releases/v0.1.9.md) | Changes, hardware checks, installation and rollback |
+| [v0.1.18 candidate notes](docs/releases/v0.1.18.md) · [v0.1.11 release notes](docs/releases/v0.1.11.md) · [v0.1.9 release notes](docs/releases/v0.1.9.md) | Changes, hardware checks, installation and rollback |
 | [Math reference](docs/math.md) | Math controls, sample calculation and test signals |
 | [Firmware](docs/firmware.md) | Installation, rollback, stock and modified builds, image verification and [changes by version](docs/firmware.md#implementation-history) |
 | [Simulator](docs/simulator.md) | Setup, test commands and results |

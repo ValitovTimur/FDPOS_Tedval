@@ -2,18 +2,22 @@
 
 Paths are relative to the project root. `local/downloads/` holds the original archives and `local/tools/` holds the extracted executables. Once prepared, the working directory supports offline ISO builds and display tests. Git tracks the project sources, scripts, guides and reference screenshots. The downloaded inputs and generated build artifacts stay in `local/` and `build/`.
 
-## Hardware-tested candidate v0.1.17
+## Hardware-tested candidate v0.1.18
 
-The review image is [testing/v0.1.17/FDPOS_Tedval_v0_1_17.iso](../testing/v0.1.17/FDPOS_Tedval_v0_1_17.iso). This is a byte-for-byte copy of the local build in `build/math/flash/`. The project simulator embeds the same firmware. [Checksums](firmware.md#build) · [Selector test](simulator.md#select-m-and-adjust-its-scale) · [Hidden trace marker tests](simulator.md#input-trace-visibility) · [Scale label and menu tests](simulator.md#math-scale-labels-and-menu-joins) · [Automatic measurements](simulator.md#automatic-measurements-for-m)
+The [v0.1.18 candidate](releases/v0.1.18.md) is available as [testing/v0.1.18/FDPOS_Tedval_v0_1_18.iso](../testing/v0.1.18/FDPOS_Tedval_v0_1_18.iso). This is a byte-for-byte copy of the local build in `build/math/flash/`. The project simulator embeds the same firmware. [Checksums](firmware.md#build) · [Selector test](simulator.md#select-m-and-adjust-its-scale) · [Hidden trace marker tests](simulator.md#input-trace-visibility) · [Scale label and menu tests](simulator.md#math-scale-labels-and-menu-joins) · [Automatic measurements](simulator.md#automatic-measurements-for-m)
 
-The [hardware checklist](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10) passed **38/38**. The [test report](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7624689368) indexes 51 [instrument captures numbered 21–71](evidence/hardware/v0.1.17/). The guide shows the [System footer in context](evidence/hardware/v0.1.17/21.png) and [overlapping markers](evidence/hardware/v0.1.17/53.png). The README shows [all 36 measurements on the instrument](evidence/hardware/v0.1.17/71.png). The two PDFs use the [simulator’s 40 kHz example in Zoom](evidence/measure-zoom-cursors.png) to match the preceding Measure exercise. The [frequency experiment](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7625755585) documents the separate generator loopback check.
+The owner confirmed both v0.1.18 fixes on the DPOS350P. [Waveform light](https://github.com/ValitovTimur/FDPOS_Tedval/issues/13) now changes the solid M trace. [Cursor and Measure spacing](https://github.com/ValitovTimur/FDPOS_Tedval/issues/14) keeps a clear gap around the cursor panels in Zoom. The [v0.1.18 illustration folder](evidence/v0.1.18/) contains simulator frames. Compare the same waveform at [13%](evidence/v0.1.18/normal-solid-low.png) and [95%](evidence/v0.1.18/normal-solid-high.png), or compare the Zoom layout [before](evidence/v0.1.18/zoom-cursors-v0.1.17.png) and [after](evidence/v0.1.18/zoom-cursors.png).
+
+To reproduce the examples, run the [Waveform light tests](simulator.md#waveform-light) and [Measure tests](simulator.md#automatic-measurements-for-m). Their LCD captures go to `build/checks/waveform-light/` and `build/checks/measure/` when run as shown. The local review used `build/checks/local-18/verified/` for the two sets of captures and `build/checks/spacing-regression-18-baseline/` for v0.1.17. The standalone comparison at `build/checks/local-18/FDPOS_Tedval_v0_1_18.html` lets the reviewer switch between the two layouts and among three brightness settings. These local review files are outside Git.
+
+The [v0.1.17 image](../testing/v0.1.17/FDPOS_Tedval_v0_1_17.iso) passed all **38** checks in the [hardware plan](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10). The [test report](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7624689368) indexes 51 [instrument captures numbered 21–71](evidence/hardware/v0.1.17/), including the [System footer](evidence/hardware/v0.1.17/21.png), [overlapping markers](evidence/hardware/v0.1.17/53.png) and [36 measurements in Zoom](evidence/hardware/v0.1.17/71.png). The [frequency experiment](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7625755585) documents the separate generator loopback check.
 
 The scale walkthrough follows the same paused acquisition in the v0.1.17 simulator. [Hold the channel selector](evidence/guide-v017-scale-input.png) · [M at 1 V/div](evidence/guide-v017-scale-1v.png) · [After tapping +](evidence/guide-v017-scale-500mv.png). The visibility example pairs the [two gray Display controls](evidence/guide-v017-difference-menu.png) with [CH1 − CH2 on its own](evidence/guide-v017-difference-only.png). The [marked-up layout](evidence/cursor-measure-gap-review.png) is the original reference for [issue #14](https://github.com/ValitovTimur/FDPOS_Tedval/issues/14).
 
 | Document under review | English | Russian |
 | --- | --- | --- |
-| Owner’s guide, compared with FNIRSI 20250619 | [Full guide](FDPOS_Tedval_v0.1.17_EN.pdf) | [Full guide](FDPOS_Tedval_v0.1.17_RU.pdf) |
-| What’s new in v0.1.17 compared with v0.1.11 | [What’s new](FDPOS_Tedval_Whats_New_in_v0.1.17_since_v0.1.11_EN.pdf) | [What’s new](FDPOS_Tedval_Whats_New_in_v0.1.17_since_v0.1.11_RU.pdf) |
+| Owner’s guide, compared with FNIRSI 20250619 | [Full guide](FDPOS_Tedval_v0.1.18_EN.pdf) | [Full guide](FDPOS_Tedval_v0.1.18_RU.pdf) |
+| What’s new in v0.1.18 compared with v0.1.11 | [What’s new](FDPOS_Tedval_Whats_New_in_v0.1.18_since_v0.1.11_EN.pdf) | [What’s new](FDPOS_Tedval_Whats_New_in_v0.1.18_since_v0.1.11_RU.pdf) |
 
 ## Release files for v0.1.11
 
@@ -39,21 +43,21 @@ Prepare both English and Russian editions for review at each release. Between re
 | Source under `tools/` | English | Russian |
 | --- | --- | --- |
 | Owner’s guide compared with factory firmware | [guide-current-en.html](../tools/guide-current-en.html) | [guide-current-ru.html](../tools/guide-current-ru.html) |
-| Illustrated v0.1.17 pages shared by both documents | [guide-features-v0.1.17-en.html](../tools/guide-features-v0.1.17-en.html) | [guide-features-v0.1.17-ru.html](../tools/guide-features-v0.1.17-ru.html) |
-| Changes from v0.1.11 to v0.1.17 | [guide-changes-v0.1.17-en.html](../tools/guide-changes-v0.1.17-en.html) | [guide-changes-v0.1.17-ru.html](../tools/guide-changes-v0.1.17-ru.html) |
+| Illustrated v0.1.18 pages shared by both documents | [guide-features-v0.1.18-en.html](../tools/guide-features-v0.1.18-en.html) | [guide-features-v0.1.18-ru.html](../tools/guide-features-v0.1.18-ru.html) |
+| Changes from v0.1.11 to v0.1.18 | [guide-changes-v0.1.18-en.html](../tools/guide-changes-v0.1.18-en.html) | [guide-changes-v0.1.18-ru.html](../tools/guide-changes-v0.1.18-ru.html) |
 
-Edit shared examples once per language. The builder loads the matching fragment into both documents, embeds the [LCD captures](evidence/), checks section counts and page bounds, and regenerates the magnified README details from instrument frames 53 and 71.
+Edit shared examples once per language. The builder loads the matching fragment into both documents, embeds the [LCD captures](evidence/) and checks section counts and page bounds.
 
 From the repository root, build all four PDFs for the release under review. To revise just the comparison with the previous published release, use the second command on its own.
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/build-guide.cjs v0.1.17 --kind all
-.\local\tools\simulator\node\node.exe tools/build-guide.cjs v0.1.17 --kind changes
+.\local\tools\simulator\node\node.exe tools/build-guide.cjs v0.1.18 --kind all
+.\local\tools\simulator\node\node.exe tools/build-guide.cjs v0.1.18 --kind changes
 ```
 
-The default `--kind full` builds the owner’s guide. The version defaults to the current firmware version. To build a single language, pass `en` or `ru` after the version. The archived full-guide layouts also support v0.1.9 and v0.1.10. [Earlier English layout](../tools/guide-en.html) · [Earlier Russian layout](../tools/guide-ru.html) The archived v0.1.11 templates are separate from the current ones. [Owner’s guide EN](../tools/guide-full-v0.1.11-en.html) · [Owner’s guide RU](../tools/guide-full-v0.1.11-ru.html) · [Changes EN](../tools/guide-changes-v0.1.11-en.html) · [Changes RU](../tools/guide-changes-v0.1.11-ru.html)
+The default `--kind full` builds the owner’s guide. The version defaults to the current firmware version. To build a single language, pass `en` or `ru` after the version. The archived full-guide layouts also support v0.1.9 and v0.1.10. [Earlier English layout](../tools/guide-en.html) · [Earlier Russian layout](../tools/guide-ru.html) The archived v0.1.11 templates are separate from the current ones. [Owner’s guide EN](../tools/guide-full-v0.1.11-en.html) · [Owner’s guide RU](../tools/guide-full-v0.1.11-ru.html) · [Changes EN](../tools/guide-changes-v0.1.11-en.html) · [Changes RU](../tools/guide-changes-v0.1.11-ru.html) The archived v0.1.17 full-guide sources are available in [English](../tools/guide-full-v0.1.17-en.html) and [Russian](../tools/guide-full-v0.1.17-ru.html).
 
-Both document types are written to `docs/`. The owner’s guide uses `FDPOS_Tedval_v<version>_EN.pdf` and `_RU.pdf`. From v0.1.17, the comparison includes both releases in the filename, for example `FDPOS_Tedval_Whats_New_in_v0.1.17_since_v0.1.11_EN.pdf` and its `_RU.pdf` counterpart. Set the previous published version in `guideFiles` when adding a release. Keep earlier release assets under their published names. Follow the [first-time reader review](../README.md#first-time-reader-review) before approval. Attach all four approved PDFs to the release alongside the installable ISO and the factory rollback ISO. [v0.1.17 notes for review](releases/v0.1.17.md) · [v0.1.11 release notes](releases/v0.1.11.md) · [v0.1.9 release notes](releases/v0.1.9.md)
+Both document types are written to `docs/`. The owner’s guide uses `FDPOS_Tedval_v<version>_EN.pdf` and `_RU.pdf`. Since v0.1.17 the comparison includes the candidate and the previous release in the filename, for example `FDPOS_Tedval_Whats_New_in_v0.1.18_since_v0.1.11_EN.pdf` and its `_RU.pdf` counterpart. Set the previous published version in `guideFiles` when adding a release. Keep earlier release assets under their published names. Follow the [first-time reader review](../README.md#first-time-reader-review) before approval. Attach all four approved PDFs to the release alongside the installable ISO and the factory rollback ISO. [v0.1.18 notes for review](releases/v0.1.18.md) · [v0.1.11 release notes](releases/v0.1.11.md) · [v0.1.9 release notes](releases/v0.1.9.md)
 
 The project includes a local copy of Poppler 26.11.0 for Windows x64 from the Codex distribution for inspecting the PDFs. In `local/tools/poppler-26.11.0/Library/bin/`, `pdfinfo.exe` inspects PDF metadata and page counts, and `pdftoppm.exe` renders individual pages as PNGs. The package revision is recorded in `local/tools/poppler-26.11.0/manifest.json`. The SHA-256 of `pdftoppm.exe` is `c4c5667043209dc26eeb511f83efd8eb11fe789b654e913e8f33ef59c50def01`. [Poppler](https://poppler.freedesktop.org/)
 

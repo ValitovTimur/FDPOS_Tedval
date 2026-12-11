@@ -1,0 +1,74 @@
+<section class="sheet feature v17" id="eyes">
+  <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
+  <div class="heading"><div class="eyebrow"><em>v0.1.15–v0.1.16</em>Display · Маркеры каналов</div><h2>Две скрытые трассы и два видимых глазка</h2></div>
+<div class="focus">
+<div><figure data-image="guide-v017-difference-only" data-size="1022 600" data-view="0 0 1022 600" aria-label="На сетке осталась только разность CH1 − CH2" data-points="97,257,43,299 97,137,43,179" data-boxes="2,554,261,43"><div class="plate-label">На сетке осталась только разность CH1 − CH2</div><figcaption>Оба входа включены. Глазки у CH1 (1) и CH2 (2) показывают, что трассы скрыты. Флажок M− отмечает разность при 500 мВ/дел.</figcaption></figure>
+</div><div class="close-stack"><figure data-image="hardware/v0.1.17/41" data-size="1022 600" data-view="0 278 151 50" aria-label="Маркеры рядом" data-pixels><div class="plate-label">Маркеры рядом</div><figcaption>Когда маркеры сходятся, глазок CH2 смещается вправо. Оба остаются видны.</figcaption></figure>
+<figure data-image="hardware/v0.1.17/53" data-size="1022 600" data-view="0 277 151 54" aria-label="Другой пример · Сумма M+, 1 В/дел" data-pixels><div class="plate-label">Другой пример · Сумма M+, 1 В/дел</div><figcaption>Трасса пересекает флажки. Число сдвигается за оба глазка и остаётся читаемым на фоне графика.</figcaption></figure>
+</div></div>
+<aside class="guide-note">В <b>Math → Display</b> погасите обе синие плитки, чтобы скрыть обе трассы. Чтобы вернуть CH1, коснитесь карточки канала слева внизу, затем бордового глаза рядом с <b>Channel enable</b>. Другой способ — коснуться серой плитки <b>CH1</b> в <b>Function → Math → Display</b>. Глазки на сетке только показывают состояние. У отключённого входа нет маркера, его вклад в M равен 0 В.</aside>
+</section>
+<section class="sheet feature v17" id="shortcut">
+  <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
+  <div class="heading"><div class="eyebrow"><em>v0.1.12–v0.1.14</em>Вертикальный масштаб · Панель справа</div><h2>Масштаб M на правой панели</h2></div>
+<div class="scale-demo">
+<figure data-image="guide-v017-scale-input" data-size="1022 600" data-view="0 0 1022 600" aria-label="Найдите CH1 или CH2 справа" data-points="869,299,970,324" data-boxes="956,302,61,64"><div class="plate-label">Найдите CH1 или CH2 справа</div></figure>
+<figure data-image="guide-v017-scale-input" data-size="1022 600" data-view="940 233 82 195" aria-label="Зажмите на 1 с" data-pixels data-boxes="956,302,61,64"><div class="plate-label">Зажмите на 1 с</div></figure>
+<figure data-image="guide-v017-scale-1v" data-size="1022 600" data-view="940 233 82 195" aria-label="M · 1 В/дел" data-pixels data-boxes="965,237,45,45"><div class="plate-label">M · 1 В/дел</div></figure>
+<figure data-image="guide-v017-scale-500mv" data-size="1022 600" data-view="940 233 82 195" aria-label="После + · 500 мВ" data-pixels data-boxes="956,302,61,64"><div class="plate-label">После + · 500 мВ</div></figure>
+</div>
+<ol class="guide-steps tight-steps"><li><strong>Найдите имя канала</strong><p>Включите <b>Function → Math</b> и закройте меню. Справа между <b>+</b> и <b>−</b> найдите <b>CH1</b> или <b>CH2</b>. Короткое касание переключает два входа.</p></li><li><strong>Дождитесь буквы M</strong><p>Удерживайте имя канала или коричневую подсказку под ним <b>одну секунду</b>. Когда появятся <b>M</b> и масштаб, отпустите палец. При выключенной Math подсказка и этот жест недоступны.</p></li><li><strong>Измените масштаб M</strong><p>При 1 В/дел нажмите <b>+</b>. Получится 500 мВ/дел, и M станет вдвое выше. Кнопка <b>−</b> вернёт 1 В/дел. Коснитесь M или зажмите её на секунду для возврата к прежнему входу.</p></li></ol>
+<p class="mini">Масштабы CH1 и CH2 остаются прежними. Значение В/дел для M видно и у флажка слева. В Zoom действует тот же жест.</p>
+</section>
+<section class="sheet feature v17" id="styles">
+  <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
+  <div class="heading"><div class="eyebrow"><em>v0.1.16</em>Function → Math → Label Variants</div><h2>Где показать масштаб M</h2></div>
+<div class="focus"><div>
+<figure data-image="hardware/v0.1.17/56" data-size="1022 600" data-view="0 0 1022 600" aria-label="До выбора · Стиль A" data-points="543,209,519,259 866,329,907,370"><div class="plate-label">До выбора · Стиль A</div><figcaption>Нажмите стрелку в строке Math (1), затем стрелку вниз (2). Скруглённые перемычки показывают, откуда открылась каждая панель.</figcaption></figure>
+<p class="mini">В каждой строке один стиль показан на чистой сетке и на фоне трассы. Нажмите любой из примеров. Стиль сохраняется в профиле даже при выключенной Math.</p></div><div>
+<figure data-image="hardware/v0.1.17/59" data-size="1022 600" data-view="565 411 383 184" aria-label="После нажатия на строку C" data-pixels><div class="plate-label">После нажатия на строку C</div></figure>
+<div class="side-key"><b>A</b><span>Число рядом с M.</span><b>B</b><span>Тёмная плашка с обводкой.</span><b>C</b><span>Масштаб внутри длинного флажка. Глазки сдвигаются за его кончик.</span><b>D</b><span>Число под M. У нижнего края оно перемещается над флажком.</span><b>E</b><span>К значению добавляется <b>/div</b>.</span></div></div></div>
+<aside class="guide-note"><b>Тяните флажок или число.</b> Если начать жест там, где линия курсора пересекает число, сдвинется курсор. Чтобы переместить трассу, беритесь за флажок M. В обоих окнах Zoom действует выбранный стиль.</aside>
+</section>
+<section class="sheet feature v17" id="measure">
+  <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
+  <div class="heading"><div class="eyebrow"><em>v0.1.17</em>Measure · CH1 / CH2 / M</div><h2>Те же 12 измерений для каждой трассы</h2></div>
+<div class="plates"><figure data-image="measure-off" data-size="1022 600" data-view="95 0 885 515" aria-label="Math выключена · Две штатные группы"><div class="plate-label">Math выключена · Две штатные группы</div><figcaption>Выбор CH1 и CH2 сохраняется. Если выключить Math, её показания скроются, а их места в списке сохранятся.</figcaption></figure>
+<figure data-image="measure-on" data-size="1022 600" data-view="95 0 885 515" aria-label="Math включена · У M своя группа" data-boxes="215,356,539,155"><div class="plate-label">Math включена · У M своя группа</div><figcaption>На рисунке показан итог примера ниже. В каждой группе по 12 измерений. Касание синей кнопки снимает выбор.</figcaption></figure>
+</div><div class="measure-ribbon"><figure data-image="measure-grid" data-size="1022 600" data-view="4 511 941 37" aria-label="Порядок показаний на сетке" data-pixels><div class="plate-label">Порядок показаний на сетке</div><figcaption><b>Повторите пример.</b> Выберите CH1 − CH2 и включите Math. В <b>Measure</b> снимите все синие выделения. Нажмите <b>Vpp</b> для CH1, CH2 и M, затем <b>Vrms</b> в том же порядке. На снимке две синусоиды в фазе, размах 960 и 320 мВ. Прибор измеряет результат вычитания отсчётов. Здесь у M размах 640 мВ и RMS 226 мВ. При другом сдвиге фаз результат изменится.</figcaption></figure>
+</div>
+<aside class="guide-note"><b>Порядок задают нажатия.</b> Седьмое показание начинает строку выше. Чтобы перенести значение в конец, уберите и выберите его снова. Исправлено удаление из полного списка CH1 и CH2. Теперь исчезает только выбранное показание. <b>Save configuration</b> запоминает выбор и порядок для загрузки профиля и перезапуска.</aside>
+</section>
+<section class="sheet feature v17 v18" id="crowded">
+  <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
+  <div class="heading"><div class="eyebrow"><em>v0.1.18</em>Zoom · Cursor X + Cursor Y · Measure</div><h2>Zoom, оба курсора и все 36 показаний</h2></div>
+  <div class="focus">
+    <figure data-image="v0.1.18/zoom-cursors" data-size="1022 600" data-view="0 0 1022 600" aria-label="Симулятор · Сверху 5 мкс/дел, снизу 2 мкс/дел" data-boxes="2,395,275,79"><div class="plate-label">Симулятор · Сверху 5 мкс/дел, снизу 2 мкс/дел</div><figcaption>Включите <b>Math</b>. В <b>Measure</b> снимите выделение со всех кнопок. Выберите по 12 измерений сначала для CH1, затем для CH2 и M. Включите <b>Cursor X</b> и <b>Cursor Y</b>, затем <b>Zoom</b>.</figcaption></figure>
+    <div class="close-stack">
+      <figure data-image="v0.1.18/zoom-cursors-v0.1.17" data-size="1022 600" data-view="0 398 278 75" aria-label="Как было · v0.1.17" data-pixels><div class="plate-label">Как было · v0.1.17</div><figcaption>Справа широкая полоса, а снизу голубая строка вплотную примыкает к панели M.</figcaption></figure>
+      <figure data-image="v0.1.18/zoom-cursors" data-size="1022 600" data-view="0 398 278 75" aria-label="Как стало · v0.1.18" data-pixels><div class="plate-label">Как стало · v0.1.18</div><figcaption>Справа и снизу от панели M по 6 пикселей. Столько же осталось от нижней строки до рамки сетки.</figcaption></figure>
+    </div>
+  </div>
+  <div class="zoom-key">
+    <div><h3>Порядок показаний</h3><p>Строки по шесть показаний идут снизу вверх. Рядом с компактной панелью курсоров помещаются показания 25–36. Здесь обе строки относятся к M.</p></div>
+    <div><h3>Курсоры времени</h3><p>HOR использует шкалу обзора. Шесть делений по 5 мкс дают D-T = 30 мкс и D-F = 1/D-T ≈ 33,33 кГц. Автоматическое измерение частоты M даёт 40 кГц.</p></div>
+    <div><h3>Курсоры напряжения</h3><p>В панели M величина D-V = 1,99 В показывает расстояние между установленными уровнями. Размах самой трассы по Measure равен 640 мВ (Vpp).</p></div>
+  </div>
+</section>
+<section class="sheet feature v17 v18" id="light">
+  <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
+  <div class="heading"><div class="eyebrow"><em>v0.1.18</em>Function → Waveform light</div><h2>Яркость математической трассы</h2></div>
+  <div class="focus">
+    <figure data-image="v0.1.18/function-light" data-size="1022 600" data-view="0 0 1022 600" aria-label="Ползунок яркости · 50%" data-points="64,77,151,27 392,79,330,136 608,150,486,200"><div class="plate-label">Ползунок яркости · 50%</div><figcaption>При 50% цвет линии совпадает с цветом маркера M. Справа показан один и тот же фрагмент CH1 − CH2 на паузе в симуляторе.</figcaption></figure>
+    <div class="close-stack light-examples">
+      <figure data-image="v0.1.18/normal-solid-low" data-size="1022 600" data-view="0 325 374 106" aria-label="13% · Линия темнее" data-pixels><div class="plate-label">13% · Линия темнее</div></figure>
+      <figure data-image="v0.1.18/normal-solid-high" data-size="1022 600" data-view="0 325 374 106" aria-label="95% · Линия ярче, масштаб тот же" data-pixels><div class="plate-label">95% · Линия ярче, масштаб тот же</div></figure>
+      <figure data-image="v0.1.18/normal-heat-high" data-size="1022 600" data-view="0 325 374 106" aria-label="95% · Включена Color temperature" data-pixels><div class="plate-label">95% · Включена Color temperature</div></figure>
+    </div>
+  </div>
+  <ol class="guide-steps tight-steps">
+    <li><strong>Откройте Function</strong><p>Включите <b>Math</b>. Общий ползунок <b>Waveform light</b> теперь управляет яркостью CH1, CH2 и M, в том числе в обеих панелях Zoom.</p></li>
+    <li><strong>Сдвиньте ползунок</strong><p>Влево — темнее, вправо — ярче. Маркер и цифры Measure сохраняют цвет. У M по-прежнему <b>Vpp 640 мВ</b> и <b>RMS 226 мВ</b>.</p></li>
+    <li><strong>Включите Color temperature</strong><p>Закройте меню касанием сетки. Цвет линии зависит от отсчётов самой M. В режиме <b>Roll</b> яркость всех трёх трасс фиксирована. Остановите развёртку, чтобы её изменить.</p></li>
+  </ol>
+</section>
