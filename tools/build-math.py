@@ -74,6 +74,7 @@ SLOTS = {
     ".wave": (0x400346D8, 4),
     ".markers": (0x400346E4, 4),
     ".selector_touch": (0x4005228C, 4),
+    ".channel_label": (0x4001AA68, 4),
     ".selector_draw": (0x4001AA88, 4),
     ".plot_touch": (0x40051F60, 4),
     ".zoom_toggle": (0x40052258, 0x28),

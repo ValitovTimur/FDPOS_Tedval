@@ -7,6 +7,8 @@ FDPOS_Tedval builds on FNIRSI firmware **20250619**. You can read battery voltag
 | **v0.1.11** · latest release | [Update ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/FDPOS_Tedval_v0_1_11.iso) · [Release and rollback image](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11) · [Hardware checklist for v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8) · [SHA-256](docs/firmware.md#build) | Owner’s guide [EN](docs/FDPOS_Tedval_v0.1.11_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_RU.pdf)<br>Changes since v0.1.9 [EN](docs/FDPOS_Tedval_v0.1.11_changes_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_changes_RU.pdf) |
 | **v0.1.9** · previous release | [Update and factory rollback images](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9) | [English PDF](docs/FDPOS_Tedval_v0.1.9_EN.pdf) · [Russian PDF](docs/FDPOS_Tedval_v0.1.9_RU.pdf) |
 
+**Development build v0.1.12** adds a two-line **Hold 1s for Math scale** hint under CH1 or CH2 when Math is on. Hold the selector or the hint to switch to M. [Simulator screenshot](docs/evidence/math-scale-hint.png) · [Change report](https://github.com/ValitovTimur/FDPOS_Tedval/issues/4)
+
 [What changed](#what-changed-in-v019) · [Installation and rollback](#install-on-the-dpos350p) · [Upstream projects and authors](#upstream-credits) · [Report an issue](https://github.com/ValitovTimur/FDPOS_Tedval/issues/new)
 
 ![Oscilloscope grid with the yellow square wave on CH1, cyan sine wave on CH2 and brown CH1 minus CH2 result](docs/evidence/math-wave-difference.png)
@@ -124,9 +126,9 @@ We plan to keep following these projects, credit the work we adopt and integrate
 
 ## Simulator and hardware checks
 
-In a prepared checkout, open `local/simulator/FDPOS_Tedval.html` in a browser. It includes the v0.1.11 ISO. The downloaded archives, build tools, browser and test runtime are under `local/`. For a fresh clone, prepare the inputs and build the simulator first. [Resources](docs/resources.md) · [Build instructions](docs/firmware.md#build) · [Simulator tests](docs/simulator.md)
+In a prepared checkout, open `local/simulator/FDPOS_Tedval.html` in a browser. The simulator builder embeds the development version from [firmware.json](firmware.json). The downloaded archives, build tools, browser and test runtime are under `local/`. For a fresh clone, prepare the inputs and build the simulator first. [Resources](docs/resources.md) · [Build instructions](docs/firmware.md#build) · [Simulator tests](docs/simulator.md)
 
-Simulator tests cover all three operations, disabled and hidden inputs, gestures, scales, cursors, profiles and the **Capture output → Capture browser → GEN** workflow across a restart. The tester completed all 29 steps on a physical DPOS350P, including Math-only panning, generator playback and factory rollback. [Hardware checklist for v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8)
+Simulator tests cover all three operations, disabled and hidden inputs, gestures, scales, cursors, profiles and the **Capture output → Capture browser → GEN** workflow across a restart. For v0.1.11, the tester completed all 29 steps on a physical DPOS350P, including Math-only panning, generator playback and factory rollback. [Hardware checklist for v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8)
 
 ## Issue tracker
 
@@ -134,11 +136,13 @@ We track feature requests under [`enhancement`](https://github.com/ValitovTimur/
 
 ### Hardware testing and releases
 
-Keep one open **Testing vX.Y.Z** issue with the `todo` label for the upcoming release. Its checkboxes cover every change since the last published release. The first checklist starts on factory firmware 20250619. If a newer patch is ready before sign-off, update the version, ISO and SHA-256 in the same issue. Keep earlier observations tied to the build that was tested, add steps for the new changes and reopen affected checks for the new candidate.
+After pushing the first firmware version commit since a published release, open one [**Release review plan**](https://github.com/ValitovTimur/FDPOS_Tedval/issues?q=is%3Aissue%20is%3Aopen%20label%3Atodo%20%22Release%20review%20plan%22%20in%3Atitle) issue with the `todo` label. Update the same issue after every subsequent push that changes the firmware version. Keep its title stable and record the last published version, current development version, commit, direct ISO download pinned to that commit and SHA-256 in the body.
+
+The checklist covers every firmware change since the last published release. For each change, link the original issue and describe the action and expected result on the instrument. Add new checks, preserve earlier results with their tested versions and reopen any affected checks for the new build. Keep the hardware checkboxes for the tester. After publication, the next version commit starts a new review plan.
 
 When closing a bug, post the first fixed firmware version, a direct download of the flashable ISO and what was verified. Distinguish simulator results from checks completed on the instrument. Link the cumulative test issue for pending bench work.
 
-The hardware tester records results, ticks the checklist, closes the testing issue and requests publication. Publish the exact tested ISO with the recorded SHA-256 after that request.
+The hardware tester records results, ticks the checklist, closes the review issue and requests publication. Publish the exact tested ISO with the recorded SHA-256 after that request.
 
 ## Documentation for each release
 

@@ -59,6 +59,7 @@ SECTIONS {
   .wave 0x400346d8 : { *(.text.math_wave_hook) }
   .markers 0x400346e4 : { *(.text.math_marker_hook) }
   .selector_touch 0x4005228c : { *(.text.math_selector_hook) }
+  .channel_label 0x4001aa68 : { *(.text.math_channel_label_hook) }
   .selector_draw 0x4001aa88 : { *(.text.math_scale_draw_hook) }
   .plot_touch 0x40051f60 : { *(.text.math_drag_hook) }
   .zoom_toggle 0x40052258 : { *(.text.zoom_toggle) }
@@ -77,7 +78,7 @@ SECTIONS {
    * first row (the glyph separators) is packed; the linker inserts code in
    * the remaining bytes before the first rendered row. */
   .font0 0x4006ddf0 : { *(.rodata.separators0) *(.text.math_render) *(.text.math_scale_draw) *(.text.math_scale_label) *(.text.math_drag) *(.data.math_selector) }
-  .font1 0x40072d7c : { *(.rodata.separators1) *(.text.math_selector) *(.text.system_version) }
+  .font1 0x40072d7c : { *(.rodata.separators1) *(.text.math_selector) *(.text.system_version) *(.text.math_scale_hint) }
   .font2 0x40076c9c : { *(.rodata.separators2) *(.text.math_samples.A) *(.text.math_scale_step) *(.data.math_samples) *(.data.math_capture) }
   .font3 0x4007a4f0 : { *(.rodata.separators3) *(.text.math_samples.D) *(.text.math_samples.B) *(.text.status_strip) *(.data.math_drag) }
   .font4 0x4007da20 : { *(.rodata.separators4) *(.text.math_samples.C) *(.text.font_metrics) }

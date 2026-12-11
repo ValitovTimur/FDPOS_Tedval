@@ -95,3 +95,57 @@ math_draw_selected:
     b 0x4001aab4               /* resume before minus button */
 .Lmath: .asciz "M"
 .ltorg
+
+/* Move the stock CH glyph up only while the hint is visible. Keep the
+ * stock glyph's shadow arguments on the caller's stack. Both lines fit
+ * inside the existing touch rectangle (column Y + 295 to + 365). */
+.section .text.math_channel_label_hook, "ax"
+    b math_channel_label
+
+.section .text.math_scale_hint, "ax"
+.balign 4
+math_channel_label:
+    ldr ip, =math_enabled
+    ldrb ip, [ip]
+    cmp ip, #0
+    beq .Lstock_label
+    ldr ip, =math_selected
+    ldrb ip, [ip]
+    cmp ip, #0
+    bne 0x4001aa6c               /* math_draw_selected paints M after registration */
+    sub r1, r1, #12
+    bl stock_glyph
+
+    push {r4-r8, lr}
+    add r4, r4, #32              /* centre in the 64 px column */
+    add r5, r5, #308             /* top of the raised CH glyph */
+    ldr r6, =0x42e68c74
+    ldr r7, [r6]
+    ldr r8, =0x42e68be0
+    ldm r8, {r0, r1}
+    push {r0, r1}
+    mov r0, #0
+    str r0, [r8]                 /* left alignment and zero spacing */
+    ldr r0, =0x42e64f58          /* small stock font, lines are 50 and 53 px wide */
+    str r0, [r6]
+    ldr r0, =0xb8b8b8
+    bl stock_colour
+    mov r0, r4
+    add r1, r5, #28
+    adr r2, .Lhold
+    bl centered_text
+    mov r0, r4
+    add r1, r5, #39
+    adr r2, .Lscale
+    bl centered_text
+    pop {r0, r1}
+    stm r8, {r0, r1}             /* restore spacing, alignment and last width */
+    str r7, [r6]
+    pop {r4-r8, lr}
+    b 0x4001aa6c                 /* register the factory touch rectangle */
+.Lstock_label:
+    bl stock_glyph
+    b 0x4001aa6c
+.Lhold:  .asciz "Hold 1s for"
+.Lscale: .asciz "Math scale"
+.ltorg

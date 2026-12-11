@@ -17,8 +17,8 @@ With a factory or older profile, the main grid shows the enabled input channels.
 | Tap the arrow | The Math panel opens to the right of Function, over the waveform. The switch keeps its state. You can select an operation with Math off. |
 | Select an operation | One of the three buttons is highlighted. With Math on, the trace and the sign on the marker update immediately. |
 | Tap CH1 or CH2 under **Display**, or the eye on its channel card | The trace visibility changes on the main grid and in both Zoom panes. Both controls reflect the same setting. |
-| Tap the right-hand CH selector | Control switches between CH1 and CH2. |
-| Hold CH for one second with Math on | The selector shows a brown **M** with its scale underneath, for example **200mV**. M stays selected when you lift your finger. |
+| Tap the right-hand CH selector | Control switches between CH1 and CH2. With Math on, v0.1.12 shows **Hold 1s for Math scale** under either input. [Selector](evidence/math-scale-hint.png) |
+| Hold CH or the hint for one second with Math on | The selector shows a brown **M** with its scale underneath, for example **200mV**. M stays selected when you lift your finger. |
 | Tap **+** or **−** with M selected | **+** selects a smaller V/div value and **−** a larger one. Both input scales and the zero level of M stay in place. |
 | Tap or hold the right-hand M selector | Control returns to the last selected physical channel. Switching Math off also returns control to that input. |
 | Drag the M marker up or down | The zero level and trace move together. The waveform shape, its scale and the CH1/CH2 positions are preserved. |
