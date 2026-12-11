@@ -77,33 +77,20 @@ async function run() {
       }
       await page.mouse.up(); await idle(); await selected(expected, physical);
     }
-    // Only the hint uses light gray in the CH button. Check both rows on the
-    // LCD so stale text also fails when the brown M scale replaces the hint.
-    const hintPixels = () => worker.evaluate(() => {
-      const lines = [[], []];
-      for (let y = 336; y < 365; ++y) {
+    // The hint and M readout share the trace's RGB565 ink. Read the label
+    // and caption separately so hint pixels cannot count as a selected M.
+    const brownPixels = (top, bottom) => worker.evaluate(({ top, bottom, brown }) => {
+      const points = [];
+      for (let y = top; y < bottom; ++y) {
         for (let x = 955; x < 1019; ++x) {
-          const pixel = panel.frame[y * W + x];
-          const r = pixel >> 11, g = (pixel >> 6) & 31, b = pixel & 31;
-          if (r >= 14 && r === g && r === b) lines[y < 347 ? 0 : 1].push(y * W + x);
+          if (panel.frame[y * W + x] === brown) points.push(y * W + x);
         }
       }
-      return lines;
-    });
-    const brownInSelector = () => worker.evaluate(col => {
-      let count = 0;
-      for (let y = 309; y < 344; y++) for (let x = 959; x < 1017; x++) {
-        if (panel.frame[y * W + x] === col) count++;
-      }
-      return count;
-    }, brown);
-    const scaleCaption = () => worker.evaluate(col => {
-      const points = [];
-      for (let y = 340; y < 369; y++) for (let x = 959; x < 1017; x++) {
-        if (panel.frame[y * W + x] === col) points.push(y * W + x);
-      }
       return points;
-    }, brown);
+    }, { top, bottom, brown });
+    const hintPixels = () => Promise.all([brownPixels(336, 347), brownPixels(347, 365)]);
+    const brownInSelector = async () => (await brownPixels(309, 336)).length;
+    const scaleCaption = () => brownPixels(336, 365);
     async function waveform() {
       return worker.evaluate(col => {
         const sources = [], edges = [];
@@ -170,11 +157,13 @@ async function run() {
     await page.waitForTimeout(1150); await idle(); await selected(0, 1);
     await page.mouse.up(); await idle(); await selected(0, 1);
     await hold(1, 1, true, [987, 353]); // start on the second line of the hint
-    assert.deepEqual(await hintPixels(), [[], []], "M scale overlaps the hint");
+    // The numeric caption occupies rows 344–351. Check for both old lines outside it.
     assert.ok(await brownInSelector() >= 5, "Brown M absent from the right selector");
     const baseline = await waveform();
     const caption = await scaleCaption();
     assert.ok(caption.length >= 5, "Missing numeric scale in the selector");
+    assert.ok(caption.every(index => index >= 344 * 1022 && index < 352 * 1022),
+      "Hint pixels remained above or below the M readout");
     assert.ok(baseline.sources.every(ch => ch[0].length && ch[1].length), "Reference source trace missing");
     assert.ok(baseline.max > baseline.min + 25, "Reference Math trace must have measurable amplitude");
     await save("math-scale-500mV");
@@ -224,6 +213,7 @@ async function run() {
     await toggleMath(); await selected(0, 1);
     assert.equal(await brownInSelector(), 0);
     assert.deepEqual(await hintPixels(), [[], []], "Turning Math off should clear the hint");
+    await save("math-scale-off");
     await toggleMath(); await selected(0, 1);
     assert.equal((await state()).scale, steps[0]);
     await tap(...minus);
@@ -233,11 +223,17 @@ async function run() {
     assert.deepEqual(await hintPixels(), hint, "Zoom should show the hint");
     await toggleMath();
     assert.deepEqual(await hintPixels(), [[], []], "Stale hint in Zoom with Math off");
+    // Hold the former lower line after disabling Math. Only the stock input
+    // change on release should occur, even after M has been selected before.
+    await page.mouse.move(...at(987, 353)); await page.mouse.down();
+    await page.waitForTimeout(1150); await idle(); await selected(0, 1);
+    await page.mouse.up(); await idle(); await selected(0, 0);
+    assert.deepEqual(await hintPixels(), [[], []], "Hold restored a disabled hint");
     await toggleMath();
     assert.deepEqual(await hintPixels(), hint, "Hint missing after re-enabling Math in Zoom");
     await tap(900, 24);
     assert.deepEqual(await hintPixels(), hint, "Hint missing after leaving Zoom");
-    console.log("PASS two-line Math hint on CH1/CH2, hold on text, M scale, Math OFF and Zoom");
+    console.log("PASS brown hint on CH1/CH2, hold on text, M scale, disabled hold in Math OFF and Zoom");
     console.log("PASS 19 scale steps both ways, both limits, OFF clears target, ON retains M scale", crc);
   } finally { await browser.close(); }
 }

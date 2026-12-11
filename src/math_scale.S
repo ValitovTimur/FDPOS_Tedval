@@ -1,6 +1,7 @@
 /* Scale controls for the native right-hand selector, stock 20250619. */
 .syntax unified
 .arm
+.equ MATH_COLOUR, 0xb97a57       /* same as the M marker and solid trace */
 
 /* The stock front end offers 2 mV..20 V/div at x1, and the same steps
  * multiplied by ten or one hundred for the other probes. Math has no
@@ -74,7 +75,7 @@ math_draw_selected:
     str r0, [r8]
     ldr r0, =0x42e65d98        /* proportional 17 px font */
     str r0, [r6]
-    ldr r0, =0xb97a57
+    ldr r0, =MATH_COLOUR
     bl stock_colour
     adr r2, .Lmath
     mov r0, r4
@@ -128,7 +129,7 @@ math_channel_label:
     str r0, [r8]                 /* left alignment and zero spacing */
     ldr r0, =0x42e64f58          /* small stock font, lines are 50 and 53 px wide */
     str r0, [r6]
-    ldr r0, =0xb8b8b8
+    ldr r0, =MATH_COLOUR
     bl stock_colour
     mov r0, r4
     add r1, r5, #28

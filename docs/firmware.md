@@ -26,6 +26,7 @@ The first command extracts four data blocks and the splash screen from your stoc
 | v0.1.10, including the installation copy | 948,310 bytes | `9af24ec9c9f7260fa5b744253e6975cab55ba997f4669796bbe23973021a8c4b` |
 | v0.1.11 release, including the installation copy | 948,310 bytes | `665725fd74b9bf4f4d7f8f09bbf11e0e72e3501b19679836d574fe88214e26d6` |
 | [v0.1.12 development build](../testing/v0.1.12/FDPOS_Tedval_v0_1_12.iso), including the installation copy | 948,310 bytes | `afd6696b083442ba33b47cb4302db76ae0ac1a69c8468186dd90569db37e6a27` |
+| [v0.1.13 development build](../testing/v0.1.13/FDPOS_Tedval_v0_1_13.iso), including the installation copy | 948,310 bytes | `7cc353065f6c393fa5e7b75e0580df144badd57f76569bb393fc17871f7747a8` |
 
 An independent `fc.exe /B` comparison confirmed that the two stock images match byte for byte. Both images have ISO CRC32 `0C65D29E`. Both opened the same Function menu and produced byte-identical PNG screenshots. [Stock Function menu](evidence/stock-function.png)
 
@@ -33,12 +34,12 @@ An independent `fc.exe /B` comparison confirmed that the two stock images match 
 
 Download `FDPOS_Tedval_v0_1_11.iso` from **Assets** on the v0.1.11 release page. Check its SHA-256 against the table above. [Release assets](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11)
 
-A local v0.1.12 build writes the installation image to `build/math/flash/FDPOS_Tedval_v0_1_12.iso`. Its contents match the simulator image `build/math/FDPOS_Tedval_v0.1.12.iso`. The stock and R21 update scanners read the filename up to the **first** dot and require exactly the three lowercase letters `iso` after it. Use the copy from `flash/` on the instrument so that the scanner recognizes the update. [Filename check in the original ARM code](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/asm/func_4004f134.s)
+A local v0.1.13 build writes the installation image to `build/math/flash/FDPOS_Tedval_v0_1_13.iso`. Its contents match the simulator image `build/math/FDPOS_Tedval_v0.1.13.iso`. The stock and R21 update scanners read the filename up to the **first** dot and require exactly the three lowercase letters `iso` after it. Use the copy from `flash/` on the instrument so that the scanner recognizes the update. [Filename check in the original ARM code](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/asm/func_4004f134.s)
 
 1. Open **System → USB connect** and connect the scope to your PC. Back up the instrument files you want to keep. If you are switching from R21 and the drive contains `DPOSPC.BIN`, move that module to your PC.
 2. Copy the installation ISO to the root of the scope's drive. Keep a single update file in the root directory.
 3. When copying finishes, safely eject the drive in Windows, exit **USB connect**, unplug the cable and power the scope off and on. Wait for the update to finish.
-4. Check the version at the bottom of **System**. The footer identifies the installed image as `FNIRSI 20250619 / FDPOS_Tedval_v0.1.11` for the release or `FNIRSI 20250619 / FDPOS_Tedval_v0.1.12` for the development build. After installation succeeds, you can remove the ISO from the drive. [FNIRSI instructions in the official archive](https://cdn.shopify.com/s/files/1/0694/8310/2426/files/DPOS350P_Firmware_file.zip)
+4. Check the version at the bottom of **System**. The footer identifies the installed image as `FNIRSI 20250619 / FDPOS_Tedval_v0.1.11` for the release or `FNIRSI 20250619 / FDPOS_Tedval_v0.1.13` for the development build. After installation succeeds, you can remove the ISO from the drive. [FNIRSI instructions in the official archive](https://cdn.shopify.com/s/files/1/0694/8310/2426/files/DPOS350P_Firmware_file.zip)
 
 Run `.\local\tools\simulator\node\node.exe tools/check-update-name.cjs` to exercise the stock ARM filename check and compare the installation image byte for byte with the versioned ISO. [Filename test](../tools/check-update-name.cjs)
 
@@ -139,10 +140,10 @@ To keep the image the same size, the build packs the first 3744 glyphs of the st
 
 ## Function menu checks in the simulator
 
-For a manual check, open `local/simulator/FDPOS_Tedval.html`. The current ISO name and CRC32 `FBEDA6D1` appear below the screen. The automated test checks the three operation tiles with Math off and on, restoration of the area behind the menu, persistence of the selection when Function reopens and the adjacent menu rows.
+For a manual check, open `local/simulator/FDPOS_Tedval.html`. The current ISO name and CRC32 `4034B3AB` appear below the screen. The automated test checks the three operation tiles with Math off and on, restoration of the area behind the menu, persistence of the selection when Function reopens and the adjacent menu rows.
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.12.iso build/checks/math.png --check-math
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.13.iso build/checks/math.png --check-math
 ```
 
 | Touch target (LCD pixels) | Verified behavior |
@@ -225,3 +226,7 @@ Fixed horizontal panning on the full grid and in Zoom detail when only M is visi
 ### FDPOS_Tedval_v0.1.12
 
 Added **Hold 1s for Math scale** under CH1 and CH2 when Math is on. The firmware raises the channel label by 12 pixels so both lines fit inside the existing touch area. Selecting M replaces the hint with the current scale. Turning Math off restores the factory channel label position. [Issue #4](https://github.com/ValitovTimur/FDPOS_Tedval/issues/4) · [Before](evidence/math-scale-before.png) · [After](evidence/math-scale-hint.png) · [M selected](evidence/math-scale-500mV.png)
+
+### FDPOS_Tedval_v0.1.13
+
+Both lines of the selector hint now use the same brown as the M marker (`#B97A57`, RGB565 `0xBBCA`). The shortcut to M is available only while Math is on. With Math off, the factory selector handles CH1 and CH2, including a press where the hint used to be. [Math on](evidence/math-scale-hint-brown.png) · [Math off](evidence/math-scale-off.png) · [Review plan](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10)
