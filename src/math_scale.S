@@ -1,7 +1,7 @@
 /* Scale controls for the native right-hand selector, stock 20250619. */
 .syntax unified
 .arm
-.equ MATH_COLOUR, 0xb97a57       /* same as the M marker and solid trace */
+.equ MATH_COLOUR, 0xb97a57       /* same as the M marker at any light setting */
 
 /* The stock front end offers 2 mV..20 V/div at x1, and the same steps
  * multiplied by ten or one hundred for the other probes. Math has no

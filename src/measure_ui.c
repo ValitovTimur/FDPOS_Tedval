@@ -118,8 +118,9 @@ void measure_buttons(void)
     }
 }
 
-/* The four lower rows always use the stock origin and pitch. Only in
- * Zoom with Y cursors do rows 5 and 6 start beyond the cursor column. */
+/* Keep six pixels beside and below the Zoom cursor panel. Spend up to
+ * three pixels from the factory bottom margin first. Distribute any
+ * remaining shortfall across the full-width rows, keeping the font size. */
 void measure_panel_draw(void)
 {
     if (!math_enabled) { stock_measure_panel(); return; }
@@ -129,22 +130,31 @@ void measure_panel_draw(void)
     int has_math = 0;
     for (int i = 0; i < n; ++i)
         if (list[i] > 12) { has_math = 1; break; }
-    if (!has_math) { stock_measure_panel(); return; }
-    math_measure_values(measure_readings);
-    int beside = ACTIVE(0x2aa) && ACTIVE(0x803);
+    int beside = n && ACTIVE(0x2aa) && ACTIVE(0x803);
+    int wide_rows = n > 24 ? 4 : (n + 5) / 6;
+    int extra = beside ? zoom_cursor_end(n) + 6 - (542 - 24 * wide_rows) : 0;
+    if (!has_math && extra <= 0) { stock_measure_panel(); return; }
+    if (has_math) math_measure_values(measure_readings);
+    int trim = extra > 3 ? extra - 3 : 0;
+    int y = 542 + (extra > 0 ? extra - trim : 0), height = 24;
     for (int i = 0; i < n; ++i) {
         int col = i % 6, row = i / 6;
         int inset = row >= 4 && beside;
-        int x = inset ? 161 + 130 * col : 11 + 155 * col;
-        int y = 518 - 24 * row;
-        int width = inset ? 130 : 155;
+        int x = inset ? 152 + 130 * col : 11 + 155 * col;
+        if (!col) {
+            height = 24;
+            if (trim && row < wide_rows) height -= (trim + row) / wide_rows;
+            y -= height;
+        }
+        /* Extend the last inset background to the same right edge as CH. */
+        int width = inset ? (col == 5 ? 139 : 130) : 155;
         stock_colour(0x44333333u);
         if (col != 5 && i == n - 1) {
-            stock_fill_rect(x, y, width - 6, 24);
+            stock_fill_rect(x, y, width - 6, height);
             int edge = x + width - 6;
-            for (int j = 0; j < 24; ++j) stock_span(y + j, edge, edge + j);
+            for (int j = 0; j < height; ++j) stock_span(y + j, edge, edge + j);
         } else {
-            stock_fill_rect(x, y, width, 24);
+            stock_fill_rect(x, y, width, height);
         }
         int id = list[i], ch = id > 12 ? 2 : id < 0;
         int kind = id > 12 ? id - 12 : id < 0 ? -id : id;

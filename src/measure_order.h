@@ -6,6 +6,7 @@ extern signed char measure_order[36];
 void measure_sync(void);
 void measure_toggle(int id);
 int measure_visible(signed char *dst);
+int zoom_cursor_end(int count);
 void measure_restore(const unsigned char *saved);
 
 /* R21's Thumb CPU implements unsigned byte loads but not LDRSB. */

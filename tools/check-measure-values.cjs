@@ -207,3 +207,45 @@ const fast = measure();
 assert.deepEqual(fast.slice(0,6),extreme.slice(0,6));
 assert.deepEqual(fast.slice(6),[190000000000,5263,2632,2631,5000,5000]);
 console.log("PASS cancellation, coherent sine, RMS, both 2000 V/div probes and 201000 sample pairs.");
+
+// Collect the rectangles painted by both ARM entry points. The menu and
+// glyph paths are covered by test-measure.cjs. Here only the drawing calls
+// are intercepted, so every channel mask and every list length can run.
+function checkZoomSpacing() {
+    const order=address("measure_order"), draw=address("measure_panel_draw");
+    const cursor=address("cursor_background");
+    cpu.write(address("math_enabled"),1,1);
+    set(6,48,2); set(0x2aa,1,1); set(0x803,1,1); set(0x29,0,1);
+    for(const pc of [fn,0x4002ea38,0x40030af8,0x4002ce7c,0x4002eba8,0x40031710])
+        cpu.hooks.set(pc,()=>{});
+    let rects=[];
+    cpu.hooks.set(0x4002ecc4,g=>rects.push(Array.from(g.r.slice(0,4))));
+    // Always include an M reading. Other selections follow the native order.
+    const physical=[...Array.from({length:12},(_,i)=>i+1),...Array.from({length:12},(_,i)=>-1-i)];
+    const ids=[13,...physical,...Array.from({length:11},(_,i)=>14+i)];
+    for(let n=1;n<=36;n++)for(const x of [0,1])for(let mask=0;mask<4;mask++){
+        for(let i=0;i<36;i++) cpu.write(order+i,i<n?ids[i]:0,1);
+        for(let i=0;i<24;i++) set(0x880+2*i,i<n-1?physical[i]:0,2);
+        set(0x802,x,1);set(0x3e,mask&1,1);set(0x102,mask>>1,1);
+        const context="count="+n+" X="+x+" mask="+mask;
+        rects=[];cpu.run(draw);
+        const cells=rects;
+        assert.equal(cells.length,n,context);
+        rects=[];cpu.run(cursor,[1,217,25,output]);
+        const end=rects.at(-1)[1]+rects.at(-1)[3];
+        const wide=cells.slice(0,24), top=wide.at(-1)[1];
+        assert.ok(top-end>=6,context+" cursor gap "+(top-end));
+        assert.ok(551-cells[0][1]-cells[0][3]>=6,context+" frame clearance");
+        if(mask===3 && (n>6||!x)){
+            assert.equal(top-end,6,context+" below cursors");
+            assert.equal(551-cells[0][1]-cells[0][3],6,context+" above grid border");
+        }
+        for(const [i,[left,y,,height]] of cells.entries()){
+            assert.equal(left,i<24?11+155*(i%6):152+130*(i%6),context);
+            assert.ok(height>=22&&height<=24,context);
+            if(i>=6)assert.equal(y+height,cells[i-6][1],context+" row seam");
+        }
+    }
+}
+checkZoomSpacing();
+console.log("PASS 288 ARM Zoom layouts: 1..36 readings, Y and X+Y, all four physical input masks.");

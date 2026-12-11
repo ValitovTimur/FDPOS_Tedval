@@ -18,7 +18,7 @@ SECTIONS {
     *measure_order.o(.text* .rodata* .data*)
   }
   .measure_menu 0x4001d608 : {
-    *(.text.measure_menu_entry) *(.text.measure_bridges)
+    *(.text.measure_menu_entry) *(.text.measure_bridges) *(.text.measure_cursor_end)
     *measure_ui.o(.text* .rodata* .data*)
   }
   .measure_panel 0x400346ec : { *(.text.measure_panel_hook) }

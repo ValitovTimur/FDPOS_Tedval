@@ -299,13 +299,6 @@ static void smooth(struct column *c, int pass)
     }
 }
 
-static unsigned brightness_base(void)
-{
-    unsigned light = BYTE(0x654), root = 0;
-    while ((root+1)*(root+1) <= light) ++root;
-    return 2 + root * light * 22 / 1000;
-}
-
 /* One bit per physical pixel, stack-local only during a thermal paint. Counts
  * temporarily occupy exactly the framebuffer cells that will receive colour.
  * Uncovered framebuffer cells, trace buffers, palettes and SYS+0x7B0 are read-only. */
@@ -366,7 +359,7 @@ static void draw_heat(struct plot_context *p, int first, int last)
     unsigned divisor = (max ? max : max_edge) / 225;
     if (roll) divisor = 45 * WORD(0x5f8) / 50;
     if (!divisor) divisor = 1;
-    unsigned base = roll ? 16 : brightness_base();
+    unsigned base = math_light_base();
     for (int x = first; x <= last; ++x) {
         for (int y = bounds[x].low; y <= bounds[x].high; ++y) {
             if (!(mask[x][y >> 5] & (1u << (y & 31)))) continue;

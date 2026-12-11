@@ -4,7 +4,6 @@
 .syntax unified
 .arm
 .equ STRIDE,        2044
-.equ BROWN,         0xbbca             /* RGB565 for mockup #b97a57 */
 
 /* Per-draw context, on the stack. No long-lived sample or framebuffer copy. */
 .equ FRAME,         0
@@ -16,6 +15,7 @@
 .equ PREV_X,       24
 .equ PREV_TOP,     28
 .equ PREV_BOTTOM,  32
+.equ INK,          40
 
 .section .text.math_wave_hook,"ax"
     bl wave_and_math
@@ -87,7 +87,7 @@ clip_column:
     add ip, ip, r0, lsl #1
     movw r6, #STRIDE
     mla r4, r6, r4, ip
-    movw r7, #BROWN
+    ldr r7, [r3, #INK]
 column_pixel:
     strh r7, [r4]
     add r4, r4, r6

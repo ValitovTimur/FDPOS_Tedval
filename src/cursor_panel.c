@@ -36,7 +36,7 @@ static int visible(enum cursor_group group)
 /* Reserve the rows that actually cross the cursor column. Zoom places
  * rows five and six to its right to keep the 17 cursor lines readable. */
 __attribute__((noinline, section(".text.cursor_geometry")))
-static int row_spacing(int top, int factory_height, int *voltage_height)
+static int row_spacing(int top, int factory_height, int *voltage_height, int count)
 {
     int time_height = factory_height;
     *voltage_height = factory_height;
@@ -45,7 +45,7 @@ static int row_spacing(int top, int factory_height, int *voltage_height)
     int time_rows = visible(HOR) ? 5 : 0;
     int voltage_rows = 4 * (1 + !!visible(CHANNEL1) + !!visible(CHANNEL2));
     int available = 13 * factory_height;
-    int count = ACTIVE(0x29) ? 0 : measure_visible(0);
+    if (count < 0) count = ACTIVE(0x29) ? 0 : measure_visible(0);
     if (count) {
         if (ACTIVE(0x2aa) && count > 24) count = 24;
         int space = 518 - 24 * ((count - 1) / 6) - top;
@@ -65,11 +65,22 @@ static int row_spacing(int top, int factory_height, int *voltage_height)
     return time_height;
 }
 
+/* Measure is painted immediately BEFORE the cursor backgrounds. Use the
+ * same row calculation and stock Zoom geometry (0x40031830) in both passes. */
+__attribute__((section(".text.measure_cursor_end")))
+int zoom_cursor_end(int count)
+{
+    int top = *(const volatile unsigned short *)(SYS + 6) + 169;
+    int voltage, time = row_spacing(top, 25, &voltage, count);
+    int groups = 1 + !!visible(CHANNEL1) + !!visible(CHANNEL2);
+    return top + (visible(HOR) ? 5 * time : 0) + 4 * groups * voltage;
+}
+
 __attribute__((section(".text.cursor_background")))
 int cursor_background(int x, int y, int factory_height, int *voltage_height)
 {
     static const char * const titles[] = { "HOR", "CH1", "CH2", "M" };
-    int time_height = row_spacing(y, factory_height, voltage_height);
+    int time_height = row_spacing(y, factory_height, voltage_height, -1);
     for (int group = HOR; group <= MATH; group++) {
         if (!visible(group)) continue;
         int height = group == HOR ? time_height : *voltage_height;

@@ -169,6 +169,42 @@ static SAMPLE_CODE("D") int column_range(const struct conversion *c, const struc
     return 1;
 }
 
+/* Stock 0x4005ddd4 adds this pedestal to each pixel's hit count. Live
+ * Roll has a separate constant pedestal (0x4005df5c), even at 0% light. */
+SAMPLE_CODE("A") unsigned math_light_base(void)
+{
+    if (BYTE(0x28) && !BYTE(0x3c)) return 16;
+    unsigned light = BYTE(0x654), root = 0;
+    if (light > 100) light = 100;
+    while ((root+1)*(root+1) <= light) ++root;
+    return 2 + root * light * 22 / 1000;
+}
+
+/* The thin solid plot stores extrema, not a histogram. Give every stroke
+ * the same weight on the stock 0..63 ramp. At the factory 50% the base
+ * is 9; level 46 reproduces the label's RGB565 (23,30,10) exactly. */
+SAMPLE_CODE("A") unsigned math_trace_ink(void)
+{
+    unsigned level = 37 + math_light_base();
+    return ((level >> 1) << 11) | (((level * 30 + 23) / 46) << 5)
+          | ((level * 10 + 23) / 46);
+}
+
+/* Match the factory 0xccffffff veil in the Zoom overview. Each nonzero
+ * RGB565 component is expanded to the top of its 8-bit bin, then blended. */
+static unsigned veil(unsigned v, unsigned shift)
+{
+    unsigned rgb = ((v + 1) << shift) - 1;
+    return ((4 * rgb + 255) / 5) >> shift;
+}
+
+SAMPLE_CODE("A") unsigned math_veiled_ink(unsigned ink)
+{
+    return (veil(ink >> 11, 3) << 11) | (veil(ink >> 5 & 63, 2) << 5)
+          | veil(ink & 31, 3);
+}
+
+_Static_assert(__builtin_offsetof(struct plot_context, ink) == 40, "math_render.S INK");
 __attribute__((section(".text.heat_brown")))
 void math_samples_range(struct plot_context *context, int first, int last)
 {
@@ -176,6 +212,7 @@ void math_samples_range(struct plot_context *context, int first, int last)
     int q = (int)WORD(0x1c0), stopped = BYTE(0x3c);
     if (!math_scale_uv || width < 3 || width > 1022 || !xdiv || q <= 0 || q > 128) return;
 
+    context->ink = math_trace_ink();
     int ch1 = BYTE(0x3e), ch2 = BYTE(0x102);
     if (!ch1 && !ch2) {
         for (int x = first; x <= last; ++x)

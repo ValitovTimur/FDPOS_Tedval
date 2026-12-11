@@ -54,9 +54,12 @@ async function run() {
       const read = offset => c.read(SYS + offset);
       const byte = offset => c.read(SYS + offset, 1);
       const zero = c.read(symbols.math_zero_y) | 0;
+      // Live Roll uses the fixed factory pedestal (level 53). The ordinary
+      // plot at the checkpoint's 50% is level 46, matching the marker.
+      const traceInk = byte(0x28) && !byte(0x3c) ? 0xd46c : brown;
       const trace = checkX.map(x => {
         const ys = [];
-        for (let y = 49; y < 550; y++) if (panel.frame[y * W + x] === brown) ys.push(y);
+        for (let y = 49; y < 550; y++) if (panel.frame[y * W + x] === traceInk) ys.push(y);
         return ys;
       });
       const pixel = (x, y) => y >= 0 && y < H ? panel.frame[y * W + x] : null;

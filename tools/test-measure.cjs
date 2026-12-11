@@ -23,7 +23,7 @@ const labelCRC = [613588221,3522076040,2176805193,1925702503,1317237322,27817430
 async function run() {
   const map = await fs.readFile(path.join(root,"build/math/math.map"),"utf8");
   const symbols = {};
-  for (const name of ["measure_order","measure_readings","math_enabled","math_zero_y","math_scale_uv","math_operation"]) {
+  for (const name of ["measure_panel_draw","measure_order","measure_readings","math_enabled","math_zero_y","math_scale_uv","math_operation"]) {
     const m=map.match(new RegExp("^\\s*(0x[\\da-f]+)\\s+"+name+"\\s*$","mi"));
     assert.ok(m,"Missing "+name+" in math.map");
     symbols[name]=Number(m[1]);
@@ -109,14 +109,19 @@ async function run() {
       const s=await expect(ids,on,"Closed grid"), shown=on?ids:physical(ids);
       assert.deepEqual(s.layers,[1,2,3,4,5]);
       assert.equal(s.bridge+s.stale,0,"Toolbar pixels left after closing Measure");
-      const cells=await worker().evaluate(({count,compact})=>{
+      const cells=await worker().evaluate(({count,compact,withX})=>{
         const at=(x,y)=>panel.frame[y*W+x];
         return Array.from({length:count},(_,i)=>{
           const col=i%6, row=Math.floor(i/6), narrow=compact&&row>=4;
-          const x=narrow?161+130*col:16+162*col,y=518-24*row;
+          const x=narrow?155+130*col:16+162*col;
+          const starts=withX ? [[518],[522,500],[522,499,476],[521,498,475,452,428,404]]
+                             : [[523],[522,499],[521,498,475],[521,497,474,451,427,403]];
+          const tops=starts[Math.min(3,Math.floor((count-1)/6))];
+          const y=compact?tops[row]:518-24*row;
           const inks=[0,0,0], mask=new Uint16Array(28*21);
           let grey=0;
-          for(let v=0;v<24;v++)for(let u=0;u<(narrow?127:119);u++){
+          const height=compact?(row?tops[row-1]:count<=6&&withX?542:545)-y:24;
+          for(let v=0;v<height;v++)for(let u=0;u<(narrow?127:119);u++){
             const p=at(x+u,y+v);
             if(p===0xffe0) inks[0]++;
             if(p===0x07ff) inks[1]++;
@@ -128,14 +133,50 @@ async function run() {
           }
           return {inks,grey,crc:crc32(new Uint8Array(mask.buffer))};
         });
-      },{count:shown.length,compact});
+      },{count:shown.length,compact,withX:s.cursors[0]});
       for(const [i,id] of shown.entries()){
         const a=cells[i],info="Cell "+i+" for "+id+" "+JSON.stringify(a);
         assert.ok(a.inks[group(id)]>4,info+" lacks the channel's digits");
         assert.ok(a.grey>10,info+" lacks a label or unit");
-        if(!compact)assert.equal(a.crc,labelCRC[kind(id)],info+" wrong measurement label");
+        assert.equal(a.crc,labelCRC[kind(id)],info+" wrong measurement label");
       }
       return s;
+    }
+    async function checkCursorGaps(count,withX) {
+      const rows=await worker().evaluate(()=>panel.measureCursorRects);
+      assert.equal(rows.length,withX?17:12,"Missing cursor group");
+      const end=rows.at(-1)[1]+rows.at(-1)[3];
+      const ends=withX?[506,494,470,446]:[517,493,469,445];
+      assert.equal(end,ends[Math.min(3,Math.floor((count-1)/6))],"Unexpected bottom of the cursor column");
+      // Match the exact background before the two panels were painted.
+      // A horizontal grid line can span the whole gap on a one-row list.
+      const scans=await worker().evaluate(({count,end})=>{
+        const at=(x,y)=>panel.frame[y*W+x];
+        function gap(x,y,dx,dy,n) {
+          if(!at(x-dx,y-dy)||!at(x+n*dx,y+n*dy))return false;
+          for(let i=0;i<n;i++){
+            const u=x+i*dx,v=y+i*dy;
+            if(at(u,v)!==panel.measureBackground[(v-390)*W+u])return false;
+          }
+          return true;
+        }
+        let below=0,bottom=0;
+        for(let x=11;x<=145;x++){
+          const spare=count<=6&&end===506;
+          if(gap(x,end,0,1,spare?12:6))below++;
+          if(gap(x,spare?542:545,0,1,spare?9:6))bottom++;
+        }
+        const right=(count>30?[end-18,end-42]:count>24?[end-18]:[]).map(top=>{
+          let clear=0;
+          for(let y=top;y<Math.min(end,top+24);y++)if(gap(146,y,1,0,6))clear++;
+          return clear;
+        });
+        return {below,bottom,right};
+      },{count,end});
+      const info=count+" readings, "+(withX?"X+Y":"Y")+" in Zoom "+JSON.stringify(scans);
+      assert.ok(scans.below>=5,info+" incorrect gap below cursor");
+      assert.ok(scans.right.every(n=>n>=3),info+" incorrect gap right of cursor");
+      assert.ok(scans.bottom>=5,info+" incorrect gap above bottom frame");
     }
     async function profile(action,slot) {
       await tap(45,24); await tap(330,80); await tap(500,{save:80,read:140,power:200}[action]);
@@ -196,15 +237,19 @@ async function run() {
     console.log("PASS appended re-selection, row wrapping and all 36 measurement tiles and LCD positions.");
 
     // Observe the stock drawing calls without replacing their implementation.
-    await worker().evaluate(()=>{
+    await worker().evaluate(draw=>{
       const c=panel.cpu;
       c.hooks.get=function(pc){
+        if(pc===draw){
+          const back=new Uint16Array(c.m.buffer,c.read(0x40095498)-RAM,W*600);
+          panel.measureBackground=back.slice(390*W,552*W);
+        }
         if(pc===0x40031794)panel.measureCursorRects=[];
         if(pc===0x4002ecc4&&c.r[2]===145&&panel.measureCursorRects)
           panel.measureCursorRects.push([c.r[0],c.r[1],c.r[2],c.r[3]]);
         return Map.prototype.get.call(this,pc);
       };
-    });
+    },symbols.measure_panel_draw);
     await tap(475,24); await tap(578,24);
     for(const zoom of [0,1]){
       if(zoom)await tap(900,24);
@@ -219,9 +264,50 @@ async function run() {
       }
       await shot(zoom?"08-zoom-cursors":"07-cursors");
     }
+    await checkCursorGaps(36,true);
+    await tap(475,24);
+    assert.deepEqual((await checkGrid(all,true,true)).cursors,[0,1]);
+    await shot("09-zoom-y"); await checkCursorGaps(36,false);
+    await tap(578,24); await checkGrid(all,true); // Zoom without cursors
+    await tap(475,24); await checkGrid(all,true); // X alone
+    await tap(578,24);
+
+    // Cross both wrap boundaries, keeping M selected even at 24. Then
+    // restore the factory-only list and re-add all M items in tap order.
+    let previous=all;
+    for(const n of [31,30,25,24]){
+      const ids=n===24?[...all.slice(0,23),13]:all.slice(0,n);
+      await open();
+      for(const id of previous)if(!ids.includes(id))await tile(id);
+      await close(); await checkGrid(ids,true,true);
+      await shot("10-zoom-"+n);
+      await checkCursorGaps(n,true);
+      await tap(475,24); await checkGrid(ids,true,true); await checkCursorGaps(n,false);
+      await tap(475,24);
+      previous=ids;
+    }
+    await open(); await tile(13); await tile(-12); await close();
+    await checkGrid(all.slice(0,24),true,true); await checkCursorGaps(24,true);
+    await shot("11-zoom-stock-24");
+    // With fewer selections the cursor rows grow. Verify that even two
+    // and three Measure rows clear the cursor, including partial last rows.
+    let used=24;
+    for(const n of [19,18,13,12,7,6,1]){
+      await open(); for(const id of all.slice(n,used))await tile(id);
+      await close(); used=n;
+      const ids=all.slice(0,n);
+      await checkGrid(ids,true,true); await checkCursorGaps(n,true);
+      await tap(475,24); await checkGrid(ids,true,true); await checkCursorGaps(n,false);
+      await tap(475,24);
+    }
+    await open(); for(const id of all.slice(used))await tile(id);
+    await close(); await checkGrid(all,true,true); await checkCursorGaps(36,true);
     await worker().evaluate(()=>{delete panel.cpu.hooks.get});
-    await tap(900,24); await tap(578,24); await tap(475,24);
-    console.log("PASS 36 measurements with X and Y cursors on the full grid and in Zoom.");
+    await tap(900,24); await checkGrid(all,true);
+    await tap(900,24); await checkGrid(all,true,true); await checkCursorGaps(36,true);
+    await tap(900,24); await checkGrid(all,true);
+    await tap(578,24); await tap(475,24); await checkGrid(all,true);
+    console.log("PASS Zoom gaps with Y and X+Y, 1 to 36 readings across every wrap boundary, all labels and restored full grid.");
 
     // Removing a middle entry from a full list must never delete its final entry.
     await open(); await tile(2);

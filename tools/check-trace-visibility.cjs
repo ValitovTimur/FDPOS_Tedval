@@ -92,6 +92,58 @@ for (const pc of [0x4005ddd4,0x4005df5c]) { // full update and Roll's limited sc
     }
 }
 
+// The fast JS renderer uses sqrt(light/100) and skips zero. Run both ARM
+// painters instead. At 210 hits and divisor 30, the solid ramp adds 6 and
+// temperature adds 19 (divisor 10). Live Roll always uses index 16 + 5.
+mod.write(maskAddress,0,1);
+for (const [light, base] of [[0,2],[50,9],[100,24]]) {
+    stock.write(sys+0x654,light,1); mod.write(sys+0x654,light,1);
+    for (const roll of [false,true]) for (const thermal of [0,1]) for (const trace of [0,1]) {
+        const pc = roll ? 0x4005df5c : 0x4005ddd4;
+        const label = `Light ${light}% CH${trace+1} temperature=${thermal} Roll=${roll}`;
+        const original = paint(stock,pc,trace,thermal,0,210);
+        const patched = paint(mod,pc,trace,thermal,0,210);
+        assert.deepEqual(patched,original,label);
+        const i = roll ? 21 : base + (thermal ? 19 : 6);
+        const rgb565 = (i << 5) | (thermal ? 31 : (i >> 1) << (trace ? 0 : 11));
+        const pixel = 2*((y0+trace+2)*1022+x0+1+sweepStart);
+        assert.equal(stock.read(back+pixel,2),rgb565,label + " palette");
+        if (roll) assert.equal(stock.read(front+pixel,2),rgb565,label + " LCD");
+    }
+}
+
+// The brightness-dependent hit test must see exactly the pixel produced by
+// the original Zoom veil, even when one RGB565 component rounds up.
+const traceInk=address("math_trace_ink"), veiledInk=address("math_veiled_ink");
+stock.run(0x4002ea38,[0xccffffff]);
+for (let light=0;light<=100;light++) {
+    mod.write(sys+0x654,light,1);
+    mod.run(traceInk);
+    const ink=mod.r[0], pixel=back+2*(10*1022+8);
+    stock.write(pixel,ink,2);
+    stock.run(0x4002ea88,[8,10]);
+    mod.run(veiledInk,[ink]);
+    assert.equal(mod.r[0],stock.read(pixel,2),"Zoom veil at "+light+"%");
+}
+console.log("PASS M picking colour matches the stock Zoom blend at every slider position.");
+
+// Inspect the real RGB565 pen at the numeric glyph call. Only skip the
+// font rasterizers, leaving the factory formatter and pen conversion intact.
+for (const c of [stock,mod]) {
+    const digits = [];
+    c.hooks.set(0x4002ce7c,() => {}); // text
+    c.hooks.set(0x4002d6f8,cpu => digits.push(cpu.read(0x42e68660,2))); // number
+    const expected = c === stock ? [0xffe0,0x07ff] : [0xffe0,0x07ff,0xbbca];
+    for (const light of [0,50,100]) {
+        c.write(sys+0x654,light,1);
+        digits.length = 0;
+        for (let trace=0; trace<expected.length; ++trace) c.run(0x40030af8,[5,6,trace,1]);
+        assert.deepEqual(digits,expected,`Measure digit colours at ${light}%`);
+    }
+    c.hooks.delete(0x4002ce7c); c.hooks.delete(0x4002d6f8);
+}
+console.log("PASS native Waveform light at 0/50/100%: CH1/CH2 RGB565 and thermal palettes, constant Roll and Measure inks.");
+
 // Inject distances at the four stock probing veneers. The picker itself,
 // including both channel enable decisions and cursor priority, runs in ARM.
 const drag = 0x42e68998, touch = 0x42e68bb0;
@@ -134,6 +186,7 @@ function checkMathOnlyGestures() {
     for (const [offset, value] of [[2,0],[4,50],[6,950],[8,500]])
         guest.write(plotButton + offset, value, 2);
     guest.write(sys + 0x580, 1, 1);
+    guest.write(sys + 0x654, 50, 1); // synthetic 0xbbca contact below
     guest.write(maskAddress, 3, 1);
     guest.write(address("math_enabled"), 1, 1);
     guest.write(sys + 0x60, 181);

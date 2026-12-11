@@ -102,10 +102,19 @@ function checkStrip(on,old,step,row) {
         const color=lcd[row*1022+x];
         if (x<=x0+old || x>last) assert.equal(color,untouched,"Unexpected LCD column " + x);
         else if (on) assert.ok(palette.has(color),"Missing heat at column " + x);
-        else assert.equal(color,brown,"Missing brown M at column " + x);
+        else assert.equal(color,rollBrown,"Missing brown M at column " + x);
     }
 }
-for(const on of [false,true]) {
+// The factory live sweep uses a fixed pedestal of 16. In particular,
+// a slider change must never stripe the 1- and 2-column partial updates.
+function solidInk(base) {
+    const level = 37 + base;
+    return (level >> 1) << 11 | Math.round(level*30/46) << 5 | Math.round(level*10/46);
+}
+const render = address("math_render"), operation = address("math_operation");
+const rollBrown = solidInk(16);
+for (const on of [false,true]) for (const light of [0,50,100]) {
+    set(0x654, light, 1);
     clear(); c.write(enableFlag,1,1); set(0x653,Number(on),1);
     tick(0,2,0,5);
     assert.ok(lcd.every(pixel => pixel===untouched),"Pre-trigger part presented");
@@ -152,12 +161,29 @@ console.log("PASS hidden marker on 1/2-column Roll crossings with and without M.
 // nonzero ADC words in disabled inputs. Choose distinct electrical zeros and
 // three different V/div settings so a discarded gain ratio changes the row.
 set(0x28,0,1); set(0x3c,0,1);
+set(0x653,0,1); set(0x3e,0,1); set(0x102,0,1);
+for (const stopped of [0,1]) {
+    set(0x3c,stopped,1);
+    // STOP after a live sweep has to return to the ordinary brightness ramp.
+    set(0x28,stopped,1);
+    let previous = 0;
+    for (let light=0;light<=100;light++) {
+        set(0x654,light,1); clear(); runAt(render);
+        const ink=panel[zero*1022+x0+50];
+        const base=2+Math.floor(Math.floor(Math.sqrt(light))*light*22/1000);
+        assert.equal(ink,solidInk(base),"Solid M at "+light+"%, STOP="+stopped);
+        assert.ok(ink>=previous && ink>0);
+        if (light===50) assert.equal(ink,brown);
+        previous=ink;
+    }
+}
+set(0x654,50,1); set(0x28,0,1); set(0x3c,0,1);
+console.log("PASS solid Waveform light: all 101 settings in RUN and after stopping Roll.");
 for (const o of [0x50,0x58]) set(o,500000);
 for (const o of [0x110,0x118]) set(o,200000);
 for (const o of [0x60,0x64]) set(o,53);
 for (const o of [0x120,0x124]) set(o,38);
 c.write(scale,1000000);
-const render = address("math_render"), operation = address("math_operation");
 for (const [source1,source2] of [[16,-25],[-14,20]]) {
     for (let i=0; i<128; ++i) {
         c.write(0x42ac7cf4+2*i,64*(53+source1),2);

@@ -7,4 +7,5 @@ struct plot_context {
     int zero, left, right, top, bottom;
     int previous_x, previous_top, previous_bottom;
     enum math_view view;
+    unsigned ink; /* RGB565 for the solid trace, offset 40 */
 };

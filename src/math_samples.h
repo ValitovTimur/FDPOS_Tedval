@@ -17,6 +17,9 @@ struct window {
 void conversion_setup(struct conversion *c, int q, int ch1, int ch2, int view);
 long long math_weighted_sample(const struct conversion *c, unsigned index);
 int window_setup(struct window *w, int xdiv, int stopped, int detail);
+unsigned math_light_base(void);
+unsigned math_trace_ink(void);
+unsigned math_veiled_ink(unsigned ink);
 void math_samples_render(struct plot_context *p);
 void math_samples_range(struct plot_context *p, int first, int last);
 void math_wave_in_view(struct plot_context *p);
