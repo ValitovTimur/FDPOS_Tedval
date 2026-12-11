@@ -1,40 +1,41 @@
-<section class="sheet feature v17" id="shortcut">
-  <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
-  <div class="heading"><div class="eyebrow"><em>v0.1.12–v0.1.14</em>Vertical scale · CH1 / CH2 / M</div><h2>Press and hold CH to adjust M</h2></div>
-<div class="compare3">
-<figure data-image="hardware/v0.1.17/23" data-size="1022 600" data-view="820 230 202 205" aria-label="Math off  ·  Tap to switch inputs" data-pixels data-boxes="958,301,59,64"><div class="plate-label">Math off  ·  Tap to switch inputs</div><figcaption>A tap switches between CH1 and CH2. Holding the selector keeps you on a physical input.</figcaption></figure>
-<figure data-image="hardware/v0.1.17/25" data-size="1022 600" data-view="820 230 202 205" aria-label="Math on  ·  Hold for one second" data-pixels data-boxes="958,303,59,62"><div class="plate-label">Math on  ·  Hold for one second</div><figcaption>The brown hint appears below either channel name. Hold the name or the hint until M appears.</figcaption></figure>
-<figure data-image="hardware/v0.1.17/26" data-size="1022 600" data-view="820 230 202 205" aria-label="M selected  ·  Use + and −" data-pixels data-boxes="959,303,57,62"><div class="plate-label">M selected  ·  Use + and −</div><figcaption>The brown M and its scale replace the hint. Release your finger. The controls now adjust M alone.</figcaption></figure>
-</div>
-<aside class="guide-note"><b>Try one step.</b> At 1 V/div, tap <b>+</b> to select 500 mV/div. The M trace doubles in height. CH1 and CH2 keep their scales. Tap M or hold it for one second to return to the last input.</aside>
-<p class="mini">In Zoom the right-hand selector works the same way. Switch Math off and the hint disappears immediately.</p>
-</section>
 <section class="sheet feature v17" id="eyes">
   <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
   <div class="heading"><div class="eyebrow"><em>v0.1.15–v0.1.16</em>Display · Channel markers</div><h2>Two hidden traces, two visible eyes</h2></div>
 <div class="focus">
-<div><figure data-image="hardware/v0.1.17/36" data-size="1022 600" data-view="0 0 1022 600" aria-label="Both inputs still feed M" data-points="97,257,43,301 97,407,43,450"><div class="plate-label">Both inputs still feed M</div><figcaption>The burgundy eyes beside CH2 (1) and CH1 (2) explain why only M is drawn. The eyes follow the markers as you drag them.</figcaption></figure>
+<div><figure data-image="guide-v017-difference-only" data-size="1022 600" data-view="0 0 1022 600" aria-label="Only CH1 − CH2 is visible" data-points="97,257,43,299 97,137,43,179" data-boxes="2,554,261,43"><div class="plate-label">Only CH1 − CH2 is visible</div><figcaption>Both inputs are on. The eyes at CH1 (1) and CH2 (2) show that their traces are hidden. The M− flag marks the difference at 500 mV/div.</figcaption></figure>
 </div><div class="close-stack"><figure data-image="hardware/v0.1.17/41" data-size="1022 600" data-view="0 278 151 50" aria-label="Close markers" data-pixels><div class="plate-label">Close markers</div><figcaption>When the markers meet, the CH2 eye moves to the right so you can still see both.</figcaption></figure>
-<figure data-image="hardware/v0.1.17/53" data-size="1022 600" data-view="0 277 151 54" aria-label="Both eyes and the 1 V scale" data-pixels><div class="plate-label">Both eyes and the 1 V scale</div><figcaption>Here the trace crosses the flags. The scale moves past both eyes and stays legible against the trace.</figcaption></figure>
+<figure data-image="hardware/v0.1.17/53" data-size="1022 600" data-view="0 277 151 54" aria-label="Another example · M+ at 1 V/div" data-pixels><div class="plate-label">Another example · M+ at 1 V/div</div><figcaption>Here the trace crosses the flags. The scale moves past both eyes and stays legible against the trace.</figcaption></figure>
 </div></div>
-<aside class="guide-note"><b>To show a trace again,</b> tap the eye beside <b>Channel enable</b> in the input card or tap the matching <b>Display</b> tile in Math. The small eyes on the grid indicate status only. Turning off the physical input removes its marker and contributes 0 V to M.</aside>
+<aside class="guide-note"><b>To show CH1 again,</b> tap its card at the bottom left, then the burgundy eye beside <b>Channel enable</b>. You can also tap the gray <b>CH1</b> tile under <b>Function → Math → Display</b>. The small eyes on the grid indicate status only. Turning off an input removes its marker and contributes 0 V to M.</aside>
+</section>
+<section class="sheet feature v17" id="shortcut">
+  <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
+  <div class="heading"><div class="eyebrow"><em>v0.1.12–v0.1.14</em>Vertical scale · Right toolbar</div><h2>Hold CH1 or CH2 on the right to scale M</h2></div>
+<div class="scale-demo">
+<figure data-image="guide-v017-scale-input" data-size="1022 600" data-view="0 0 1022 600" aria-label="Find CH1 or CH2 on the right" data-points="869,299,970,324" data-boxes="956,302,61,64"><div class="plate-label">Find CH1 or CH2 on the right</div></figure>
+<figure data-image="guide-v017-scale-input" data-size="1022 600" data-view="940 233 82 195" aria-label="Hold for 1 s" data-pixels data-boxes="956,302,61,64"><div class="plate-label">Hold for 1 s</div></figure>
+<figure data-image="guide-v017-scale-1v" data-size="1022 600" data-view="940 233 82 195" aria-label="M · 1 V/div" data-pixels data-boxes="965,237,45,45"><div class="plate-label">M · 1 V/div</div></figure>
+<figure data-image="guide-v017-scale-500mv" data-size="1022 600" data-view="940 233 82 195" aria-label="After + · 500 mV" data-pixels data-boxes="956,302,61,64"><div class="plate-label">After + · 500 mV</div></figure>
+</div>
+<ol class="guide-steps tight-steps"><li><strong>Find the channel name</strong><p>Turn on <b>Function → Math</b> and close the menu. On the right edge, find <b>CH1</b> or <b>CH2</b> between <b>+</b> and <b>−</b>. A short tap switches between the two inputs.</p></li><li><strong>Hold until M appears</strong><p>Hold the channel name or its brown hint for <b>one second</b>. Lift your finger when you see <b>M</b> and its scale. With Math off, the hint and shortcut disappear.</p></li><li><strong>Adjust M alone</strong><p>At 1 V/div, tap <b>+</b> for 500 mV/div. M doubles in height. Tap <b>−</b> to reverse the step. Tap M or hold it for one second to return to the last input.</p></li></ol>
+<p class="mini">The two input scales remain unchanged. You can also read M’s scale at its flag on the left. The same shortcut works in Zoom.</p>
 </section>
 <section class="sheet feature v17" id="styles">
   <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
   <div class="heading"><div class="eyebrow"><em>v0.1.16</em>Function → Math → Label Variants</div><h2>Choose where M shows its scale</h2></div>
 <div class="focus"><div>
-<figure data-image="hardware/v0.1.17/56" data-size="1022 600" data-view="0 0 1022 600" aria-label="Three menus open together" data-points="543,209,519,259 866,329,907,370"><div class="plate-label">Three menus open together</div><figcaption>Tap the arrow beside Math (1), then the down arrow (2). The narrow joins show which row opened each panel.</figcaption></figure>
+<figure data-image="hardware/v0.1.17/56" data-size="1022 600" data-view="0 0 1022 600" aria-label="Before · Style A" data-points="543,209,519,259 866,329,907,370"><div class="plate-label">Before · Style A</div><figcaption>Tap the arrow beside Math (1), then the down arrow (2). The narrow joins show which row opened each panel.</figcaption></figure>
 <p class="mini">Each row previews one style on a clear grid and under a crossing trace. Tap either preview. The selected style is saved with the configuration, even when Math is off.</p></div><div>
-<figure data-image="hardware/v0.1.17/59" data-size="1022 600" data-view="565 411 383 184" aria-label="One active row · C selected" data-pixels><div class="plate-label">One active row · C selected</div></figure>
+<figure data-image="hardware/v0.1.17/59" data-size="1022 600" data-view="565 411 383 184" aria-label="After tapping row C" data-pixels><div class="plate-label">After tapping row C</div></figure>
 <div class="side-key"><b>A</b><span>Compact value next to M.</span><b>B</b><span>Outlined box on a dark background.</span><b>C</b><span>Scale inside a longer flag. The eyes move beyond its tip.</span><b>D</b><span>Normally below M. At the bottom edge it moves above the flag.</span><b>E</b><span>The value includes <b>/div</b>.</span></div></div></div>
 <aside class="guide-note"><b>Drag the flag or the number.</b> If a cursor line crosses the number, a drag at that intersection moves the cursor. Start on the M flag to move the trace. Both Zoom panes show the selected style.</aside>
 </section>
 <section class="sheet feature v17" id="measure">
   <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
   <div class="heading"><div class="eyebrow"><em>v0.1.17</em>Measure · CH1 / CH2 / M</div><h2>The same twelve measurements for every trace</h2></div>
-<div class="plates"><figure data-image="hardware/v0.1.17/63" data-size="1022 600" data-view="95 0 885 529" aria-label="Math off · The original two groups"><div class="plate-label">Math off · The original two groups</div><figcaption>CH1 and CH2 keep their selections. Turning Math off hides its readings and remembers their positions.</figcaption></figure>
-<figure data-image="hardware/v0.1.17/62" data-size="1022 600" data-view="95 0 885 529" aria-label="Math on · M joins CH1 and CH2" data-boxes="215,356,539,155"><div class="plate-label">Math on · M joins CH1 and CH2</div><figcaption>Each group has the same six voltage and six timing buttons. Blue means selected. Tap again to remove one reading.</figcaption></figure>
-</div><div class="measure-ribbon"><figure data-image="measure-grid" data-size="1022 600" data-view="4 511 941 37" aria-label="Tap order on the grid" data-pixels><div class="plate-label">Tap order on the grid</div><figcaption><b>Try this in Measure.</b> Tap Vpp for CH1, CH2 and M, then Vrms in the same order. In this simulator example, M = CH1 − CH2. Its brown readings are 640 mV peak to peak and 226 mV RMS.</figcaption></figure>
+<div class="plates"><figure data-image="measure-off" data-size="1022 600" data-view="95 0 885 515" aria-label="Math off · The original two groups"><div class="plate-label">Math off · The original two groups</div><figcaption>CH1 and CH2 keep their selections. Turning Math off hides its readings and remembers their positions.</figcaption></figure>
+<figure data-image="measure-on" data-size="1022 600" data-view="95 0 885 515" aria-label="Math on · M joins CH1 and CH2" data-boxes="215,356,539,155"><div class="plate-label">Math on · M joins CH1 and CH2</div><figcaption>The six blue buttons show the completed example below. Each group has the same 12 measurements. Tap a blue button to clear it.</figcaption></figure>
+</div><div class="measure-ribbon"><figure data-image="measure-grid" data-size="1022 600" data-view="4 511 941 37" aria-label="Tap order on the grid" data-pixels><div class="plate-label">Tap order on the grid</div><figcaption><b>Try it.</b> Choose CH1 − CH2 and switch Math on. In <b>Measure</b>, clear all blue buttons. Tap <b>Vpp</b> for CH1, CH2 and M, then <b>Vrms</b> in the same order. In this simulation, M measures 640 mV peak to peak and 226 mV RMS. The scope measures the difference waveform directly.</figcaption></figure>
 </div>
 <aside class="guide-note"><b>Order follows your taps.</b> The seventh reading starts the row above. Remove and reselect a reading to send it to the end. With all 24 input readings selected, removing one now clears only that item. <b>Save configuration</b> stores all selections and their order for recall and startup.</aside>
 </section>
@@ -42,19 +43,9 @@
   <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
   <div class="heading"><div class="eyebrow"><em>v0.1.17</em>Zoom · Cursor X + Cursor Y · Measure</div><h2>Both cursors and all 36 readings in Zoom</h2></div>
 <div class="focus"><div>
-<figure data-image="hardware/v0.1.17/71" data-size="1022 600" data-view="0 0 1022 600" aria-label="On the instrument · 1 ms/div above, 500 µs/div below" data-boxes="2,218,146,228 159,397,783,50"><div class="plate-label">On the instrument · 1 ms/div above, 500 µs/div below</div><figcaption>With Math enabled, select all 12 buttons in each group. Turn on Cursor X and Cursor Y, then tap Zoom.</figcaption></figure>
+<figure data-image="measure-zoom-cursors" data-size="1022 600" data-view="0 0 1022 600" aria-label="Simulator · 5 µs/div above, 2 µs/div below" data-boxes="2,218,146,228 159,397,783,50"><div class="plate-label">Simulator · 5 µs/div above, 2 µs/div below</div><figcaption>Start with every button gray. Select all 12 readings for CH1, then CH2, then M. Enable Cursor X and Cursor Y, then tap Zoom.</figcaption></figure>
 </div><div>
-<figure data-image="hardware/v0.1.17/71" data-size="1022 600" data-view="0 301 290 244" aria-label="Lower left · The rows make room" data-pixels data-boxes="2,397,145,49"><div class="plate-label">Lower left · The rows make room</div><figcaption>The M cursor panel ends beside the brown readouts. The next four rows extend all the way to the left.</figcaption></figure>
+<figure data-image="measure-zoom-cursors" data-size="1022 600" data-view="0 301 290 244" aria-label="Lower left · The rows make room" data-pixels data-boxes="2,397,145,49"><div class="plate-label">Lower left · The rows make room</div><figcaption>The M cursor panel ends beside the brown readouts. The next four rows extend all the way to the left.</figcaption></figure>
 </div></div>
 <div class="zoom-key"><div><h3>A shorter cursor column</h3><p>The time and voltage panels tighten their line spacing. Smaller digits keep V1, V2 and D-V visible for each trace.</p></div><div><h3>Six values in each row</h3><p>In Zoom with Cursor Y, readings 25–36 use narrower cells to the right of the cursor column. The first 24 keep their positions.</p></div><div><h3>The order stays the same</h3><p>Rows fill from the bottom up. Leave Zoom or turn off Cursor Y to restore the usual width. M still measures the overview interval.</p></div></div>
-</section>
-<section class="sheet feature v17" id="period">
-  <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
-  <div class="heading"><div class="eyebrow"><em>v0.1.17</em>Measure · Reading F and T on a complex waveform</div><h2>When a 1 kHz pattern reads close to 3 kHz</h2></div>
-<div class="plates">
-<figure data-image="hardware/v0.1.17/66" data-size="1022 600" data-view="0 0 950 550" aria-label="One rise per repeat · F = 1 kHz" data-boxes="10,398,278,24"><div class="plate-label">One rise per repeat · F = 1 kHz</div><figcaption>Look at the brown sum. It repeats once per division and passes the middle level once in each direction.</figcaption></figure>
-<figure data-image="hardware/v0.1.17/70" data-size="1022 600" data-view="0 0 950 550" aria-label="Extra peaks · F = 2.962 kHz" data-boxes="10,398,278,24" data-points="352,73,376,118 446,73,471,118"><div class="plate-label">Extra peaks · F = 2.962 kHz</div><figcaption>The two marked steps are still 1 ms apart. With the inputs closer to opposite phase, the trace crosses the middle level several times.</figcaption></figure>
-</div>
-<aside class="guide-note"><b>Check with Cursor X.</b> Place H1 and H2 on matching features of consecutive repeats. At 1 ms/div, one division gives 1 ms or 1 kHz. Automatic F and T use threshold crossings, so several peaks within one repeat can produce a shorter indicated period.</aside>
-<p class="mini">In a separate check, replaying the captured shape at 1 kHz gave 3.015 kHz on the original CH1 counter. <a href="https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7625755585">Experiment and explanation</a></p>
 </section>

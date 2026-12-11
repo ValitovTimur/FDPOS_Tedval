@@ -15,7 +15,11 @@ function guideFiles(version, lang, kind) {
   let basename = "FDPOS_Tedval_" + version;
   if (kind === "changes") {
     layout = "guide-changes-" + version + "-";
-    basename += "_changes";
+    // Earlier public releases retain their original asset names.
+    const previousRelease = {"v0.1.17": "v0.1.11"}[version];
+    basename = previousRelease
+      ? "FDPOS_Tedval_Whats_New_in_" + version + "_since_" + previousRelease
+      : basename + "_changes";
   }
   return {
     source: path.join(__dirname, layout + lang + ".html"),
@@ -42,7 +46,14 @@ async function printGuide(browser, version, {source, output, features}) {
       throw new Error("Missing edition in " + source);
     }
     if (features) {
-      const expected = ["shortcut", "eyes", "styles", "measure", "crowded", "period"];
+      const expected = ["eyes", "shortcut", "styles", "measure", "crowded"];
+      const pages = await page.locator("section.sheet").evaluateAll(items => items.map(item => item.id));
+      const order = pages.includes("math")
+        ? ["start", "math", "move", ...expected, "zoom", "readings", "capture", "profiles", "system", "install"]
+        : ["start", ...expected];
+      if (pages.join() !== order.join()) throw Error("Unexpected guide order: " + pages.join());
+      if (await page.locator("#shortcut figure[data-view='0 0 1022 600']").count() !== 1)
+        throw Error("The scale tutorial needs a full instrument view.");
       for (const id of expected) {
         if (await page.locator("section#" + id).count() !== 1) throw Error("Missing or repeated section " + id);
       }
@@ -73,7 +84,7 @@ async function printGuide(browser, version, {source, output, features}) {
       const bounds = sheet.getBoundingClientRect();
       const limit = sheet.querySelector("footer").getBoundingClientRect().top - 4;
       const out = [];
-      const nav = sheet.querySelector("nav.toc");
+      const nav = sheet.querySelector(".from-stock") || sheet.querySelector("nav.toc");
       const summary = sheet.querySelector(".cover-footline");
       if (nav && summary && nav.getBoundingClientRect().bottom + 4 > summary.getBoundingClientRect().top) {
         out.push("Contents overlap the cover credits on page " + (i + 1));

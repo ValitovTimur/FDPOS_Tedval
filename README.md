@@ -10,7 +10,7 @@
 
 | Version | Firmware | Illustrated guides |
 | --- | --- | --- |
-| **v0.1.17** · tested on hardware, awaiting release approval | [Tested ISO](testing/v0.1.17/FDPOS_Tedval_v0_1_17.iso) · [What’s new](docs/releases/v0.1.17.md) · [38 of 38 checks passed](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10) · [Test report and 51 screenshots](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7624689368) | Owner’s guide [EN](docs/FDPOS_Tedval_v0.1.17_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.17_RU.pdf)<br>Changes since v0.1.11 [EN](docs/FDPOS_Tedval_v0.1.17_changes_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.17_changes_RU.pdf) |
+| **v0.1.17** · tested on hardware, awaiting release approval | [Tested ISO](testing/v0.1.17/FDPOS_Tedval_v0_1_17.iso) · [What’s new](docs/releases/v0.1.17.md) · [38 of 38 checks passed](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10) · [Test report and 51 screenshots](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7624689368) | Owner’s guide · All additions since FNIRSI 20250619 [EN](docs/FDPOS_Tedval_v0.1.17_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.17_RU.pdf)<br>What’s new in v0.1.17 compared with v0.1.11 [EN](docs/FDPOS_Tedval_Whats_New_in_v0.1.17_since_v0.1.11_EN.pdf) · [RU](docs/FDPOS_Tedval_Whats_New_in_v0.1.17_since_v0.1.11_RU.pdf) |
 | **v0.1.11** · latest release | [Update ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/FDPOS_Tedval_v0_1_11.iso) · [Release and rollback image](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11) · [Hardware checklist](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8) · [SHA-256](docs/firmware.md#build) | Owner’s guide [EN](docs/FDPOS_Tedval_v0.1.11_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_RU.pdf)<br>Changes since v0.1.9 [EN](docs/FDPOS_Tedval_v0.1.11_changes_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_changes_RU.pdf) |
 | **v0.1.9** · previous release | [Update and factory rollback images](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9) | [English PDF](docs/FDPOS_Tedval_v0.1.9_EN.pdf) · [Russian PDF](docs/FDPOS_Tedval_v0.1.9_RU.pdf) |
 
@@ -28,8 +28,8 @@ FDPOS_Tedval builds on FNIRSI **20250619**. The walkthrough below covers the cha
 | [Vertical scale](#adjust-the-scale-of-m) · [Label Variants](#choose-a-scale-label-for-m) | Give M its own V/div. Choose one of five label styles and see the scale next to the marker. |
 | [Trace visibility](#show-only-the-traces-you-need) | Hide one or both waveforms without interrupting acquisition. [Recognize hidden inputs even when the markers overlap.](#when-the-markers-meet) |
 | [Zoom](#zoom-in-and-navigate) | Retain your timebase, move the selection window and reposition traces. [Pan all three traces together](#horizontal-panning-in-v0110) or [scroll with only M visible](#pan-with-only-math-visible-in-v0111). |
-| [Measure](#automatic-measurements-for-m) · [Cursors](#measure-levels-and-read-trace-density) | Use the same 12 automatic measurements on each channel. [Keep all 36 readings visible alongside both cursor sets in Zoom.](#zoom-with-both-cursors-and-all-36-readings) |
-| [Color temperature](#measure-levels-and-read-trace-density) | See which calculated voltage levels occur most often. |
+| [Measure](#automatic-measurements-for-m) · [Cursors](#voltage-cursors-and-color-temperature) | Use the same 12 automatic measurements on each channel. [Keep all 36 readings visible alongside both cursor sets in Zoom.](#zoom-with-both-cursors-and-all-36-readings) |
+| [Color temperature](#voltage-cursors-and-color-temperature) | See which calculated voltage levels occur most often. |
 | [Configuration settings](#save-and-load-a-configuration) | Restore Math, trace visibility, label style and measurement order at startup. |
 | [Capture output → Browser → GEN](#capture-an-interval-for-the-generator) | Save an interval of M and replay it. Use factory recordings and play short or constant waveforms. |
 | [System](#check-the-battery-and-firmware) | Read the battery charge, measured voltage and both firmware versions. |
@@ -60,7 +60,11 @@ If CH1 is +0.8 V and CH2 is −0.3 V at the same instant, the sum is +0.5 V, CH1
 
 ### Adjust the scale of M
 
-With Math on, hold the right-hand **CH1** or **CH2** selector or the [brown hint below it](docs/evidence/math-scale-hint-1s.png) for **one second**. Once **M** appears, use the same **+** and **−** buttons as for the inputs. Tap **+** for a smaller V/div value or **−** for a larger one. Stepping from [500 mV/div](docs/evidence/math-scale-500mV.png) to [200 mV/div](docs/evidence/math-scale-200mV.png) makes M 2.5 times taller and leaves both input scales intact.
+![On the right edge, CH1 sits between the plus and minus buttons. The brown hint appears just below CH1.](docs/evidence/guide-v017-scale-input.png)
+
+*Start with Math on. Find **CH1** or **CH2** halfway down the right edge, between **+** and **−**. Hold the name for one second to reach [M at 1 V/div](docs/evidence/guide-v017-scale-1v.png). Tap **+** once to see [M at 500 mV/div](docs/evidence/guide-v017-scale-500mv.png).*
+
+Holding the [brown hint](docs/evidence/math-scale-hint-1s.png) also selects M. Once **M** appears, use the same **+** and **−** buttons as for the inputs. Tap **+** for a smaller V/div value or **−** for a larger one. Stepping from [500 mV/div](docs/evidence/math-scale-500mV.png) to [200 mV/div](docs/evidence/math-scale-200mV.png) makes M 2.5 times taller and leaves both input scales intact.
 
 Tap or hold **M** to return to the last physical channel. Short taps on **CH** cycle between CH1 and CH2. With Math off, the [original selector](docs/evidence/math-scale-off.png) returns and the hold shortcut is inactive.
 
@@ -78,7 +82,7 @@ Tap the **CH1** or **CH2** tile under **Function → Math → Display**, or tap 
 
 ![Math Display tiles on the left and blue, burgundy and grey eye states beside Channel enable on the right](docs/evidence/trace-visibility-controls.png)
 
-*Blue means visible, burgundy means hidden and grey means the physical input is off. You can hide both input lines to see M alone.* [M alone on the grid](docs/evidence/trace-visibility-only-m.png)
+*Blue means visible, burgundy means hidden and grey means the physical input is off. You can hide both input lines to see M alone.* [Both Display tiles off](docs/evidence/guide-v017-difference-menu.png) · [Only CH1 − CH2 on the grid](docs/evidence/guide-v017-difference-only.png)
 
 **New in v0.1.15.** A small burgundy eye beside **1** or **2** means the input is still on and its trace is hidden. To show it again, tap the eye in the channel card or the matching **Display** tile. The tiny eye on the grid follows the marker as you drag it. [CH1 hidden](docs/evidence/hidden-trace-ch1.png) · [Both hidden](docs/evidence/hidden-trace-markers.png) · [Zoom](docs/evidence/hidden-trace-markers-zoom.png)
 
@@ -108,7 +112,7 @@ Set **HOR** before tapping **Zoom**. At 100 µs/div, the overview keeps 100 µs/
 
 ![CH1, CH2 and M with Vpp and Vrms selected for each channel](docs/evidence/measure-on.png)
 
-Try **Vpp** on CH1, CH2 and M, then **Vrms** in the same order. Close the menu. The numbers follow your taps from left to right. Yellow identifies CH1, cyan identifies CH2 and brown identifies M. In this example two in-phase 40 kHz sine waves measure 960 and 320 mV peak-to-peak. Their difference measures 640 mV peak-to-peak and 226 mV RMS.
+To recreate the selection shown above, choose **CH1 − CH2**, open **Measure** and clear the blue buttons. Tap **Vpp** on CH1, CH2 and M, then **Vrms** in the same order. Close the menu. The numbers follow your taps from left to right. Yellow identifies CH1, cyan identifies CH2 and brown identifies M. In this example two in-phase 40 kHz sine waves measure 960 and 320 mV peak-to-peak. Their difference measures 640 mV peak-to-peak and 226 mV RMS.
 
 ![The ordered readings on the waveform screen](docs/evidence/measure-grid.png)
 
@@ -116,7 +120,7 @@ A seventh reading starts a row above the first six. Turn a reading off and back 
 
 **Reading frequency on complex waveforms.** If the signal crosses the measurement threshold several times per repeat, **F** may read higher than the repetition rate. This can happen on a physical input as well as M. Place the X cursors on the same feature in two consecutive repeats and read **D-T** to check the period. [1 kHz capture and playback experiment](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7625755585)
 
-### Measure levels and read trace density
+### Voltage cursors and Color temperature
 
 Turn on **Math** and **Cursor Y**. Drag V1 and V2 to two features on the trace. M has its own voltage readout, and **D-V** is the distance between those levels. Turning on **Cursor X** adds the HOR panel. All four panels fit on the full grid and in Zoom.
 
@@ -220,12 +224,19 @@ Each published release includes two illustrated guides. Publish each guide as a 
 
 | Guide | What it covers |
 | --- | --- |
-| Owner’s guide: changes from factory firmware | Keep this guide current for every release. Show everything FDPOS_Tedval adds or fixes relative to the original FNIRSI firmware, how to use it and how it works with the instrument’s existing controls. Use screenshots and before-and-after comparisons where they help explain a change. |
-| What changed since the previous release | Use the same illustrated format to explain only the additions, changes and fixes since the previous **published** release. Include changes introduced in every intervening development build. |
+| Owner’s guide compared with factory firmware | Keep this guide current for every release. Show everything FDPOS_Tedval adds or fixes relative to the original FNIRSI firmware, how to use it and how it works with the instrument’s existing controls. Use screenshots and before-and-after comparisons where they help explain a change. |
+| What’s new in the current version compared with the previous release | Use the same illustrated format to explain only the additions, changes and fixes since the previous **published** release. Include changes introduced in every intervening development build. |
 
 Between releases, report each completed firmware change in a **Markdown comment on its GitHub issue**. Describe what changed and how to try it, and include screenshots showing the result. Add a before-and-after pair when the difference becomes clearer side by side.
 
-Generate the PDFs during release preparation. Review both language editions of both guides and obtain the maintainer’s approval before creating the GitHub release. Attach all four approved PDFs alongside the tested firmware and factory rollback image.
+Generate the PDFs during release preparation. Name the comparison on the cover, in the PDF title and in the filename using both release numbers. For example, **What’s new in v0.1.17 compared with v0.1.11**. Keep the owner’s guide focused on additions to the original instrument. Keep investigations that confirm factory behavior in the relevant issue.
+
+### First-time reader review
+
+1. Give a fresh reviewer only the rendered English and Russian editions. Use a new agent with no project history, source code, issue notes or descriptions of the intended changes. Assume familiarity with a stock DPOS350P.
+2. Ask the reviewer to explain the new controls and walk through representative tasks using the PDFs alone. Have them point to the page and the visible control for each action. Ask where they had to guess, which screenshots need context and whether the two languages agree.
+3. Group related actions together. Show an unfamiliar control on the complete instrument screen before enlarging it. Correct unclear steps and review the revised pages in both languages.
+4. Obtain the maintainer’s approval before creating the GitHub release. Attach all four approved PDFs alongside the tested firmware and factory rollback image.
 
 ## Repository layout
 

@@ -159,12 +159,6 @@ figure .plate-label {order:-1}
 .v17 .guide-note b {color:#82402a}
 .v17 figure[data-pixels] svg image {image-rendering:pixelated}
 .v17 figure svg {overflow:hidden}
-.v17 .compare3 {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6mm}
-.v17 .compare3 figure {display:block}
-.v17 .compare3 .plate-label {margin-top:2.4mm}
-.v17 .compare3 .plate-label::before {content:"";background:#378278;display:block;width:8mm;height:.85mm;margin-bottom:1.9mm}
-.v17 .compare3 figcaption {min-height:12.3mm;font-size:10.7pt}
-.v17 .compare3 figure:has(.plate-label) {display:block}
 .v17 .focus {display:grid;grid-template-columns:minmax(0,164mm) minmax(0,1fr);gap:7mm;align-items:start}
 .v17 .close-stack {display:grid;gap:3.5mm}
 .v17 .focus .guide-steps {grid-template-columns:1fr;margin:0;gap:3.8mm}
@@ -181,12 +175,8 @@ figure .plate-label {order:-1}
 .v17 .tight-steps {margin-top:3.6mm}
 #styles .focus {grid-template-columns:155mm 1fr}
 #crowded .focus {grid-template-columns:169mm 1fr}
-#period .plates .plate-label {font-size:11.4pt}
-#period .guide-steps {margin-top:5mm}
 #measure .plates {grid-template-columns:1fr 1fr;gap:6mm}
 #measure .plates figcaption {font-size:10.2pt}
-#shortcut .compare3 svg {max-height:87mm}
-#shortcut .guide-note {margin-top:5mm}
 #eyes .close-stack figure figcaption {font-size:9.6pt}
 #eyes .guide-note {margin-top:4mm}
 #crowded .zoom-key {display:grid;grid-template-columns:repeat(3,1fr);gap:6mm;margin-top:4mm}
@@ -201,3 +191,25 @@ figure .plate-label {order:-1}
 .cover-v17 .cover-footline {bottom:18mm}
 .cover-v17 .cover-footline a {color:#b4e5da}
 html[data-edition="v0.1.17"] .cover-tour .toc a {padding:1.55mm 0}
+
+/* Pair the control with the LCD context where a first-time owner will look for it. */
+html[data-edition="v0.1.17"] #move .move-rule {font-size:10.5pt;margin:2.5mm 0}
+.visibility-pair {display:grid;grid-template-columns:106mm 121mm;gap:10mm;justify-content:center;align-items:start}
+.visibility-pair svg {max-width:100%}
+.visibility-pair figcaption {font-size:10pt}
+#move:has(.visibility-pair) .guide-note {margin-top:2.4mm;padding:2mm 3mm;font-size:10.4pt}
+.v17 .scale-demo {display:grid;grid-template-columns:148mm 36mm 36mm 36mm;gap:5mm;align-items:start}
+.from-stock {font-size:10pt;line-height:1.28;margin-top:3mm;color:#d2e5e0}
+.from-stock a {color:#b4e5da}
+.cover-v17 .from-stock {font-size:10.4pt;margin-top:4mm}
+html[data-edition="v0.1.17"] .tour-files a {text-decoration:none;font-weight:600}
+html[data-edition="v0.1.17"] #math .guide-note {font-size:10.2pt}
+.v17 .scale-demo figure:nth-child(n+2) .plate-label {font-size:10pt}
+#measure .measure-ribbon figcaption {line-height:1.26}
+#measure .guide-note {margin-top:3mm;font-size:10.7pt}
+.v17 .scale-demo .plate-label {font-size:10.7pt;line-height:1.26}
+#shortcut .tight-steps {margin-top:4mm}
+#shortcut .tight-steps li {font-size:10.65pt}
+#readings .thermal-pair {max-width:101mm}
+.cover-v17 .baseline {font-weight:600;color:#94cfc4;font-size:15pt;line-height:1.14;margin:0 0 4mm}
+.cover-v17 h1 {font-size:31pt}
