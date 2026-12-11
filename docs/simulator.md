@@ -1,15 +1,15 @@
 # Oscilloscope simulator
 
-The simulator runs the v0.1.16 development firmware. You can operate the scope with a mouse or run the tests against virtual ADC samples, the 1022 × 600 LCD framebuffer and the generator output. Run the commands below from the project root. [v0.1.11 English guide](FDPOS_Tedval_v0.1.11_EN.pdf) · [v0.1.11 Russian guide](FDPOS_Tedval_v0.1.11_RU.pdf)
+The simulator runs the v0.1.17 development firmware. You can operate the scope with a mouse or run the tests against virtual ADC samples, the 1022 × 600 LCD framebuffer and the generator output. Run the commands below from the project root. [v0.1.11 English guide](FDPOS_Tedval_v0.1.11_EN.pdf) · [v0.1.11 Russian guide](FDPOS_Tedval_v0.1.11_RU.pdf)
 
-Open `local/simulator/FDPOS_Tedval.html` in a browser. The prepared file starts with **FDPOS_Tedval_v0.1.16.iso**, CRC32 **0227190C**. To compare it with the original firmware, load the stock ISO through **Open ISO…**. In a fresh clone, prepare the inputs and build the HTML first. [Sources](resources.md) · [Build instructions](firmware.md#build)
+Open `local/simulator/FDPOS_Tedval.html` in a browser. The prepared file starts with **FDPOS_Tedval_v0.1.17.iso**, CRC32 **8159BC2E**. To compare it with the original firmware, load the stock ISO through **Open ISO…**. In a fresh clone, prepare the inputs and build the HTML first. [Sources](resources.md) · [Build instructions](firmware.md#build)
 
 ## Capture screenshots of stock and modified firmware
 
 ```powershell
 $node = '.\local\tools\simulator\node\node.exe'
 & $node tools/capture-function.cjs build/stock/DPOS350P.iso build/checks/rebuilt-function.png
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.16.iso build/checks/math-function.png --check-math
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.17.iso build/checks/math-function.png --check-math
 ```
 
 The first Node command captures the stock menu. The second saves the initial Math OFF frame, then checks the separate touch targets. The script exits with an error if the toggle color, panel contents or open layers differ from the expected result.
@@ -17,7 +17,7 @@ The first Node command captures the stock menu. The second saves the initial Mat
 For a custom sequence, supply touch coordinates in LCD pixels. The example opens the submenu with Math off, then selects CH2 − CH1. The script saves a PNG for each step alongside the first frame.
 
 ```powershell
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.16.iso build/checks/sequence.png 505,260 860,294
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.17.iso build/checks/sequence.png 505,260 860,294
 ```
 
 ## Dragging H between acquisitions
@@ -98,7 +98,7 @@ To repeat the test, run the following commands from the project root.
 
 ```powershell
 $node = ".\local\tools\simulator\node\node.exe"
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.16.iso build/checks/capture-controls.png --check-capture-controls
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.17.iso build/checks/capture-controls.png --check-capture-controls
 & $node tools/check-capture-output.cjs
 & $node tools/test-capture-output.cjs
 ```
@@ -139,7 +139,7 @@ The second command runs the stock ARM handlers and compares the rendered pixels 
 ## Battery and version readouts in System
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.16.iso build/checks/system-versions.png --check-system
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.17.iso build/checks/system-versions.png --check-system
 ```
 
 The test opens System on both images and compares pixels in the stock menu area. With the panel still open, it changes the averaged ADC code and checks the readouts and icon fill. Code 41 gives 4086 mV and the display reads `91% 4.09 V`. Code 28 gives 3658 mV and `18% 3.66 V`. The ISO computes both readings. In the model, `panel.setBatteryAdc(code)` supplies the input to the stock calibration routine. [System menu](evidence/system-versions.png) · [Low charge](evidence/system-battery-low.png) · [Readout detail](evidence/system-battery-detail.png)
@@ -210,6 +210,19 @@ For the sum, the same test switches Color temperature off and on with the record
 
 The first test operates the Function toggles and reads the LCD pixels. The second executes the Roll partial-refresh handler and checks the resulting strip. It also compares M against calculated positions for three operations and all four input-enable combinations, with different V/div for CH1, CH2 and M. [LCD test](../tools/test-math-temperature.cjs) · [Roll test](../tools/check-math-sweep.cjs)
 
+## Automatic measurements for M
+
+```powershell
+$node = '.\local\tools\simulator\node\node.exe'
+& $node tools/test-measure.cjs build/checks/measure
+& $node tools/check-measure-values.cjs
+& $node tools/check-save-config.cjs
+```
+
+The LCD test checks the original Measure menu against stock pixel hashes, all 36 tiles, mixed CH1/CH2/M readouts, removal and re-selection, cursor clearance in Zoom, two profile slots and power-on restore. Two in-phase sine waves at 40 kHz produce [the reference difference](evidence/measure-grid.png). The test inspects the twelve numerical inputs to the formatter as well as the LCD.
+
+The arithmetic test runs the compiled ARM code against known inputs, including unequal gains, all three operations, disabled and hidden channels, DC, pulses, sine waves, partial Roll updates, panning, interpolation and extreme sample rates and durations. The configuration test covers all five slots, full lists, invalid data and older firmware. The project simulator allows longer ARM runs while Math is on so a dense acquisition can be scanned before drawing the results.
+
 ## Cursor X, Cursor Y and Math
 
 Enable Math and both cursors. The left column shows HOR, CH1, CH2 and M. The test drags V1, V2, H1 and M zero, changes only the M scale, then checks the main grid, Zoom and operation with both inputs disabled. In the reference frame, M reads +241 mV and −61.9 mV, with a separation of 303 mV. All three readings are preserved on entering Zoom. [Main grid](evidence/math-cursors.png) · [Zoom](evidence/math-cursors-zoom.png)
@@ -220,14 +233,14 @@ Enable Math and both cursors. The left column shows HOR, CH1, CH2 and M. The tes
 & $node tools/check-math-samples.cjs
 ```
 
-The first command writes LCD frames to the specified folder. The second compares stock readouts and pixels against the original image and checks that visible automatic measurements fit below the cursor column. The third compares M levels with the stock calculation at the same zero and V/div, including coincident and reversed cursors. [LCD test](../tools/test-math-cursors.cjs) · [Stock comparison](../tools/check-cursor-panels.cjs)
+The first command writes LCD frames to the specified folder. The second compares stock readouts and pixels against the original image and checks that visible automatic measurements fit below the cursor column for the original 24 readings. The Measure test above checks the two extra rows in Zoom. The third compares M levels with the stock calculation at the same zero and V/div, including coincident and reversed cursors. [LCD test](../tools/test-math-cursors.cjs) · [Stock comparison](../tools/check-cursor-panels.cjs)
 
 ## Restoring the bottom bar
 
 From the project root, run the test below to compare the bottom 48 LCD rows before opening Function and after closing it.
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.16.iso build/checks/function-restore.png --check-restore
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.17.iso build/checks/function-restore.png --check-restore
 ```
 
 The test covers four cases. It opens and closes Function with Math off, closes Function with its submenu still open after selecting an operation and enabling Math, reopens and closes Function with Math on, and closes it after changing the CH1 scale. In an earlier build, the first case left 2452 menu pixels behind. After the fix, all 49,056 pixels of the bottom bar matched their respective starting frames in all four cases. [Before and after in English](evidence/function-footer-comparison.png) · [Before and after in Russian](evidence/function-footer-comparison-ru.png)

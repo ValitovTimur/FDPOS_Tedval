@@ -27,6 +27,15 @@ FONT_ATLASES = ((0x4006DDEC, 1131), (0x40072D78, 1077),
 GB_BASE = 0x40000040
 GB_COUNT = 3744
 SLOTS = {
+    # The unrolled Measure menu and its touch dispatcher have no other entry
+    # points. Leave the menu's first literal pool and every later byte intact.
+    ".measure_menu": (0x4001D608, 0x4001E560 - 0x4001D608),
+    ".measure_touch": (0x400529F0, 0x40052F08 - 0x400529F0),
+    ".measure_panel": (0x400346EC, 4),
+    ".measure_scale": (0x40030C2C, 4),
+    ".measure_pointer": (0x40030B50, 4),
+    ".measure_ink": (0x40030D70, 4),
+    ".measure_unit": (0x40030E4C, 4),
     ".cap_panel": (0x40028084, 0x4002831C - 0x40028084),
     ".cap_touch": (0x4005563C, 4),
     ".cap_frame_colour": (0x4002840C, 4),
@@ -140,17 +149,17 @@ def build():
 
     (BUILD / "system_version.txt").write_text(f"FNIRSI {STOCK_VERSION}  /  {MOD_NAME}", encoding="ascii")
 
-    asm = ("math_menu", "math_options", "math_touch", "math_drag", "math_render", "font_metrics",
+    asm = ("measure_hooks", "math_menu", "math_options", "math_touch", "math_drag", "math_render", "font_metrics",
            "math_selector", "math_scale", "status_strip", "zoom_timebase", "system_version", "heat_glyph", "math_sweep", "math_capture", "cursor_hooks",
            "channel_visibility", "trace_visibility", "config_hooks", "capture_output_ui", "capture_output_bridge")
     for name in asm:
         run(tool("as"), "-mcpu=cortex-a7", "--defsym", f"GB_PREFIX_COUNT={GB_COUNT}",
             "-I", ROOT / "src", "-o", name + ".o", ROOT / "src" / (name + ".S"))
-    c_files = ("math_labels", "math_samples", "math_view", "math_body_pick", "cursor_panel", "math_cursor_values", "system_battery", "math_heat", "channel_controls", "math_config", "capture_output_data")
+    c_files = ("measure_ui", "measure_order", "math_measure_values", "math_labels", "math_samples", "math_view", "math_body_pick", "cursor_panel", "math_cursor_values", "system_battery", "math_heat", "channel_controls", "math_config", "capture_output_data")
     for name in c_files:
         # Samples use the A7's native ARM arithmetic; Thumb-1 keeps plot input
         # and markers inside their original slots and the R21 interpreter's ISA.
-        isa = ("-mcpu=cortex-a7", "-marm") if name in ("math_samples", "math_heat", "cursor_panel", "math_cursor_values", "capture_output_data") else ("-mcpu=arm926ej-s", "-mthumb")
+        isa = ("-mcpu=cortex-a7", "-marm") if name in ("measure_ui", "math_measure_values", "math_samples", "math_heat", "cursor_panel", "math_cursor_values", "capture_output_data") else ("-mcpu=arm926ej-s", "-mthumb")
         run(tool("gcc"), "-S", *isa, "-Os", "-ffreestanding",
             "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
             "-o", name + ".s", ROOT / "src" / (name + ".c"))

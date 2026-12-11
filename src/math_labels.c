@@ -219,9 +219,8 @@ static void bridge(int x, int y, int vertical, int radius)
     }
 }
 
-void function_panel_join(int x)
+void menu_panel_join(int x, int y)
 {
-    int y = *(const volatile unsigned short *)0x42e645b4u;
     if (y < 5 || y >= LCD_HEIGHT) return;
     /* The first open slides an off-screen layer from y downwards. Paint
      * the five rows above it on the stock scene for both redraw paths. */
@@ -233,11 +232,17 @@ void function_panel_join(int x)
     }
 }
 
+void function_panel_join(int x)
+{
+    menu_panel_join(x, *(const volatile unsigned short *)0x42e645b4u);
+}
+
 /* Window 3 already selected black. The stock tiles end at 933, and the
  * separately painted battery window covers only part of the last gutter. */
 void restore_panel_margins(void)
 {
     stock_fill_rect(119, 44, 77, 4);
+    stock_fill_rect(225, 44, 77, 4);
     stock_fill_rect(934, 552, 17, 48);
 }
 

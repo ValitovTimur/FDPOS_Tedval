@@ -1,4 +1,4 @@
-// Exercise stock, v0.1.15 and current ARM images against the same SPI sectors.
+// Exercise stock, v0.1.15, v0.1.16 and current ARM images against the same SPI sectors.
 // Only the flash transport and unrelated calibration/hardware work are replaced.
 "use strict";
 const assert = require("node:assert/strict");
@@ -137,6 +137,54 @@ function extensions(slot, state) {
     return Buffer.concat([label, math]);
 }
 
+const orderOffset = labelOffset - 44, nativeList = sys + 0x880, orderBase = symbol("measure_order");
+const sync = symbol("measure_sync") | 1, toggle = symbol("measure_toggle") | 1;
+const visible = symbol("measure_visible") | 1, visibleBuffer = 0x43000000;
+const defaultList = [7, 6, 3, 4, 5, 2];
+const fullList = Array.from({length: 12}, (_, i) => [i+1, 13+i, -1-i]).flat();
+const orders = [[-8, 24, 2, 19, -4], [6, -6, 18, 4, -4, 16], fullList, [14, 17], []];
+const physical = ids => ids.filter(id => id <= 12);
+
+function orderRecord(slot, state, ids) {
+    const record = Buffer.alloc(44);
+    record.set([0x4d, 0x4f, 1, slot]);
+    record.set(ids, 4);
+    let hash = 0x811c9dc5;
+    for (const octet of record.subarray(0,40)) hash = Math.imul(hash ^ octet, 0x01000193);
+    record.writeUInt32LE((hash ^ fieldRecord(slot, state).readUInt32LE(12)) >>> 0,40);
+    return record;
+}
+function writePhysical(cpu, ids) {
+    const list = physical(ids);
+    for (let i=0; i<24; i++) cpu.write(nativeList+2*i, list[i] || 0, 2);
+}
+function checkPhysical(cpu, ids, label) {
+    const list = physical(ids);
+    for (let i=0; i<24; i++)
+        assert.equal(cpu.read(nativeList+2*i,2)<<16>>16, list[i] || 0, label + " physical " + i);
+}
+function checkOrder(cpu, ids, label) {
+    const show = cpu.read(mathFields[0][0],1) ? ids : physical(ids);
+    assert.equal(cpu.run(visible,[0]), show.length, label + " visible count");
+    cpu.write(visibleBuffer+36, 0x7f, 1);
+    assert.equal(cpu.run(visible,[visibleBuffer]), show.length, label + " copied count");
+    assert.equal(cpu.read(visibleBuffer+36,1), 0x7f, label + " end sentinel");
+    for (let i=0; i<36; i++) {
+        assert.equal(cpu.read(orderBase+i,1)<<24>>24,ids[i] || 0,label + " merged " + i);
+        if (i<show.length) assert.equal(cpu.read(visibleBuffer+i,1)<<24>>24,show[i],label + " screen " + i);
+    }
+    checkPhysical(cpu, ids, label);
+    assert.equal(cpu.read(sys+0x800,1), ids.filter(v => v>0 && v<=12).length);
+    assert.equal(cpu.read(sys+0x801,1), ids.filter(v => v<0).length);
+}
+function selectOrder(cpu, ids) {
+    cpu.run(sync);
+    for (let i=0; i<36 && cpu.read(orderBase,1); i++) cpu.run(toggle,[cpu.read(orderBase,1)<<24>>24]);
+    checkOrder(cpu, [], "cleared");
+    for (const id of ids) cpu.run(toggle,[id]);
+    checkOrder(cpu, ids, "selected");
+}
+
 const {modName} = JSON.parse(read("firmware.json"));
 const originalIso = read("local/stock/DPOS350P-FNIRSI-2025619.iso");
 const modifiedIso = read("build/math/" + modName + ".iso");
@@ -145,16 +193,59 @@ const profiles = [
     [0, 2, 1, 2000, 52, 4], [1, 1, 3, 500000, 361, 2], [1, 0, 2, 2000000000, 430, 3],
     [0, 1, 0, 0, 300, 1], [1, 2, 0, 100000000, 551, 0],
 ];
+// Cross-check the two stock counters against real add/remove handlers.
+// The original full-list removal zeros item 24 before shifting the tail.
+const stockCounts = () => [0,1].map(ch => stock.cpu.read(sys + 0x800 + ch,1));
+assert.deepEqual(stockCounts(),[6,0]);
+stock.cpu.run(0x40030060,[1,7]);
+assert.deepEqual(stockCounts(),[6,1]);
+stock.cpu.run(0x400300e8,[1,7]);
+assert.deepEqual(stockCounts(),[6,0]);
+for (const ch of [0,1]) for (let k=1; k<=12; k++) stock.cpu.run(0x40030060,[ch,k]);
+assert.deepEqual(stockCounts(),[12,12]);
+stock.cpu.run(0x400300e8,[0,7]);
+assert.deepEqual(stockCounts(),[11,12]);
+assert.equal(stock.cpu.read(nativeList+2*22,2),0,"Expected stock loss of the last measurement");
+stock.cpu.run(0x4003efac);
+checkOrder(mod.cpu, defaultList, "factory");
+for (const list of [physical(fullList), fullList]) {
+    selectOrder(mod.cpu, list);
+    let order = list.slice();
+    for (const id of [1,-4,-12,6]) {
+        mod.cpu.run(toggle,[id]);
+        order = order.filter(v => v !== id);
+        checkOrder(mod.cpu,order,"full removal " + id);
+        mod.cpu.run(toggle,[id]);
+        order.push(id);
+        checkOrder(mod.cpu,order,"append " + id);
+    }
+    for (const bad of [0,-13,25,127,-128]) mod.cpu.run(toggle,[bad]);
+    checkOrder(mod.cpu,order,"invalid taps");
+}
+selectOrder(mod.cpu, orders[1]);
+mod.cpu.write(mathFields[0][0], 0, 1);
+mod.cpu.run(toggle, [-6]);
+mod.cpu.run(toggle, [-6]);
+const whileOff = [6,18,4,-4,16,-6];
+checkOrder(mod.cpu,whileOff,"Math off");
+mod.cpu.write(mathFields[0][0],1,1);
+checkOrder(mod.cpu,whileOff,"Math on after edits");
+console.log("PASS Interleaved order, Math off/on, reselect, full 24 and 36 removals and native counts.");
+
 const native = [];
 for (let slot = 1; slot <= 5; slot++) {
     for (const board of [stock, mod]) {
         setNative(board.cpu, slot);
-        if (board === mod) setMath(mod.cpu, profiles[slot - 1]);
+        if (board === mod) {
+            setMath(mod.cpu, profiles[slot - 1]);
+            selectOrder(mod.cpu, orders[slot - 1]);
+        } else writePhysical(stock.cpu, orders[slot - 1]);
         useSlot(board.cpu, saveSlot, slot);
         assert.equal(board.cpu.read(cursor), nativeSize, "Stock serializer cursor after slot " + slot);
     }
     const original = stock.flash.get(slotAddress(slot)), modified = mod.flash.get(slotAddress(slot));
-    assert.deepEqual(modified.subarray(0, labelOffset), original.subarray(0, labelOffset));
+    assert.deepEqual(modified.subarray(0, orderOffset), original.subarray(0, orderOffset));
+    assert.deepEqual(modified.subarray(orderOffset,labelOffset),orderRecord(slot,profiles[slot-1],orders[slot-1]));
     assert.deepEqual(modified.subarray(labelOffset), extensions(slot, profiles[slot - 1]));
     native.push(getNative(stock.cpu));
     // Stock firmware can read the very same sector, ignoring the extension.
@@ -162,6 +253,7 @@ for (let slot = 1; slot <= 5; slot++) {
     setNative(stock.cpu, slot + 1);
     useSlot(stock.cpu, readSlot, slot);
     assert.deepEqual(getNative(stock.cpu), native[slot - 1]);
+    checkPhysical(stock.cpu,orders[slot-1],"stock reads modified slot");
 }
 assert.deepEqual(mod.writes, [1, 2, 3, 4, 5].map(slotAddress));
 const popup = symbol("math_popup_open");
@@ -171,11 +263,49 @@ for (const slot of [3, 2, 5, 1, 4]) {
     assert.equal(mod.cpu.read(popup,1),0,"Read configuration must clear the flyout state");
     assert.deepEqual(getNative(mod.cpu), native[slot - 1]);
     assert.deepEqual(getMath(mod.cpu), profiles[slot - 1]);
+    checkOrder(mod.cpu,orders[slot-1],"restored " + slot);
 }
 console.log("PASS All five sectors, 317 stock bytes, cross-firmware reads and independent Math profiles.");
 
 const selected = 2, address = slotAddress(selected);
 const saved = Buffer.from(mod.flash.get(address));
+// A damaged or stale measurement extension must leave the FDMC and label intact.
+const originals = orders[selected - 1];
+for (const [label, ids] of [
+    ["damaged guard", null], ["unknown ID",[...originals,25]], ["duplicate M",[...originals,18]],
+    ["missing physical",originals.slice(1)], ["bad negative ID",[...originals,-13]],
+    ["different order",[-6,6,18,4,-4,16]], ["nonzero tail",[...originals,0,20]]
+]) {
+    const corrupt = Buffer.from(saved);
+    if (ids) orderRecord(selected,profiles[selected-1],ids).copy(corrupt,orderOffset);
+    else corrupt[orderOffset+40] ^= 0x80;
+    mod.flash.set(address,corrupt);
+    useSlot(mod.cpu,readSlot,selected);
+    checkOrder(mod.cpu,physical(originals),label);
+    assert.deepEqual(getMath(mod.cpu),profiles[selected-1],label);
+}
+mod.flash.set(address,saved);
+const previous = newBoard(read("testing/v0.1.16/FDPOS_Tedval_v0_1_16.iso"), new Map(mod.flash));
+useSlot(previous.cpu, readSlot, selected);
+checkPhysical(previous.cpu,originals,"v0.1.16 reads current slot");
+const legacyList = [-7,6,-3,2];
+writePhysical(previous.cpu,legacyList);
+useSlot(previous.cpu,saveSlot,selected);
+const v16Save = previous.flash.get(address);
+assert.deepEqual(v16Save.subarray(labelOffset),saved.subarray(labelOffset));
+assert.deepEqual(v16Save.subarray(orderOffset,labelOffset),saved.subarray(orderOffset,labelOffset),
+    "Legacy writer should carry stale scratch data for this test");
+for (const clean of [false,true]) {
+    const record = Buffer.from(v16Save);
+    if (clean) record.fill(0,orderOffset,labelOffset);
+    mod.flash.set(address,record);
+    useSlot(mod.cpu,readSlot,selected);
+    assert.deepEqual(getMath(mod.cpu),profiles[selected-1]);
+    checkOrder(mod.cpu,legacyList, clean ? "legacy v0.1.16" : "stale v0.1.16");
+}
+mod.flash.set(address,saved);
+console.log("PASS Legacy v0.1.16, stale order, invalid IDs, duplicates, holes, mismatched channels and guard.");
+
 const fallback = [...profiles[selected - 1].slice(0,5), 0];
 for (const [label, change] of [
     ["legacy slot", bytes => bytes.fill(0)],
@@ -191,6 +321,7 @@ for (const [label, change] of [
     mod.flash.set(address,copy);
     setMath(mod.cpu,profiles[0]);
     useSlot(mod.cpu,readSlot,selected);
+    checkOrder(mod.cpu, originals, label + " retains Measure");
     assert.deepEqual(getMath(mod.cpu),fallback,label + " should reset only the style");
     assert.deepEqual(getNative(mod.cpu),native[selected - 1],label + " should keep native fields");
 }
@@ -233,6 +364,7 @@ for (const [label, mutate] of [
     setMath(mod.cpu, profiles[0]); setNative(mod.cpu, 5);
     useSlot(mod.cpu, readSlot, selected);
     assert.deepEqual(getMath(mod.cpu), factoryMath, label);
+    checkOrder(mod.cpu,physical(originals),label + " retains native order");
     assert.deepEqual(getNative(mod.cpu), native[selected - 1], label + " must keep stock settings");
 }
 mod.flash.set(address, saved);
@@ -242,6 +374,7 @@ mod.failRead = true;
 useSlot(mod.cpu, readSlot, 2);
 assert.deepEqual(getNative(mod.cpu), native[0], "Failed SPI read must leave running controls intact");
 assert.deepEqual(getMath(mod.cpu), profiles[0], "Failed SPI read must leave running Math intact");
+checkOrder(mod.cpu, orders[0], "interrupted read");
 mod.failRead = false;
 const readsBefore = mod.reads.length;
 for (const invalid of [0, 6, 255]) {
@@ -267,10 +400,12 @@ boot.cpu.run(loadAll);
 assert.deepEqual(boot.reads, [eAddress, fAddress, slotAddress(3)]);
 assert.deepEqual(getMath(boot.cpu), profiles[2]);
 assert.deepEqual(getNative(boot.cpu), native[2]);
+checkOrder(boot.cpu, orders[2], "cold boot 36");
 assert.equal(boot.writes.length, 0, "A normal start must not write flash");
 assert.throws(() => boot.cpu.run(0x400447c8), error => error === watchdog);
 assert.equal(boot.flash.get(fAddress)[0], 1, "Factory reset selects configuration 1");
 for (let i = 1; i <= 5; i++) {
+    assert.deepEqual(boot.flash.get(slotAddress(i)).subarray(orderOffset,labelOffset),orderRecord(i,factoryMath,defaultList));
     assert.deepEqual(boot.flash.get(slotAddress(i)).subarray(labelOffset), extensions(i, factoryMath));
 }
 const erased = newBoard(modifiedIso);
@@ -279,6 +414,7 @@ erased.cpu.run(loadAll);
 assert.deepEqual(erased.writes.filter(a => a >= slotAddress(5) && a <= slotAddress(1)),
     [1, 2, 3, 4, 5].map(slotAddress));
 for (let i = 1; i <= 5; i++) {
+    assert.deepEqual(erased.flash.get(slotAddress(i)).subarray(orderOffset,labelOffset),orderRecord(i,factoryMath,defaultList));
     assert.deepEqual(erased.flash.get(slotAddress(i)).subarray(labelOffset), extensions(i, factoryMath));
 }
 assert.deepEqual(getMath(erased.cpu), factoryMath);

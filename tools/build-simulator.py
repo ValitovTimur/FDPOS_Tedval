@@ -87,11 +87,12 @@ def build():
 """ + multiply)
     # R21 normally replaces both physical painters with a fast display model.
     # Our ISO runs its native density calculation over up to 201000 pairs in
-    # each pane. Two dense Zoom panes can exceed the normal UI step budget.
+    # each pane. Dense Zoom and a full Measure scan can both exceed the
+    # original instruction budget even when Color temperature is off.
     runner = "  run(entry,args=[],max=15000000) {"
     text = replace_once(text, runner, runner + """
     if ((entry===0x4003ca88 || entry===0x40052098) && this.projectMathEnabled &&
-        this.read(this.projectMathEnabled,1) && this.read(0x40544e68+0x653,1))
+        this.read(this.projectMathEnabled,1))
       max=Math.max(max,250000000);
 """)
     # Real hardware polls a stationary touch. R21 otherwise sends only a press

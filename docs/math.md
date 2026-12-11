@@ -90,6 +90,27 @@ These settings apply to the Y(t) display, including Zoom.
 
 With identical inputs, **CH1 − CH2** concentrates around M's zero level. Switching to **CH1 + CH2** on the same record produces a curve with twice the input voltage. The firmware recalculates the colors for the selected operation. [Color and density calculation](../src/math_heat.c)
 
+## Automatic measurements
+
+Turn on **Function → Math** and open [Measure](evidence/measure-on.png). Select any combination of the following measurements independently for CH1, CH2 and M. The menu shows selected buttons in blue. On the [waveform screen](evidence/measure-grid.png), brown numbers belong to M.
+
+| Buttons | Screen labels | Quantity |
+| --- | --- | --- |
+| Vmax, Vmin | MAX, MIN | Highest and lowest voltages |
+| Vavg, Vrms | AVG, RMS | Mean and root mean square voltage, including DC |
+| Vp, Vpp | VP, VPP | Signed peak with the largest absolute value, and maximum minus minimum |
+| F, T | F, T | Frequency and period |
+| T+, T− | T+, T− | High and low pulse widths |
+| Du+, Du− | Dt+, Dt− | High and low duty cycle in percent |
+
+Each tap appends a reading to the bottom row, then to the next row above it after six readings. Removing one closes the gap. Selecting it again puts it last. **Save configuration** stores the complete order in the chosen slot. **Read configuration** and **Power-on configuration** restore it. With Math off, the original CH1/CH2 layout appears and M keeps its places in the saved order. A profile from an earlier version starts with its own CH1/CH2 readings and no M measurements.
+
+M is measured after adding or subtracting paired samples. For example, two identical signals cancel in **CH1 − CH2** and double in **CH1 + CH2**. An input hidden with the eye still contributes. A disabled input contributes zero. Moving M vertically or changing its V/div does not change the measured voltages.
+
+The sample window follows the main timebase, including in Zoom. Timing uses crossings around the middle of the M voltage range with hysteresis. Average and RMS use whole cycles where available. If there is no complete cycle, voltage statistics use the available interval and the timing readings are zero. A frozen display between adjacent samples uses the same linear interpolation as the trace. In Roll the calculation uses the completed part of the sweep.
+
+[All 36 readings](evidence/measure-full.png) fit in six rows. With [both cursors](evidence/measure-cursors.png) and [Zoom](evidence/measure-zoom-cursors.png), the fifth and sixth rows start to the right of the Y cursor panels. The lower four keep their original positions.
+
 ## Voltage cursors
 
 Both horizontal **Cursor Y** lines are shared by the traces. The **M** panel displays signed V1 and V2 relative to M's zero at its own V/div. D-V gives the absolute difference, as it does for CH1 and CH2. Moving M's zero changes both readings by the same amount and preserves the distance between them. In Zoom, the firmware projects the cursors into the detail pane while preserving their voltage readings. [Cursor calculation](../src/math_cursor_values.c) · [Zoom readout](evidence/math-cursors-zoom.png)

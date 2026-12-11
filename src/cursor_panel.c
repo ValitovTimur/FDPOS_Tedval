@@ -1,6 +1,7 @@
 /* Y cursor readouts share the factory panel's 145-pixel column and SI formatter.
  * The original routine still calculates all CH1, CH2 and time measurements and
  * paints the four HOR readings. Its row-height register also controls that block. */
+#include "measure_order.h"
 #define SYS 0x40544e68u
 #define ACTIVE(offset) (*(const volatile unsigned char *)(SYS + (offset)))
 #define READING(offset) (*(const volatile long long *)(SYS + (offset)))
@@ -32,9 +33,8 @@ static int visible(enum cursor_group group)
     return ACTIVE(group == CHANNEL1 ? 0x3e : 0x102);
 }
 
-/* SYS+0x880 is the zero-terminated list used by measure_panel_draw:
- * six entries per row at y=518, 494, 470 and 446. Its hide flag is SYS+0x29.
- * Keep the original cursor-column extent even when no measurements are shown. */
+/* Reserve the rows that actually cross the cursor column. Zoom places
+ * rows five and six to its right to keep the 17 cursor lines readable. */
 __attribute__((noinline, section(".text.cursor_geometry")))
 static int row_spacing(int top, int factory_height, int *voltage_height)
 {
@@ -45,10 +45,9 @@ static int row_spacing(int top, int factory_height, int *voltage_height)
     int time_rows = visible(HOR) ? 5 : 0;
     int voltage_rows = 4 * (1 + !!visible(CHANNEL1) + !!visible(CHANNEL2));
     int available = 13 * factory_height;
-    const volatile short *measures = (const volatile short *)(SYS + 0x880);
-    if (!ACTIVE(0x29) && measures[0]) {
-        int count = 1;
-        while (count < 24 && measures[count]) count++;
+    int count = ACTIVE(0x29) ? 0 : measure_visible(0);
+    if (count) {
+        if (ACTIVE(0x2aa) && count > 24) count = 24;
         int space = 518 - 24 * ((count - 1) / 6) - top;
         if (space < available) available = space;
     }

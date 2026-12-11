@@ -265,7 +265,7 @@ async function run() {
       const available = Array.from({length:24}, (_,i) => i<12 ? i+1 : 11-i).filter(v=>!active.includes(v));
       for (const v of available.slice(0,goal-active.length)) {
         const k = Math.abs(v)-1;
-        await tap(left+20+85*(k%6)+35,top+(v>0?80:310)+85*Math.floor(k/6)+18);
+        await tap(left+20+85*(k%6)+35,top+70+153*(v<0)+50*Math.floor(k/6));
       }
       await tap(875,92);
       const all = await state();

@@ -7,7 +7,7 @@ FDPOS_Tedval builds on FNIRSI firmware **20250619**. You can read battery voltag
 | **v0.1.11** · latest release | [Update ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/FDPOS_Tedval_v0_1_11.iso) · [Release and rollback image](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11) · [Hardware checklist for v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8) · [SHA-256](docs/firmware.md#build) | Owner’s guide [EN](docs/FDPOS_Tedval_v0.1.11_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_RU.pdf)<br>Changes since v0.1.9 [EN](docs/FDPOS_Tedval_v0.1.11_changes_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_changes_RU.pdf) |
 | **v0.1.9** · previous release | [Update and factory rollback images](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9) | [English PDF](docs/FDPOS_Tedval_v0.1.9_EN.pdf) · [Russian PDF](docs/FDPOS_Tedval_v0.1.9_RU.pdf) |
 
-**Development build v0.1.16** puts M’s V/div on its marker and adds [five label styles](#choose-a-scale-label-for-m). The Function and Math panels now connect at the arrows that opened them. [Test image](testing/v0.1.16/FDPOS_Tedval_v0_1_16.iso) · [Hardware review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10)
+**Development build v0.1.17** adds [automatic measurements for M](#automatic-measurements-for-m) and saves the display order in each profile. [Test image](testing/v0.1.17/FDPOS_Tedval_v0_1_17.iso) · [Hardware review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10)
 
 [What changed](#what-changed-in-v019) · [Installation and rollback](#install-on-the-dpos350p) · [Upstream projects and authors](#upstream-credits) · [Report an issue](https://github.com/ValitovTimur/FDPOS_Tedval/issues/new)
 
@@ -77,6 +77,18 @@ Set **HOR** before tapping **Zoom**. At 100 µs/div, the overview keeps 100 µs/
 
 *Start sideways inside the overview window to pan the interval. Start vertically on a trace to change its height. Lift your finger before changing direction.* [Gesture animation with Russian captions](docs/evidence/zoom-axis-gesture-ru.png)
 
+### Automatic measurements for M
+
+**New in v0.1.17.** Switch on **Function → Math** and open **Measure**. M gets the same 12 buttons as CH1 and CH2. The buttons retain their original size. The shorter gaps make room for the third section. With Math off, the [original two-channel layout](docs/evidence/measure-off.png) returns.
+
+![CH1, CH2 and M with Vpp and Vrms selected for each channel](docs/evidence/measure-on.png)
+
+Try **Vpp** on CH1, CH2 and M, then **Vrms** in the same order. Close the menu. The numbers follow your taps from left to right. Yellow identifies CH1, cyan identifies CH2 and brown identifies M. In this example two in-phase 40 kHz sine waves measure 960 and 320 mV peak-to-peak. Their difference measures 640 mV peak-to-peak and 226 mV RMS.
+
+![The ordered readings on the waveform screen](docs/evidence/measure-grid.png)
+
+A seventh reading starts a row above the first six. Turn a reading off and back on to [move it to the end](docs/evidence/measure-reordered.png). Switching Math off temporarily hides its readings. Switching it back on restores their places. [All 36 readings](docs/evidence/measure-full.png) · [Zoom with both cursors](docs/evidence/measure-zoom-cursors.png) · [Measurement details](docs/math.md#automatic-measurements)
+
 ### Measure levels and read trace density
 
 Turn on **Math** and **Cursor Y**. Drag V1 and V2 to two features on the trace. M has its own voltage readout, and **D-V** is the distance between those levels. Turning on **Cursor X** adds the HOR panel. All four panels fit on the full grid and in Zoom.
@@ -91,7 +103,7 @@ Turn on **Function → Color temperature** to see how often **the calculated res
 
 1. Set the inputs, timebase and M. Under **System → Configuration settings → Save configuration**, tap one of the five slots, for example **Configuration 2**.
 2. Choose that number in **Power-on configuration**. The scope applies it immediately and recalls it at the next startup. Use **Read configuration** to load a different slot for the current session.
-3. Save to the same slot again after further changes. A slot stores the native settings, Math on/off, the formula, M’s zero and V/div, both trace visibility settings and, from v0.1.16, the label style. Profiles with valid Math settings but no style use A. Stock profiles start with Math off and both traces visible.
+3. Save to the same slot again after further changes. A slot stores the native settings, Math on/off, the formula, M’s zero and V/div, both trace visibility settings, the label style and the complete Measure selection in tap order. Saving with Math off keeps its hidden measurements. Profiles with valid Math settings but no style use A. Stock profiles start with Math off and both traces visible.
 
 ![Three System menus showing the path through Configuration settings and Power-on configuration to Configuration 2](docs/evidence/config-power-on.png)
 

@@ -1,5 +1,7 @@
 /* Version 1 of the Math extension at the end of each native profile page.
  * Callers pass a word-aligned address. This extension stores integers little-endian. */
+#include "measure_order.h"
+
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -30,6 +32,16 @@ struct label_profile {
 static const u32 label_tag = 0x00014c4du;
 _Static_assert(sizeof(struct label_profile) == 8, "Unexpected label profile layout");
 
+/* Bytes 0xfbc..0xfe7. Bind the merged selection to the FDMC record and
+ * its slot, leaving both older extensions and the stock fields untouched. */
+struct order_profile {
+    u32 tag;              /* 'M', 'O', version 1, slot */
+    u8 ids[36];
+    u32 guard;
+};
+static const u32 order_tag = 0x00014f4du;
+_Static_assert(sizeof(struct order_profile) == 44, "Unexpected Measure profile layout");
+
 extern u8 math_enabled, math_operation, math_trace_hidden_mask, math_popup_open;
 extern u8 math_label_variant;
 extern u32 math_scale_uv;
@@ -37,11 +49,11 @@ extern const u32 math_scale_steps[];
 extern int math_zero_y;
 extern void math_selector_reset(void);
 
-static u32 checksum(const struct math_profile *profile)
+static u32 checksum(const void *record, unsigned size)
 {
-    const unsigned char *bytes = (const unsigned char *)profile;
+    const unsigned char *bytes = record;
     u32 hash = 2166136261u;
-    for (unsigned i = 0; i < __builtin_offsetof(struct math_profile, checksum); i++)
+    for (unsigned i = 0; i < size; i++)
         hash = (hash ^ bytes[i]) * 16777619u;
     return hash;
 }
@@ -64,10 +76,16 @@ void math_config_store(unsigned char *ext, unsigned slot)
     profile->scale = scale;
     profile->zero_y = math_zero_y;
     profile->reserved = 0;
-    profile->checksum = checksum(profile);
+    profile->checksum = checksum(profile, __builtin_offsetof(struct math_profile, checksum));
     struct label_profile *label = (struct label_profile *)(ext - sizeof(*label));
     label->tag = label_tag | ((u32)math_label_variant << 24);
     label->guard = label->tag ^ profile->checksum;
+
+    struct order_profile *order = (struct order_profile *)((u8 *)label - sizeof(*order));
+    measure_sync();
+    order->tag = order_tag | (slot << 24);
+    for (unsigned i = 0; i < sizeof(order->ids); ++i) order->ids[i] = measure_order[i];
+    order->guard = checksum(order, __builtin_offsetof(struct order_profile, guard)) ^ profile->checksum;
 }
 
 static void apply(unsigned flags, unsigned scale, unsigned zero_y)
@@ -86,6 +104,7 @@ void math_config_defaults(void)
 {
     /* First enable centres M on the live grid and inherits the active input scale. */
     apply(1u << 1, 0, 300);
+    measure_restore(0);
 }
 
 void math_config_load(const unsigned char *ext, unsigned slot)
@@ -95,7 +114,7 @@ void math_config_load(const unsigned char *ext, unsigned slot)
         slot < 1 || slot > SLOT_COUNT || profile->slot != slot ||
         profile->reserved || profile->flags > 31 || ((profile->flags >> 1) & 3) == 3 ||
         profile->scale > SCALE_COUNT || ((profile->flags & 1) && !profile->scale) ||
-        profile->zero_y >= LCD_HEIGHT || profile->checksum != checksum(profile)) {
+        profile->zero_y >= LCD_HEIGHT || profile->checksum != checksum(profile, __builtin_offsetof(struct math_profile, checksum))) {
         math_config_defaults();
         return;
     }
@@ -106,4 +125,11 @@ void math_config_load(const unsigned char *ext, unsigned slot)
     if (style < LABEL_COUNT && (label->tag & 0x00ffffff) == label_tag &&
         label->guard == (label->tag ^ profile->checksum))
         math_label_variant = style;
+
+    const struct order_profile *order = (const struct order_profile *)((const u8 *)label - sizeof(*order));
+    const u8 *ids = 0;
+    if (order->tag == (order_tag | (slot << 24)) &&
+        order->guard == (checksum(order, __builtin_offsetof(struct order_profile, guard)) ^ profile->checksum))
+        ids = order->ids;
+    measure_restore(ids);
 }

@@ -11,7 +11,21 @@ SECTIONS {
     *math_labels.o(.text* .rodata* .data*) *(.text.math_view.labels*)
     *(.text.math_view.eyes) *(.text.math_view.tag_hit) *(.text.math_view.begin)
     *(.text.math_options)
+    *math_measure_values.o(.text* .rodata*)
   }
+  .measure_touch 0x400529f0 : {
+    *(.text.measure_touch_entry) *(.text.measure_buttons)
+    *measure_order.o(.text* .rodata* .data*)
+  }
+  .measure_menu 0x4001d608 : {
+    *(.text.measure_menu_entry) *(.text.measure_bridges)
+    *measure_ui.o(.text* .rodata* .data*)
+  }
+  .measure_panel 0x400346ec : { *(.text.measure_panel_hook) }
+  .measure_scale 0x40030c2c : { *(.text.measure_scale_hook) }
+  .measure_pointer 0x40030b50 : { *(.text.measure_pointer_hook) }
+  .measure_ink 0x40030d70 : { *(.text.measure_ink_hook) }
+  .measure_unit 0x40030e4c : { *(.text.measure_unit_hook) }
   .cap_panel 0x40028084 : { *(.text.cap_panel_entry) *(.text.cap_panel) *(.rodata.cap_buttons) *(.text.cap_actions) *(.data.cap_ui) }
   .cap_touch 0x4005563c : { *(.text.cap_touch_hook) }
   .cap_frame_colour 0x4002840c : { *(.text.cap_frame_colour_hook) }
@@ -89,6 +103,7 @@ SECTIONS {
   .font6 0x400827a0 : { *(.rodata.separators6) *(.text.math_view.geometry) *(.text.math_capture_live) }
   /DISCARD/ : { *(.ARM.attributes) *(.comment) *(.note*) }
 }
+ASSERT(SIZEOF(.measure_menu) <= 0xf58 && SIZEOF(.measure_touch) <= 0x518, "Measure overlaps live stock code")
 ASSERT(SIZEOF(.math_heat) <= 5 * GB_PREFIX_COUNT, "Math overlaps the uncompressed GB glyphs")
 ASSERT(SIZEOF(.cursor_background_hook) <= 0x48 && SIZEOF(.cursor_background) <= 0x20c, "Cursor background overlaps stock code")
 ASSERT(SIZEOF(.cursor_voltages) <= 0x318 && SIZEOF(.cursor_row) <= 0x340, "Cursor readout overlaps stock data")
@@ -119,6 +134,9 @@ stock_colour = 0x4002ea38;
 stock_fill_rect = 0x4002ecc4;
 stock_glyph = 0x4002f0e8;
 stock_set_rect = 0x4002f160;
+stock_touch_button = 0x4002f2bc;
+stock_measure_item = 0x40030af8;
+stock_measure_panel = 0x40030f8c;
 stock_function_touch_group = 0x4002f490;
 stock_zoom_mode_check = 0x40042350;
 stock_timebase_period_load = 0x4003a8bc;

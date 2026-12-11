@@ -30,6 +30,7 @@ The first command extracts four data blocks and the splash screen from your stoc
 | [v0.1.14 development build](../testing/v0.1.14/FDPOS_Tedval_v0_1_14.iso), including the installation copy | 948,310 bytes | `7323dc0358ac5149381f88c4f8f5b5fee41874767516ec735c471917526a1532` |
 | [v0.1.15 development build](../testing/v0.1.15/FDPOS_Tedval_v0_1_15.iso), including the installation copy | 948,310 bytes | `9863d270336f0d88c0f1cb60c73aaf4f22fe18450833ec5fda2a4a11a91a6e63` |
 | [v0.1.16 development build](../testing/v0.1.16/FDPOS_Tedval_v0_1_16.iso), including the installation copy | 948,310 bytes | `d24287be3df49008ec0de7bc383db4d8f78e7343c0a69f3bee8f6b14de4c12ac` |
+| [v0.1.17 development build](../testing/v0.1.17/FDPOS_Tedval_v0_1_17.iso), including the installation copy | 948,310 bytes | `4b70eac473571d78a75a8c6a5dfb5a669eec280bfef0b0caf0102672c15ab823` |
 
 An independent `fc.exe /B` comparison confirmed that the two stock images match byte for byte. Both images have ISO CRC32 `0C65D29E`. Both opened the same Function menu and produced byte-identical PNG screenshots. [Stock Function menu](evidence/stock-function.png)
 
@@ -37,12 +38,12 @@ An independent `fc.exe /B` comparison confirmed that the two stock images match 
 
 Download `FDPOS_Tedval_v0_1_11.iso` from **Assets** on the v0.1.11 release page. Check its SHA-256 against the table above. [Release assets](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11)
 
-A local v0.1.16 build writes the installation image to `build/math/flash/FDPOS_Tedval_v0_1_16.iso`. Its contents match the simulator image `build/math/FDPOS_Tedval_v0.1.16.iso`. The stock and R21 update scanners read the filename up to the **first** dot and require exactly the three lowercase letters `iso` after it. Use the copy from `flash/` on the instrument so that the scanner recognizes the update. [Filename check in the original ARM code](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/asm/func_4004f134.s)
+A local v0.1.17 build writes the installation image to `build/math/flash/FDPOS_Tedval_v0_1_17.iso`. Its contents match the simulator image `build/math/FDPOS_Tedval_v0.1.17.iso`. The stock and R21 update scanners read the filename up to the **first** dot and require exactly the three lowercase letters `iso` after it. Use the copy from `flash/` on the instrument so that the scanner recognizes the update. [Filename check in the original ARM code](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/asm/func_4004f134.s)
 
 1. Open **System → USB connect** and connect the scope to your PC. Back up the instrument files you want to keep. If you are switching from R21 and the drive contains `DPOSPC.BIN`, move that module to your PC.
 2. Copy the installation ISO to the root of the scope's drive. Keep a single update file in the root directory.
 3. When copying finishes, safely eject the drive in Windows, exit **USB connect**, unplug the cable and power the scope off and on. Wait for the update to finish.
-4. Check the version at the bottom of **System**. The footer identifies the installed image as `FNIRSI 20250619 / FDPOS_Tedval_v0.1.11` for the release or `FNIRSI 20250619 / FDPOS_Tedval_v0.1.16` for the development build. After installation succeeds, you can remove the ISO from the drive. [FNIRSI instructions in the official archive](https://cdn.shopify.com/s/files/1/0694/8310/2426/files/DPOS350P_Firmware_file.zip)
+4. Check the version at the bottom of **System**. The footer identifies the installed image as `FNIRSI 20250619 / FDPOS_Tedval_v0.1.11` for the release or `FNIRSI 20250619 / FDPOS_Tedval_v0.1.17` for the development build. After installation succeeds, you can remove the ISO from the drive. [FNIRSI instructions in the official archive](https://cdn.shopify.com/s/files/1/0694/8310/2426/files/DPOS350P_Firmware_file.zip)
 
 Run `.\local\tools\simulator\node\node.exe tools/check-update-name.cjs` to exercise the stock ARM filename check and compare the installation image byte for byte with the versioned ISO. [Filename test](../tools/check-update-name.cjs)
 
@@ -111,13 +112,19 @@ For M, the firmware converts the horizontal interval between the boundaries into
 
 The stock file format stores the normalized shape of one period. Set playback frequency, amplitude and offset in GEN. For a flat record, the thumbnail and preview show a horizontal line and the DAC outputs the configured generator offset. The thumbnail samples 193 points from start to finish. The generator resamples the same shape to the length of its DAC table, including for short records. The stock Capture browser and generator handle CH1, CH2 and M records. The 475,000-byte stock data file holds 250 complete records of 1900 bytes. If all slots are occupied, tapping the disk icon leaves the selection frame open. [Record generation and DC handling](../src/capture_output_bridge.S)
 
+## Automatic measurements
+
+The [Measure menu](../src/measure_ui.c) keeps the original window dimensions and 80 × 40 buttons. The two physical groups use the factory translations, font modes and touch records. M has 12 independent records. One shared list preserves tap order, including M entries temporarily hidden with Math off. The selector removes just the requested entry even when the list is full.
+
+The [M calculator](../src/math_measure_values.c) uses paired, calibrated Q6 samples from the main time window. It runs only when a visible M reading is requested. The [display hooks](../src/measure_hooks.S) pass its values to the original number and unit renderer without borrowing the physical channel buffers. The M path also supplies the missing kV suffix and handles periods of 100 seconds or more. [Operation and limits](math.md#automatic-measurements)
+
 ## Cursor readouts
 
 The stock firmware calculates CH1/CH2 levels and four HOR readouts. With Math and Cursor Y on, an M readout appears at the bottom of the column. All voltage panels use the stock number and unit formatting. When space is tight in Zoom, row heights account for the number of channels, Cursor X and any visible Measure rows. [Cursor panel drawing](../src/cursor_panel.c) · [M voltage calculation](../src/math_cursor_values.c) · [Compatibility test](simulator.md#cursor-x-cursor-y-and-math)
 
 ## Bottom bar under the Function menu
 
-The taller Function menu overlaps the bottom row of buttons. When redrawing window 3, the firmware restores the black background in the four rows below the grid border and in the six gaps between buttons, then calls the stock button renderer. Closing a flyout also restores the margin beside the battery and the narrow strip under the Function button. The battery indicator is drawn separately. [Drawing code](../src/status_strip.S) · [Comparison in English](evidence/function-footer-comparison.png) · [Comparison in Russian](evidence/function-footer-comparison-ru.png)
+The taller Function menu overlaps the bottom row of buttons. When redrawing window 3, the firmware restores the black background in the four rows below the grid border and in the six gaps between buttons, then calls the stock button renderer. Closing a flyout also restores the margin beside the battery and the narrow strips under the Function and Measure buttons. The battery indicator is drawn separately. [Drawing code](../src/status_strip.S) · [Comparison in English](evidence/function-footer-comparison.png) · [Comparison in Russian](evidence/function-footer-comparison-ru.png)
 
 ## Configuration slots
 
@@ -126,6 +133,8 @@ The taller Function menu overlaps the bottom row of buttons. When redrawing wind
 The stock serializer uses the first 317 bytes of each 4096-byte slot sector. The last 16 bytes hold the Math extension. It contains the `FDMC` signature, format version, slot number, Math enable, operation and visibility flags, V/div index, M zero coordinate, two reserved bytes and an FNV-1a checksum. Updating the firmware image is separate from writing these SPI sectors. [Record format](../src/math_config.c) · [Stock save and load hooks](../src/config_hooks.S)
 
 Starting with v0.1.16, bytes `0xFE8–0xFEF` store the optional label preference. The eight-byte record contains the `ML` tag, version 1, the style index (0–4) and a guard derived from the tag word and the matching profile checksum. This leaves the original 16-byte `FDMC` record at `0xFF0` unchanged. If only the preference is missing or damaged, the firmware loads style A and preserves all valid Math fields. A profile stores no menu state.
+
+In v0.1.17, an additional 44 bytes at `0xFBC–0xFE7` store the Measure order. A versioned tag and slot number precede 36 signed measurement IDs. A checksum ties the list to its Math profile. The native list at `SYS + 0x880` keeps only CH1 and CH2, in their original relative order, so an older reader can use it. Missing, damaged, duplicate or mismatched order data falls back to the physical list while retaining other valid settings. [Order and validation](../src/measure_order.c) · [Profile tests](../tools/check-save-config.cjs)
 
 When a profile lacks a valid FDMC record, the firmware loads the stock portion normally and applies the Math defaults. Math starts off with CH1 − CH2 selected, and both enabled input traces are visible. When first enabled, M takes its scale from the inputs and centers its zero. If the sector read itself fails, the current settings remain in effect. [Native configuration test](../tools/check-save-config.cjs)
 
@@ -147,10 +156,10 @@ To keep the image the same size, the build packs the first 3744 glyphs of the st
 
 ## Function menu checks in the simulator
 
-For a manual check, open `local/simulator/FDPOS_Tedval.html`. The current ISO name and CRC32 `0227190C` appear below the screen. The automated test checks the three operation tiles with Math off and on, restoration of the area behind the menu, persistence of the selection when Function reopens and the adjacent menu rows.
+For a manual check, open `local/simulator/FDPOS_Tedval.html`. The current ISO name and CRC32 `8159BC2E` appear below the screen. The automated test checks the three operation tiles with Math off and on, restoration of the area behind the menu, persistence of the selection when Function reopens and the adjacent menu rows.
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.16.iso build/checks/math.png --check-math
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.17.iso build/checks/math.png --check-math
 ```
 
 | Touch target (LCD pixels) | Verified behavior |
@@ -251,3 +260,7 @@ Added a small burgundy eye beside the marker of each enabled input whose trace i
 The left M flag shows its current vertical scale in five selectable styles. The grid, Zoom, Roll and menu previews use the [same drawing code](../src/math_labels.c). The extended caption can start an M drag. Cursor lines retain priority at crossings with the caption. The selected style is saved per configuration slot. [Issue #2](https://github.com/ValitovTimur/FDPOS_Tedval/issues/2) · [Style C](evidence/label-variants-grid.png) · [Zoom](evidence/label-variants-zoom.png)
 
 Narrow gaps separate Function, Math and Label Variants. Each curved join lines up with its opening control. The menu consumes taps in the gaps and restores the covered pixels on close. [Issue #11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/11) · [Before](evidence/function-math-v0.1.15.png) · [After](evidence/label-variants.png)
+
+### FDPOS_Tedval_v0.1.17
+
+Added all 12 automatic measurements for M, a combined list of up to 36 readings and saved order in all five configuration slots. Fixed the extra deletion when removing a measurement from a full stock list. The [upper two rows in Zoom](evidence/measure-zoom-cursors.png) move beside the Y cursor column when necessary. [Issue #9](https://github.com/ValitovTimur/FDPOS_Tedval/issues/9) · [Math off](evidence/measure-off.png) · [Math on](evidence/measure-on.png) · [Ordered readouts](evidence/measure-grid.png)

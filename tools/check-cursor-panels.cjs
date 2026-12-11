@@ -81,7 +81,7 @@ async function render(browser, iso, mathSymbol) {
           c.write(SYS+0x802, x, 1);
           c.write(SYS+0x3e, mask & 1, 1); c.write(SYS+0x102, mask >> 1, 1);
           for (const count of [0,1,6,7,12,13,18,19,24]) {
-            for (let i=0; i<24; i++) c.write(SYS+0x880+2*i, i<count ? 1+i%12 : 0, 2);
+            for (let i=0; i<24; i++) c.write(SYS+0x880+2*i, i<count ? (i<12 ? 1+i : 11-i) : 0, 2);
             c.write(SYS+0x29, 0, 1);
             bounds.length=0;
             frame.fill(0x1863);
