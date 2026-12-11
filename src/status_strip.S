@@ -21,6 +21,7 @@ draw_status_strip:
     ldrh r5, [r0, #2]
     mov r0, #0
     bl stock_colour
+    bl restore_panel_margins
 
     mov r0, r4
     sub r1, r5, #1              /* first row below the grid border */

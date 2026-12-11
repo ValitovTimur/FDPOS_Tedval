@@ -1,4 +1,4 @@
-// Exercise the two shipped ARM images against the same in-memory SPI sectors.
+// Exercise stock, v0.1.15 and current ARM images against the same SPI sectors.
 // Only the flash transport and unrelated calibration/hardware work are replaced.
 "use strict";
 const assert = require("node:assert/strict");
@@ -33,9 +33,9 @@ function symbol(name) {
 }
 const mathFields = [
     ["math_enabled", 1], ["math_operation", 1], ["math_trace_hidden_mask", 1],
-    ["math_scale_uv", 4], ["math_zero_y", 4],
+    ["math_scale_uv", 4], ["math_zero_y", 4], ["math_label_variant", 1],
 ].map(([name, size]) => [symbol(name), size]);
-const factoryMath = [0, 1, 0, 0, 300];
+const factoryMath = [0, 1, 0, 0, 300, 0];
 const scales = [0, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000, 1000000,
     2000000, 5000000, 10000000, 20000000, 50000000, 100000000, 200000000, 500000000,
     1000000000, 2000000000];
@@ -44,7 +44,7 @@ const selector = sys + 0x7c0, cursor = 0x4091f38c, sectorSize = 4096;
 const slotAddress = slot => 0x1fa000 - (slot - 1) * sectorSize;
 const eAddress = 0x1f5000, fAddress = 0x1f3000;
 const saveSlot = 0x4004435c, readSlot = 0x400443d4, loadAll = 0x40044794;
-const nativeSize = 317, extensionOffset = 0xff0;
+const nativeSize = 317, extensionOffset = 0xff0, labelOffset = extensionOffset - 8;
 const watchdog = new Error("Hardware watchdog reset");
 
 function newBoard(iso, flash = new Map()) {
@@ -131,13 +131,19 @@ function fieldRecord(slot, [enabled, op, hidden, scale, zero]) {
     return record;
 }
 
+function extensions(slot, state) {
+    const math = fieldRecord(slot, state), label = Buffer.from([0x4d, 0x4c, 1, state[5], 0, 0, 0, 0]);
+    label.writeUInt32LE((label.readUInt32LE(0) ^ math.readUInt32LE(12)) >>> 0, 4);
+    return Buffer.concat([label, math]);
+}
+
 const {modName} = JSON.parse(read("firmware.json"));
 const originalIso = read("local/stock/DPOS350P-FNIRSI-2025619.iso");
 const modifiedIso = read("build/math/" + modName + ".iso");
 const stock = newBoard(originalIso), mod = newBoard(modifiedIso);
 const profiles = [
-    [0, 2, 1, 2000, 52], [1, 1, 3, 500000, 361], [1, 0, 2, 2000000000, 430],
-    [0, 1, 0, 0, 300], [1, 2, 0, 100000000, 551],
+    [0, 2, 1, 2000, 52, 4], [1, 1, 3, 500000, 361, 2], [1, 0, 2, 2000000000, 430, 3],
+    [0, 1, 0, 0, 300, 1], [1, 2, 0, 100000000, 551, 0],
 ];
 const native = [];
 for (let slot = 1; slot <= 5; slot++) {
@@ -148,8 +154,8 @@ for (let slot = 1; slot <= 5; slot++) {
         assert.equal(board.cpu.read(cursor), nativeSize, "Stock serializer cursor after slot " + slot);
     }
     const original = stock.flash.get(slotAddress(slot)), modified = mod.flash.get(slotAddress(slot));
-    assert.deepEqual(modified.subarray(0, extensionOffset), original.subarray(0, extensionOffset));
-    assert.deepEqual(modified.subarray(extensionOffset), fieldRecord(slot, profiles[slot - 1]));
+    assert.deepEqual(modified.subarray(0, labelOffset), original.subarray(0, labelOffset));
+    assert.deepEqual(modified.subarray(labelOffset), extensions(slot, profiles[slot - 1]));
     native.push(getNative(stock.cpu));
     // Stock firmware can read the very same sector, ignoring the extension.
     stock.flash.set(slotAddress(slot), Buffer.from(modified));
@@ -158,8 +164,11 @@ for (let slot = 1; slot <= 5; slot++) {
     assert.deepEqual(getNative(stock.cpu), native[slot - 1]);
 }
 assert.deepEqual(mod.writes, [1, 2, 3, 4, 5].map(slotAddress));
+const popup = symbol("math_popup_open");
 for (const slot of [3, 2, 5, 1, 4]) {
+    mod.cpu.write(popup,2,1);
     useSlot(mod.cpu, readSlot, slot);
+    assert.equal(mod.cpu.read(popup,1),0,"Read configuration must clear the flyout state");
     assert.deepEqual(getNative(mod.cpu), native[slot - 1]);
     assert.deepEqual(getMath(mod.cpu), profiles[slot - 1]);
 }
@@ -167,6 +176,43 @@ console.log("PASS All five sectors, 317 stock bytes, cross-firmware reads and in
 
 const selected = 2, address = slotAddress(selected);
 const saved = Buffer.from(mod.flash.get(address));
+const fallback = [...profiles[selected - 1].slice(0,5), 0];
+for (const [label, change] of [
+    ["legacy slot", bytes => bytes.fill(0)],
+    ["erased label", bytes => bytes.fill(0xff)],
+    ["damaged style", bytes => { bytes[3] ^= 1; }],
+    ["damaged guard", bytes => { bytes[6] ^= 1; }],
+    ["different label version", bytes => { bytes[2] ^= 2; bytes[6] ^= 2; }],
+    ["foreign style", bytes => extensions(1,profiles[0]).copy(bytes,0,0,8)],
+    ["invalid style with intact guard", bytes => extensions(selected,[...fallback.slice(0,5),5]).copy(bytes,0,0,8)]
+]) {
+    const copy = Buffer.from(saved);
+    change(copy.subarray(labelOffset,extensionOffset));
+    mod.flash.set(address,copy);
+    setMath(mod.cpu,profiles[0]);
+    useSlot(mod.cpu,readSlot,selected);
+    assert.deepEqual(getMath(mod.cpu),fallback,label + " should reset only the style");
+    assert.deepEqual(getNative(mod.cpu),native[selected - 1],label + " should keep native fields");
+}
+mod.flash.set(address,saved);
+
+// v0.1.15 validates the original FDMC block and ignores the new label.
+// A legacy save to another slot may carry a stale copy of the label bytes.
+const old = newBoard(read("testing/v0.1.15/FDPOS_Tedval_v0_1_15.iso"), new Map(mod.flash));
+useSlot(old.cpu,readSlot,selected);
+useSlot(old.cpu,saveSlot,selected);
+assert.deepEqual(old.flash.get(address).subarray(extensionOffset),saved.subarray(extensionOffset),
+    "v0.1.15 must preserve every FDMC setting");
+useSlot(old.cpu,saveSlot,4);
+assert.deepEqual(old.flash.get(slotAddress(4)).subarray(labelOffset,extensionOffset),
+    saved.subarray(labelOffset,extensionOffset),"The old slot writer actually carried stale label bytes");
+const savedFour = mod.flash.get(slotAddress(4));
+mod.flash.set(slotAddress(4),old.flash.get(slotAddress(4)));
+useSlot(mod.cpu,readSlot,4);
+assert.deepEqual(getMath(mod.cpu),fallback,"Ignore a stale label after a v0.1.15 save into a different slot");
+assert.deepEqual(getNative(mod.cpu),native[selected - 1]);
+mod.flash.set(slotAddress(4),savedFour);
+console.log("PASS All five label styles, isolated label fallback and v0.1.15 downgrade and reload.");
 for (const [label, mutate] of [
     ["factory tail", record => record.fill(0xff)],
     ["old scratch data", record => record.fill(0xa6)],
@@ -225,7 +271,7 @@ assert.equal(boot.writes.length, 0, "A normal start must not write flash");
 assert.throws(() => boot.cpu.run(0x400447c8), error => error === watchdog);
 assert.equal(boot.flash.get(fAddress)[0], 1, "Factory reset selects configuration 1");
 for (let i = 1; i <= 5; i++) {
-    assert.deepEqual(boot.flash.get(slotAddress(i)).subarray(extensionOffset), fieldRecord(i, factoryMath));
+    assert.deepEqual(boot.flash.get(slotAddress(i)).subarray(labelOffset), extensions(i, factoryMath));
 }
 const erased = newBoard(modifiedIso);
 setMath(erased.cpu, profiles[2]); // Detect an uncleared live value during first-run initialisation.
@@ -233,7 +279,7 @@ erased.cpu.run(loadAll);
 assert.deepEqual(erased.writes.filter(a => a >= slotAddress(5) && a <= slotAddress(1)),
     [1, 2, 3, 4, 5].map(slotAddress));
 for (let i = 1; i <= 5; i++) {
-    assert.deepEqual(erased.flash.get(slotAddress(i)).subarray(extensionOffset), fieldRecord(i, factoryMath));
+    assert.deepEqual(erased.flash.get(slotAddress(i)).subarray(labelOffset), extensions(i, factoryMath));
 }
 assert.deepEqual(getMath(erased.cpu), factoryMath);
 console.log("PASS Real E/F startup selection, cold-boot restore, erased flash and factory reset of every profile.");

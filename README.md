@@ -7,7 +7,7 @@ FDPOS_Tedval builds on FNIRSI firmware **20250619**. You can read battery voltag
 | **v0.1.11** · latest release | [Update ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/FDPOS_Tedval_v0_1_11.iso) · [Release and rollback image](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11) · [Hardware checklist for v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8) · [SHA-256](docs/firmware.md#build) | Owner’s guide [EN](docs/FDPOS_Tedval_v0.1.11_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_RU.pdf)<br>Changes since v0.1.9 [EN](docs/FDPOS_Tedval_v0.1.11_changes_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_changes_RU.pdf) |
 | **v0.1.9** · previous release | [Update and factory rollback images](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9) | [English PDF](docs/FDPOS_Tedval_v0.1.9_EN.pdf) · [Russian PDF](docs/FDPOS_Tedval_v0.1.9_RU.pdf) |
 
-**Development build v0.1.15** adds a small burgundy eye beside each [hidden trace marker](#show-only-the-traces-you-need). With Math on, the brown **Hold 1 s for Math scale** hint shows how to select M. [Test image](testing/v0.1.15/FDPOS_Tedval_v0_1_15.iso) · [Math on](docs/evidence/math-scale-hint-1s.png) · [Math off](docs/evidence/math-scale-off.png) · [Hardware review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10)
+**Development build v0.1.16** puts M’s V/div on its marker and adds [five label styles](#choose-a-scale-label-for-m). The Function and Math panels now connect at the arrows that opened them. [Test image](testing/v0.1.16/FDPOS_Tedval_v0_1_16.iso) · [Hardware review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10)
 
 [What changed](#what-changed-in-v019) · [Installation and rollback](#install-on-the-dpos350p) · [Upstream projects and authors](#upstream-credits) · [Report an issue](https://github.com/ValitovTimur/FDPOS_Tedval/issues/new)
 
@@ -47,6 +47,14 @@ Open **System** and look below **Disk formatting**. The battery icon and percent
 
 *The blue tile shows which input is subtracted. If CH1 is +0.8 V and CH2 is −0.3 V at the same instant, the sum is +0.5 V, CH1 − CH2 is +1.1 V and CH2 − CH1 is −1.1 V.*
 
+### Choose a scale label for M
+
+**New in v0.1.16.** Open **Function**, tap the arrow beside **Math**, then tap **Label Variants** below **Display**. Each row previews one style twice, on a clear grid and with a trace running through it. Tap either preview to apply that style. The blue row and the letter beside the down arrow show the current choice.
+
+![Function, Math and the five scale label styles](docs/evidence/label-variants.png)
+
+The value beside **M+** or **M−** is its vertical scale. Hold **CH** for one second with Math on, then use **+** or **−** to change it. The label updates in both Zoom panes. Drag the label to move M. **Save configuration** remembers the style in the selected slot, even with Math off. [Style C on the grid](docs/evidence/label-variants-grid.png) · [Both Zoom panes](docs/evidence/label-variants-zoom.png) · [All five styles](docs/math.md#scale-labels)
+
 ### Show only the traces you need
 
 Tap the **CH1** or **CH2** tile under **Function → Math → Display**, or tap the **eye** beside **Channel enable** in either channel card. Both controls reflect the same setting, even with Math off. A hidden input still supplies samples to M, the trigger and measurements. To remove an input from the calculation, switch **Channel enable** off. A disabled input contributes 0 V, so disabling both puts M at its zero line.
@@ -83,7 +91,7 @@ Turn on **Function → Color temperature** to see how often **the calculated res
 
 1. Set the inputs, timebase and M. Under **System → Configuration settings → Save configuration**, tap one of the five slots, for example **Configuration 2**.
 2. Choose that number in **Power-on configuration**. The scope applies it immediately and recalls it at the next startup. Use **Read configuration** to load a different slot for the current session.
-3. Save to the same slot again after further changes. A slot stores the native settings, Math on/off, the formula, M’s zero and V/div, and both trace visibility settings. Older profiles retain their native settings and load with Math off and both trace visibility settings on.
+3. Save to the same slot again after further changes. A slot stores the native settings, Math on/off, the formula, M’s zero and V/div, both trace visibility settings and, from v0.1.16, the label style. Profiles with valid Math settings but no style use A. Stock profiles start with Math off and both traces visible.
 
 ![Three System menus showing the path through Configuration settings and Power-on configuration to Configuration 2](docs/evidence/config-power-on.png)
 

@@ -141,6 +141,8 @@ math_rows:
     ldr r0, =stock_rows_end
     cmp r7, r0
     blo .Lstock_row
+    mov r0, r4
+    bl function_panel_join
     ldr r0, =math_popup_open
     ldrb r0, [r0]
     cmp r0, #0

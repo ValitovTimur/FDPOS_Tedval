@@ -1,5 +1,6 @@
 /* Shared projection for traces, markers and hit testing on the stock grids. */
 #include "math_view.h"
+#include "math_labels.h"
 
 #define SYS 0x40544e68u
 #define BYTE(off) (*(const volatile unsigned char *)(SYS + (off)))
@@ -112,22 +113,57 @@ static VIEW_CODE("paint_tag") void draw_channel_tag(int ch, enum math_view view)
     }
 }
 
+VIEW_CODE("labels_near") int math_nearby_inputs(int view, int y, int radius, int hidden_only)
+{
+    int mask = hidden_only ? math_trace_hidden_mask : 3;
+    int count = 0;
+    for (int ch = 0; ch < 2; ch++)
+        if ((mask & (1 << ch)) && enabled(ch) &&
+            __builtin_abs(y - channel_center(ch, view)) <= radius)
+            count++;
+    return count;
+}
+
+VIEW_CODE("labels_bounds") void math_label_bounds(int view, struct label_box *box)
+{
+    struct plot_context p;
+    geometry(&p, view);
+    p.left = HALF(4) + 1;
+    math_label_box(&p, box);
+}
+
+/* The Roll handler has already checked Math, X-Y and touch freeze. */
+VIEW_CODE("labels_strip") void math_marker_strip(int first, int last)
+{
+    struct plot_context p;
+    p.frame = *(void * volatile *)0x40095498u;
+    p.left = HALF(4) + 1;
+    int split = BYTE(0x2aa) != 0;
+    for (int view = split; view <= 2 * split; ++view) {
+        geometry(&p, view);
+        math_marker_span(&p, first, last);
+    }
+}
+
 /* Full marker pass and live Roll share the same clipped channel centres.
  * Keep two hidden markers legible even when the origins coincide in Zoom. */
 VIEW_CODE("eyes") int draw_hidden_eyes(int left, int right)
 {
     enum { X = 22, WIDTH = 15, GAP = 2 };
     int mask = math_trace_hidden_mask;
-    if (!mask || right < X || left >= X + 2 * WIDTH + GAP) return 0;
+    if (!mask || right < X || left >= 128) return 0;
     int zoom = BYTE(0x2aa) != 0, painted = 0;
     for (int view = zoom; view <= 2 * zoom; ++view) {
-        int first = -100;
+        struct plot_context p;
+        int label = math_enabled && !BYTE(0x652) && !TOUCH[0x17];
+        if (label) geometry(&p, view);
+        int first = -100, first_x = X;
         for (int ch = 0; ch < 2; ++ch) {
             if (!(mask & (1 << ch)) || !enabled(ch)) continue;
             int y = channel_center(ch, view);
-            int x = X;
-            if (ch == 0) first = y;
-            else if (__builtin_abs(y - first) < 10) x += WIDTH + GAP;
+            int x = label ? math_eye_start(&p, y) : X;
+            if (ch == 0) { first = y; first_x = x; }
+            else if (__builtin_abs(y - first) < 10 && x == first_x) x += WIDTH + GAP;
             if (left < x + WIDTH && right >= x) {
                 draw_marker_eye(x, y, left, right);
                 painted = 1;
@@ -243,6 +279,8 @@ static VIEW_CODE("tag_hit") int tag_hit(int x, int y, enum math_view view)
             geometry(&p, view);
             center = clamp(p.zero, p.top + 7, p.bottom - 6);
             left = HALF(4) + 1;
+            /* C fills the full first 19 columns before its extended tip. */
+            if (math_label_variant == LONG_TAG) tip += radius;
         } else {
             if (!enabled(target - CH1)) continue;
             center = channel_center(target - CH1, view);
@@ -268,6 +306,12 @@ static VIEW_CODE("pan_hit") int pan_hit(int x, int y, enum math_view view)
     return x > left && x < left + HALF(8) - 1 && y > top && y < top + HALF(10) - 1;
 }
 
+static unsigned native_target(void)
+{
+    ((void (*)(void))0x40069b0cu)();
+    return *(volatile unsigned char *)0x42e68998u;
+}
+
 /* Latch target, pane and baseline once. A crossing, live update or motion
  * into the other pane cannot reassign the gesture. */
 static struct {
@@ -284,14 +328,23 @@ static VIEW_CODE("begin") int begin_gesture(void)
     int x = TOUCH_COORD(4), y = TOUCH_COORD(6);
     int view = BYTE(0x2aa) ? (y <= HALF(6) + HALF(10) / 3 ? VIEW_OVERVIEW : VIEW_DETAIL) : VIEW_NORMAL;
     int owner = x <= HALF(4) + 19 ? tag_hit(x, y, view) : NO_TAG;
+    if (!owner && math_enabled && x <= HALF(4) + 128) {
+        struct label_box box;
+        math_label_bounds(view, &box);
+        if (label_contains(&box, x, y) && !time_handle_hit(x, y, view)) {
+            /* Cursor lines paint over the caption. Keep the dedicated flag
+             * above unambiguous, but let a visible cursor own a crossing. */
+            if ((BYTE(0x802) || BYTE(0x803)) && native_target() >= 7) return 0;
+            owner = MATH;
+        }
+    }
     if (owner && owner != MATH && time_handle_hit(x, y, view)) return 0;
     if (!owner) {
         int can_pan = pan_hit(x, y, view);
         if (math_enabled && pick_math_body(x, y, view)) owner = MATH_BODY;
         if (can_pan) {
             if (!owner) {
-                ((void (*)(void))0x40069b0cu)();
-                unsigned target = *(volatile unsigned char *)0x42e68998u;
+                unsigned target = native_target();
                 if (target && (target < 3 || target > 6)) return 0;
                 owner = target ? CH1 + ((target - 3) & 1) : PAN_ONLY;
             }

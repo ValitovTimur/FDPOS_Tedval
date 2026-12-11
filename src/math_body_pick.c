@@ -2,6 +2,7 @@
  * same clipping, pan and Zoom shading as the user, including under STOP.
  * Call on first contact after testing the three left tags. */
 #include "math_samples.h"
+#include "math_labels.h"
 
 #define SYS_HALF(offset) (*(const volatile unsigned short *)(0x40544e68u + (offset)))
 #define LCD_WIDTH 1022
@@ -28,12 +29,16 @@ int pick_math_body(int x, int y, int view)
     if (*(const volatile unsigned char *)(0x40544e68u + 0x653)) {
         nearest = math_heat_distance(x, y, view, radius);
     } else {
+        struct label_box box;
+        int near_tag = x <= left + 128 + radius;
+        if (near_tag) math_label_bounds(view, &box);
         for (int dy = -radius; dy <= radius; ++dy) {
             int row = y + dy;
             if (row < top || row > bottom) continue;
             for (int dx = -radius; dx <= radius; ++dx) {
                 int col = x + dx, squared = dx * dx + dy * dy;
                 if (col < left + 19 || col > right || squared >= nearest) continue;
+                if (near_tag && label_contains(&box, col, row)) continue;
                 unsigned short ink = lcd[row * LCD_WIDTH + col];
                 if (ink == TRACE_INK || (view == VIEW_OVERVIEW && ink == OVERVIEW_INK))
                     nearest = squared;

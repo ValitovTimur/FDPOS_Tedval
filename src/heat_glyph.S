@@ -1,5 +1,5 @@
-/* Replaces only the prefix of glyph_14x14_draw. Packed glyphs keep all 196
- * row-major bits: 25 bytes per glyph, padded by four low bits at the end.
+/* Replaces only the prefix of glyph_14x14_draw. The last column is blank.
+ * Store 14 rows of 13 bits in 23 bytes, with two padding bits at the end.
  * The unpacked remainder and codes outside this prefix follow the stock path. */
 .syntax unified
 .arm
@@ -24,14 +24,16 @@ gb_glyph_entry:
     mov r5, r1
     ldr r6, =0x40000040
     add r0, ip, ip, lsl #1
-    add r0, ip, r0, lsl #3        /* index * 25 */
+    rsb r0, ip, r0, lsl #3        /* index * 23 */
     add r6, r6, r0
     mov r7, #0                     /* bit offset at start of row */
 .Lgb_row:
     add r0, r6, r7, lsr #3
     ldrb r2, [r0]
     ldrb r1, [r0, #1]
-    ldrb r3, [r0, #2]
+    cmp r7, #169                 /* last row fits in the final two bytes */
+    ldrbne r3, [r0, #2]
+    moveq r3, #0
     orr r1, r3, r1, lsl #8
     orr r1, r1, r2, lsl #16
     and r0, r7, #7
@@ -47,11 +49,11 @@ gb_glyph_entry:
     bl 0x4002eb70                  /* pixel_put */
 .Lgb_next:
     add r9, r9, #1
-    cmp r9, #14
+    cmp r9, #13
     blo .Lgb_bit
     add r5, r5, #1
-    add r7, r7, #14
-    cmp r7, #196
+    add r7, r7, #13
+    cmp r7, #182
     blo .Lgb_row
     pop {r4-r10, pc}
 .ltorg

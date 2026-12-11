@@ -57,7 +57,7 @@ SLOTS = {
     ".sweep_markers": (0x4003C530, 4),
     ".sweep_progress": (0x400419A0, 4),
     ".gb_hook": (0x4002CDC4, 4),
-    ".math_heat": (GB_BASE + GB_COUNT * 25, GB_COUNT * 3),
+    ".math_heat": (GB_BASE + GB_COUNT * 23, GB_COUNT * 5),
     ".battery_hook": (0x4004A308, 4),
     ".cursor_background_hook": (0x40031A4C, 0x48),
     ".cursor_background": (0x40031A9C, 0x40031CA8 - 0x40031A9C),
@@ -119,7 +119,7 @@ def build():
                 packed[column // 8] |= 1 << (column % 8)
         (BUILD / f"font{i}.bits").write_bytes(packed)
 
-    # The stock GB2312 font uses fourteen significant bits per 16-bit row.
+    # Column 14 is blank throughout the stock GB2312 prefix. Pack 13 bits per row.
     # The uncompressed suffix keeps its original glyph addresses.
     # Every row is decoded back and compared with the original before patching.
     packed = bytearray()
@@ -128,12 +128,12 @@ def build():
         bits = 0
         for row in range(14):
             word = int.from_bytes(glyph[2*row:2*row+2], "big")
-            assert word & 3 == 0
-            bits = bits << 14 | word >> 2
-        encoded = (bits << 4).to_bytes(25, "big")
-        restored = int.from_bytes(encoded, "big") >> 4
+            assert word & 7 == 0
+            bits = bits << 13 | word >> 3
+        encoded = (bits << 2).to_bytes(23, "big")
+        restored = int.from_bytes(encoded, "big") >> 2
         for row in range(14):
-            pixels = (restored >> (14 * (13 - row)) & 0x3fff) << 2
+            pixels = (restored >> (13 * (13 - row)) & 0x1fff) << 3
             assert pixels.to_bytes(2, "big") == glyph[2*row:2*row+2]
         packed.extend(encoded)
     app[0x40:0x40 + len(packed)] = packed
@@ -146,7 +146,7 @@ def build():
     for name in asm:
         run(tool("as"), "-mcpu=cortex-a7", "--defsym", f"GB_PREFIX_COUNT={GB_COUNT}",
             "-I", ROOT / "src", "-o", name + ".o", ROOT / "src" / (name + ".S"))
-    c_files = ("math_samples", "math_view", "math_body_pick", "cursor_panel", "math_cursor_values", "system_battery", "math_heat", "channel_controls", "math_config", "capture_output_data")
+    c_files = ("math_labels", "math_samples", "math_view", "math_body_pick", "cursor_panel", "math_cursor_values", "system_battery", "math_heat", "channel_controls", "math_config", "capture_output_data")
     for name in c_files:
         # Samples use the A7's native ARM arithmetic; Thumb-1 keeps plot input
         # and markers inside their original slots and the R21 interpreter's ISA.

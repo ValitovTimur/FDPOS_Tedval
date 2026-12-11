@@ -109,13 +109,15 @@ for(const on of [false,true]) {
     clear(); c.write(enableFlag,1,1); set(0x653,Number(on),1);
     tick(0,2,0,5);
     assert.ok(lcd.every(pixel => pixel===untouched),"Pre-trigger part presented");
-    tick(27,2,80,5); checkStrip(on,27,2,zero-3);
-    clear(); tick(27,1,80,3); checkStrip(on,27,1,zero-3);
+    // Probe the curve beyond the 100 mV marker text and its black halo.
+    // check-label-markers.cjs compares each strip inside that text.
+    tick(59,2,124,5); checkStrip(on,59,2,zero-3);
+    clear(); tick(59,1,124,3); checkStrip(on,59,1,zero-3);
     clear(); tick(width-2,2,126,5); checkStrip(on,width-2,2,zero-3);
     clear(); tick(width-1,2,126,5);
     assert.ok(lcd.every(pixel => pixel===untouched),"Right grid border was painted");
     clear(); set(0x3e,0,1); set(0x102,0,1);
-    tick(30,2,88,5); checkStrip(on,30,2,zero);
+    tick(59,2,124,5); checkStrip(on,59,2,zero);
     set(0x3e,1,1); set(0x102,1,1);
 }
 for (const [enabled,xy,freeze] of [[0,0,0],[1,1,0],[1,0,1]]) {

@@ -15,7 +15,7 @@ const output = path.resolve(process.argv[2] || path.join(project, "build/checks/
 
 async function run() {
   const map = await fs.readFile(path.join(project, "build/math/math.map"), "utf8");
-  const names = ["math_enabled", "math_operation", "math_trace_hidden_mask", "math_scale_uv", "math_zero_y"];
+  const names = ["math_enabled", "math_operation", "math_trace_hidden_mask", "math_scale_uv", "math_zero_y", "math_label_variant"];
   const symbols = Object.fromEntries(names.map(name => {
     const m = map.match(new RegExp("^\\s*(0x[0-9a-f]+)\\s+" + name + "\\s*$", "mi"));
     assert.ok(m, name);
@@ -44,7 +44,7 @@ async function run() {
     const state = () => worker().evaluate(s => {
       const c = panel.cpu;
       return {
-        on: c.read(s.math_enabled,1), operation: c.read(s.math_operation,1),
+        on: c.read(s.math_enabled,1), operation: c.read(s.math_operation,1), style: c.read(s.math_label_variant,1),
         hidden: c.read(s.math_trace_hidden_mask,1), scale: c.read(s.math_scale_uv), zero: c.read(s.math_zero_y),
         ch1Scale: c.read(SYS+0x50), ch2Scale: c.read(SYS+0x110)
       };
@@ -67,14 +67,20 @@ async function run() {
       assert.equal(await worker().evaluate(() => panel.menu().at(-1)),7);
       await tap(980,410);
     }
-    // A uses all five Math parameters and a changed native CH1 scale.
+    async function selectStyle(index) {
+      await tap(911,383);
+      await tap(846,433+35*index);
+      assert.equal((await state()).style,index,"Selected style from Label Variants");
+      await tap(875,92);
+    }
+    // Slot 2 uses style C and a changed native CH1 scale.
     await tap(987,407);
     await tap(157,24);
     await tap(440,260);
     await tap(505,260);
     await tap(860,294);
     await tap(720,345);
-    await tap(875,92);
+    await selectStyle(2);
     const {zero} = await state();
     await page.mouse.move(...point(10,zero)); await page.mouse.down(); await idle();
     await page.mouse.move(...point(10,405)); await idle(); await page.mouse.up(); await idle();
@@ -82,15 +88,15 @@ async function run() {
     await page.waitForTimeout(1250); await idle(); await page.mouse.up(); await idle();
     await tap(987,259); await tap(987,334);
     const a = await state();
-    assert.deepEqual([a.on,a.operation,a.hidden,a.zero], [1,2,1,405]);
+    assert.deepEqual([a.on,a.operation,a.hidden,a.zero,a.style], [1,2,1,405,2]);
     assert.ok(a.scale > 0 && a.scale !== a.ch1Scale);
     await profile("save",2);
-    // B turns Math off and hides only CH2; return to A for power-on.
+    // Slot 4 uses style E with Math off and only CH2 hidden.
     await tap(157,24); await tap(440,260); await tap(505,260);
-    await tap(720,265); await tap(720,345); await tap(861,345); await tap(875,92);
+    await tap(720,265); await tap(720,345); await tap(861,345); await selectStyle(4);
     await tap(987,407);
     const b = await state();
-    assert.deepEqual([b.on,b.operation,b.hidden], [0,0,2]);
+    assert.deepEqual([b.on,b.operation,b.hidden,b.style], [0,0,2,4]);
     assert.notEqual(a.ch1Scale,b.ch1Scale);
     await profile("save",4);
     await profile("read",2); assert.deepEqual(await state(),a,"Read configuration 2");
@@ -108,7 +114,10 @@ async function run() {
     await page.reload(); await idle();
     assert.deepEqual(await state(),a,"New worker restored native and Math settings from virtual SPI");
     await frame("after-restart");
-    console.log("PASS",crc,"two independent slots, native and Math fields, power-on selection, Reset and page reload.");
+    await profile("power",4); await page.reload(); await idle();
+    assert.deepEqual(await state(),b,"Power-on restores style E even with Math disabled");
+    await profile("power",2); assert.deepEqual(await state(),a);
+    console.log("PASS",crc,"styles C and E in independent slots with Math on and off, native fields, power-on, Reset and reload.");
 
     // A real factory ISO can load the native part and save a legacy profile.
     async function openIso(filename) {
@@ -124,7 +133,7 @@ async function run() {
     await openIso(iso);
     await profile("read",5);
     const legacy = await state();
-    assert.deepEqual([legacy.on,legacy.operation,legacy.hidden,legacy.scale,legacy.zero], [0,1,0,0,300]);
+    assert.deepEqual([legacy.on,legacy.operation,legacy.hidden,legacy.scale,legacy.zero,legacy.style], [0,1,0,0,300,0]);
     assert.equal(legacy.ch1Scale,stockScale);
     await profile("read",2); assert.deepEqual(await state(),a);
     console.log("PASS factory ISO save → Math firmware read, native scale and Math defaults, other slot retained.");

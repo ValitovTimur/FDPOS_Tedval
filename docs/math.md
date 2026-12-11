@@ -4,7 +4,7 @@ M shows the sum or difference of the two input voltages at each instant. The v0.
 
 ## Startup settings
 
-The switch on the **Function → Math** row enables the calculated trace and its movable marker. The arrow opens a panel with three operation buttons and two trace visibility buttons. At startup, the scope loads Math settings from the **Power-on configuration** slot. A factory profile or one saved before v0.1.8 starts with Math off and **CH1 − CH2** selected. Exactly one operation is active. CH1 and CH2 visibility can be toggled independently. Closing the panel or switching Math off retains the selection for the session. Use **Save configuration** to keep it for the next power cycle. [Math panel and channel card](evidence/trace-visibility-controls.png)
+The switch on the **Function → Math** row enables the calculated trace and its movable marker. The arrow opens a panel with three operation buttons, two trace visibility buttons and **Label Variants**. At startup, the scope loads Math settings from the **Power-on configuration** slot. A factory profile or one saved before v0.1.8 starts with Math off and **CH1 − CH2** selected. Exactly one operation is active. CH1 and CH2 visibility can be toggled independently. Closing the panel or switching Math off retains the selection for the session. Use **Save configuration** to keep it for the next power cycle. [Math panel and channel card](evidence/trace-visibility-controls.png)
 
 ## Controls
 
@@ -26,6 +26,22 @@ With a factory or older profile, the main grid shows the enabled input channels.
 The wide button at the top selects **CH1 + CH2**. The two buttons below show **CH1 − CH2** and **CH2 − CH1** in full. At the left edge of the grid the marker reads **M+** for addition and **M−** for either subtraction. Its design color is brown, `#B97A57`. With **Color temperature** off, the line is also brown. With the setting on, the line color reflects how often M passes through each part of the screen. The marker keeps its brown fill and operation sign in either mode.
 
 The controls use the same typeface, label size, button styling and overlay order as the surrounding Function menu. Open menus cover the traces underneath. [Original waveform](../Pctrs/14-Orig.bmp) · [M+ sketch](../Pctrs/14-Mod+.bmp) · [M− sketch](../Pctrs/14-Mod-.bmp) · [Original menu](../Pctrs/15-Orig.bmp) · [Math on](../Pctrs/15-Mod-On.bmp) · [Math off](../Pctrs/15-Mod-Off.bmp)
+
+## Scale labels
+
+From v0.1.16, open [Function](evidence/label-variants-function.png), tap the [Math arrow](evidence/label-variants-math.png) and open [Label Variants](evidence/label-variants.png). Choose a row by tapping either the clear grid or the waveform preview. Only one row can be blue. The table stays open so you can compare styles. Tap **Label Variants** again to collapse the table, or tap the Math arrow to collapse both panels.
+
+| Style | How the scale appears |
+| --- | --- |
+| A | Compact brown text next to the standard flag. This is the default. |
+| B | Light text on a dark background with a brown outline. |
+| [C](evidence/label-variants-C.png) | Black text inside a single extended brown flag. |
+| D | Text below the flag. Near the bottom of a pane or a nearby input marker, the value can move above or to the side. |
+| E | The scale followed by an explicit `/div`. |
+
+The same choice applies to [M+](evidence/label-variants-sum.png) and [M−](evidence/label-variants-grid.png) on the main grid, [both Zoom panes](evidence/label-variants-zoom.png) and Roll. A change to M’s scale updates the value immediately. Drag the flag or its caption to move M. Where a cursor crosses the extra text, the cursor takes priority. If a hidden input shares the same level, the eye and the value move apart.
+
+You can choose a style while Math is off. Use **System → Configuration settings → Save configuration** to store it in any of the five slots. **Read configuration** and **Power-on configuration** restore that slot’s style. Older slots and damaged style records use A and retain any valid Math settings.
 
 ## Source trace visibility
 
@@ -96,7 +112,7 @@ The **CAP** format stores one 16-bit vertical value per column. For M, the minim
 | Disable CH1, CH2 and then both. Try all three operations. | Sign and level match the table above. Disabling a channel removes any contribution from its previous record. |
 | Move CH1 or CH2 vertically while RUN is showing the previous acquisition. | Both measured voltages and M stay in place until the next acquisition. The new record accounts for the changed input position. M's marker moves with its own drag gesture. |
 | Switch the operation and move M in STOP. | The scope recalculates the waveform from the same record. |
-| Switch Math on and off, open and close both panels, then use the adjacent menu items. | Closing the panels restores the plot. The arrow works with Math off. X-Y and Spectrum analyzer respond at their new positions. |
+| Switch Math on and off, open and close all three panels, then use the adjacent menu items. | Closing the panels restores the plot. The arrow works with Math off. X-Y and Spectrum analyzer respond at their new positions. |
 | Drive the result above and below the visible range, then bring it back within the grid. | Drawing stays inside the grid. The sign and shape reappear correctly and the stock panel controls stay legible. |
 
 The DC test exposes a reversed subtraction order. The sine test can expose a timing mismatch between samples that a constant voltage would hide.

@@ -29,6 +29,7 @@ The first command extracts four data blocks and the splash screen from your stoc
 | [v0.1.13 development build](../testing/v0.1.13/FDPOS_Tedval_v0_1_13.iso), including the installation copy | 948,310 bytes | `7cc353065f6c393fa5e7b75e0580df144badd57f76569bb393fc17871f7747a8` |
 | [v0.1.14 development build](../testing/v0.1.14/FDPOS_Tedval_v0_1_14.iso), including the installation copy | 948,310 bytes | `7323dc0358ac5149381f88c4f8f5b5fee41874767516ec735c471917526a1532` |
 | [v0.1.15 development build](../testing/v0.1.15/FDPOS_Tedval_v0_1_15.iso), including the installation copy | 948,310 bytes | `9863d270336f0d88c0f1cb60c73aaf4f22fe18450833ec5fda2a4a11a91a6e63` |
+| [v0.1.16 development build](../testing/v0.1.16/FDPOS_Tedval_v0_1_16.iso), including the installation copy | 948,310 bytes | `d24287be3df49008ec0de7bc383db4d8f78e7343c0a69f3bee8f6b14de4c12ac` |
 
 An independent `fc.exe /B` comparison confirmed that the two stock images match byte for byte. Both images have ISO CRC32 `0C65D29E`. Both opened the same Function menu and produced byte-identical PNG screenshots. [Stock Function menu](evidence/stock-function.png)
 
@@ -36,12 +37,12 @@ An independent `fc.exe /B` comparison confirmed that the two stock images match 
 
 Download `FDPOS_Tedval_v0_1_11.iso` from **Assets** on the v0.1.11 release page. Check its SHA-256 against the table above. [Release assets](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11)
 
-A local v0.1.15 build writes the installation image to `build/math/flash/FDPOS_Tedval_v0_1_15.iso`. Its contents match the simulator image `build/math/FDPOS_Tedval_v0.1.15.iso`. The stock and R21 update scanners read the filename up to the **first** dot and require exactly the three lowercase letters `iso` after it. Use the copy from `flash/` on the instrument so that the scanner recognizes the update. [Filename check in the original ARM code](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/asm/func_4004f134.s)
+A local v0.1.16 build writes the installation image to `build/math/flash/FDPOS_Tedval_v0_1_16.iso`. Its contents match the simulator image `build/math/FDPOS_Tedval_v0.1.16.iso`. The stock and R21 update scanners read the filename up to the **first** dot and require exactly the three lowercase letters `iso` after it. Use the copy from `flash/` on the instrument so that the scanner recognizes the update. [Filename check in the original ARM code](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/asm/func_4004f134.s)
 
 1. Open **System → USB connect** and connect the scope to your PC. Back up the instrument files you want to keep. If you are switching from R21 and the drive contains `DPOSPC.BIN`, move that module to your PC.
 2. Copy the installation ISO to the root of the scope's drive. Keep a single update file in the root directory.
 3. When copying finishes, safely eject the drive in Windows, exit **USB connect**, unplug the cable and power the scope off and on. Wait for the update to finish.
-4. Check the version at the bottom of **System**. The footer identifies the installed image as `FNIRSI 20250619 / FDPOS_Tedval_v0.1.11` for the release or `FNIRSI 20250619 / FDPOS_Tedval_v0.1.15` for the development build. After installation succeeds, you can remove the ISO from the drive. [FNIRSI instructions in the official archive](https://cdn.shopify.com/s/files/1/0694/8310/2426/files/DPOS350P_Firmware_file.zip)
+4. Check the version at the bottom of **System**. The footer identifies the installed image as `FNIRSI 20250619 / FDPOS_Tedval_v0.1.11` for the release or `FNIRSI 20250619 / FDPOS_Tedval_v0.1.16` for the development build. After installation succeeds, you can remove the ISO from the drive. [FNIRSI instructions in the official archive](https://cdn.shopify.com/s/files/1/0694/8310/2426/files/DPOS350P_Firmware_file.zip)
 
 Run `.\local\tools\simulator\node\node.exe tools/check-update-name.cjs` to exercise the stock ARM filename check and compare the installation image byte for byte with the versioned ISO. [Filename test](../tools/check-update-name.cjs)
 
@@ -116,7 +117,7 @@ The stock firmware calculates CH1/CH2 levels and four HOR readouts. With Math an
 
 ## Bottom bar under the Function menu
 
-The taller Function menu overlaps the bottom row of buttons. When redrawing window 3, the firmware restores the black background in the four rows below the grid border and in the six gaps between buttons, then calls the stock button renderer. The battery indicator is drawn separately. [Drawing code](../src/status_strip.S) · [Comparison in English](evidence/function-footer-comparison.png) · [Comparison in Russian](evidence/function-footer-comparison-ru.png)
+The taller Function menu overlaps the bottom row of buttons. When redrawing window 3, the firmware restores the black background in the four rows below the grid border and in the six gaps between buttons, then calls the stock button renderer. Closing a flyout also restores the margin beside the battery and the narrow strip under the Function button. The battery indicator is drawn separately. [Drawing code](../src/status_strip.S) · [Comparison in English](evidence/function-footer-comparison.png) · [Comparison in Russian](evidence/function-footer-comparison-ru.png)
 
 ## Configuration slots
 
@@ -124,13 +125,15 @@ The taller Function menu overlaps the bottom row of buttons. When redrawing wind
 
 The stock serializer uses the first 317 bytes of each 4096-byte slot sector. The last 16 bytes hold the Math extension. It contains the `FDMC` signature, format version, slot number, Math enable, operation and visibility flags, V/div index, M zero coordinate, two reserved bytes and an FNV-1a checksum. Updating the firmware image is separate from writing these SPI sectors. [Record format](../src/math_config.c) · [Stock save and load hooks](../src/config_hooks.S)
 
-When a profile is old or its Math extension is damaged, the firmware loads the stock portion normally and applies the Math defaults. Math starts off with CH1 − CH2 selected, and both enabled input traces are visible. When first enabled, M takes its scale from the inputs and centers its zero. If the sector read itself fails, the current settings remain in effect. [Native configuration test](../tools/check-save-config.cjs)
+Starting with v0.1.16, bytes `0xFE8–0xFEF` store the optional label preference. The eight-byte record contains the `ML` tag, version 1, the style index (0–4) and a guard derived from the tag word and the matching profile checksum. This leaves the original 16-byte `FDMC` record at `0xFF0` unchanged. If only the preference is missing or damaged, the firmware loads style A and preserves all valid Math fields. A profile stores no menu state.
+
+When a profile lacks a valid FDMC record, the firmware loads the stock portion normally and applies the Math defaults. Math starts off with CH1 − CH2 selected, and both enabled input traces are visible. When first enabled, M takes its scale from the inputs and centers its zero. If the sector read itself fails, the current settings remain in effect. [Native configuration test](../tools/check-save-config.cjs)
 
 ## CH1 and CH2 visibility
 
 Each input has one bit in `math_trace_hidden_mask`. The tile in Math and the eye in the channel card both read and change that bit. At startup the firmware loads the bits from the selected profile. Stock and older profiles show both traces by default. The stock input-enable flag determines whether the controls are available for that input. The eye is 36 × 18 pixels, centered in a 60 × 28-pixel touch target with a 24-pixel gap to the channel toggle.
 
-The 15 × 9 pixel marker eye uses the card's burgundy (`#880015`, RGB565 `0x8802`). It appears only for an enabled, hidden input. The first column is x = 22, leaving two clear columns after a full-size marker. If both eyes would be less than ten rows apart, the CH2 eye shifts right by 17 pixels. Both panes in Zoom use their own clipped marker positions. Each Roll update restores the eye pixels inside the completed strip after drawing the traces, even with Math off. [Marker positions](../src/math_view.c) · [Eye drawing](../src/channel_controls.c) · [Roll update](../src/math_sweep.S)
+The 15 × 9 pixel marker eye uses the card's burgundy (`#880015`, RGB565 `0x8802`). It appears only for an enabled, hidden input. The first column is normally x = 22, leaving two clear columns after a full-size marker. For a coincident style C flag, the eye starts beyond the extended tip. If both eyes would be less than ten rows apart, the CH2 eye shifts right by 17 pixels. Both panes in Zoom use their own clipped marker positions. Each Roll update restores the eye pixels inside the completed strip after drawing the traces, even with Math off. [Marker positions](../src/math_view.c) · [Eye drawing](../src/channel_controls.c) · [Roll update](../src/math_sweep.S)
 
 Hiding an input skips drawing its trace on the grid and removes that line from touch selection. Acquisition, trigger source selection and M calculations continue using its input data. Visibility applies to both panes in Zoom and to each new strip in Roll. [Visibility controls](../src/channel_visibility.S) · [Drawing and picking traces](../src/trace_visibility.S)
 
@@ -140,14 +143,14 @@ After applying the selected operation, the firmware projects the Q6 pairs onto M
 
 The firmware smooths density within each continuous M segment in up to four passes. For physical channels, the stock code may further reduce the pass count under load while a finger is held. The normalization divisor for M has a minimum of one, and saturated regions use 32-bit counters. Adjacent columns reuse shared samples. The partial-sweep test used about 92 KiB of the 1 MiB SVC stack range. The v0.1.11 tester also checked touch response and display updates on the instrument. [Hardware test, step D4](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8) [FNIRSI memory map](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/docs/MEMORY_MAP.md)
 
-To keep the image the same size, the build packs the first 3744 glyphs of the stock 14 × 14 font into 25 bytes each. The renderer uses the same 196 significant bits. Stock code reads the remaining 11 glyphs. The test runs both renderers and compares each of the 3755 glyphs. [Builder](../tools/build-math.py) · [Glyph renderer](../src/heat_glyph.S) · [Font test](../tools/check-fonts.cjs)
+To keep the image the same size, the build packs the first 3744 glyphs of the stock 14 × 14 font into 23 bytes each. The builder checks that column 14 is blank before packing 13 bits per row. The decoder reconstructs the blank column. This saves another 7,488 bytes compared with the earlier 25-byte format. Stock code reads the remaining 11 glyphs. The test runs both renderers and compares each of the 3755 glyphs. [Builder](../tools/build-math.py) · [Glyph renderer](../src/heat_glyph.S) · [Font test](../tools/check-fonts.cjs)
 
 ## Function menu checks in the simulator
 
-For a manual check, open `local/simulator/FDPOS_Tedval.html`. The current ISO name and CRC32 `80243778` appear below the screen. The automated test checks the three operation tiles with Math off and on, restoration of the area behind the menu, persistence of the selection when Function reopens and the adjacent menu rows.
+For a manual check, open `local/simulator/FDPOS_Tedval.html`. The current ISO name and CRC32 `0227190C` appear below the screen. The automated test checks the three operation tiles with Math off and on, restoration of the area behind the menu, persistence of the selection when Function reopens and the adjacent menu rows.
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.15.iso build/checks/math.png --check-math
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.16.iso build/checks/math.png --check-math
 ```
 
 | Touch target (LCD pixels) | Verified behavior |
@@ -242,3 +245,9 @@ The selector now reads **Hold 1 s for Math scale**. Three extra pixels form a st
 ### FDPOS_Tedval_v0.1.15
 
 Added a small burgundy eye beside the marker of each enabled input whose trace is hidden. Showing the trace or disabling the channel clears its indicator. The marker still responds to the same drag gestures. [Issue #3](https://github.com/ValitovTimur/FDPOS_Tedval/issues/3) · [CH1 hidden](evidence/hidden-trace-ch1.png) · [Both hidden](evidence/hidden-trace-markers.png) · [Zoom](evidence/hidden-trace-markers-zoom.png) · [Overlapping markers](evidence/hidden-trace-markers-near.png)
+
+### FDPOS_Tedval_v0.1.16
+
+The left M flag shows its current vertical scale in five selectable styles. The grid, Zoom, Roll and menu previews use the [same drawing code](../src/math_labels.c). The extended caption can start an M drag. Cursor lines retain priority at crossings with the caption. The selected style is saved per configuration slot. [Issue #2](https://github.com/ValitovTimur/FDPOS_Tedval/issues/2) · [Style C](evidence/label-variants-grid.png) · [Zoom](evidence/label-variants-zoom.png)
+
+Narrow gaps separate Function, Math and Label Variants. Each curved join lines up with its opening control. The menu consumes taps in the gaps and restores the covered pixels on close. [Issue #11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/11) · [Before](evidence/function-math-v0.1.15.png) · [After](evidence/label-variants.png)

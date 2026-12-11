@@ -3,11 +3,14 @@
 SECTIONS {
   /* Compressed Chinese 14x14 glyphs lose only their zero padding; glyphs past the
    * prefix keep their original binary layout. The remaining bytes hold Math. */
-  .math_heat (0x40000040 + 25 * GB_PREFIX_COUNT) : { *(.text.heat_glyph) *(.text.heat_brown) *(.text.heat_sweep) *math_heat.o(.text*) *math_heat.o(.rodata*) *math_heat.o(.data*) *(.text.math_body_pick)
+  .math_heat (0x40000040 + 23 * GB_PREFIX_COUNT) : { *(.text.heat_glyph) *(.text.heat_brown) *(.text.heat_sweep) *math_heat.o(.text*) *math_heat.o(.rodata*) *math_heat.o(.data*) *(.text.math_body_pick)
     *(.text.math_touch) *(.text.channel_visibility) *channel_controls.o(.text* .rodata* .data*) *(.text.visibility_render)
     *(.text.slot_config) *math_config.o(.text* .rodata*)
     *(.text.capture_output_bridge) *(.text.capture_output_data)
     *(.text.math_view.pan_hit) *(.text.plot_pan)
+    *math_labels.o(.text* .rodata* .data*) *(.text.math_view.labels*)
+    *(.text.math_view.eyes) *(.text.math_view.tag_hit) *(.text.math_view.begin)
+    *(.text.math_options)
   }
   .cap_panel 0x40028084 : { *(.text.cap_panel_entry) *(.text.cap_panel) *(.rodata.cap_buttons) *(.text.cap_actions) *(.data.cap_ui) }
   .cap_touch 0x4005563c : { *(.text.cap_touch_hook) }
@@ -53,7 +56,7 @@ SECTIONS {
   .sweep_capture 0x400418c4 : { *(.text.math_sweep_hook) }
   .height 0x4001ce48 : { *(.text.math_height_hook) }
   .rows 0x4001ce90 : {
-    *(.text.math_menu) *(.text.math_options) *(.data.math_menu) *(.text.math_sweep_calibration)
+    *(.text.math_menu) *(.data.math_menu) *(.text.math_sweep_calibration)
   }
   .touch 0x400527c8 : { *(.text.math_touch_hook) }
   .wave 0x400346d8 : { *(.text.math_wave_hook) }
@@ -64,13 +67,13 @@ SECTIONS {
   .plot_touch 0x40051f60 : { *(.text.math_drag_hook) }
   .zoom_toggle 0x40052258 : { *(.text.zoom_toggle) }
   .zoom_prepare 0x400424d4 : { *(.text.zoom_prepare) }
-  .drag_press 0x40054630 : { *(.text.zoom_press) *(.text.math_view.tag_hit) *(.text.math_view.center) }
+  .drag_press 0x40054630 : { *(.text.zoom_press) *(.text.math_view.center) }
   .lens 0x40042520 : { *(.text.zoom_lens_entry) *(.text.math_view.lens_draw) *(.text.math_view.bounds) *(.text.math_view.lens_hit) }
   .zoom_limit 0x40042384 : { *(.text.zoom_limit) }
   .status_strip 0x4003d760 : { *(.text.status_strip_hook) }
   /* The two disjoint stock channel-tag blocks end before T/H rendering.
    * Their shared painter keeps the factory fonts, silhouette and draw order. */
-  .physical_tags 0x40023eb0 : { *(.text.physical_tags_hook) *(.text.math_view.begin) *(.text.math_view.paint_tag) *(.text.math_view.control) *(.rodata.str1.*) *(.text.math_capture_channel) *(.data.math_view) }
+  .physical_tags 0x40023eb0 : { *(.text.physical_tags_hook) *(.text.math_view.paint_tag) *(.text.math_view.control) *(.rodata.str1.*) *(.text.math_capture_channel) *(.data.math_view) }
   .physical_gesture 0x40024294 : { *(.text.math_view.gesture) }
   .closest_trace 0x40069c6c : { *(.text.closest_trace) *(.text.math_capture_restored) }
   .metrics 0x4002dcfc : { *(.text.font_metric_hook) }
@@ -79,13 +82,14 @@ SECTIONS {
    * the remaining bytes before the first rendered row. */
   .font0 0x4006ddf0 : { *(.rodata.separators0) *(.text.math_render) *(.text.math_scale_draw) *(.text.math_scale_label) *(.text.math_drag) *(.data.math_selector) }
   .font1 0x40072d7c : { *(.rodata.separators1) *(.text.math_selector) *(.text.system_version) *(.text.math_scale_hint) }
-  .font2 0x40076c9c : { *(.rodata.separators2) *(.text.math_samples.A) *(.text.math_scale_step) *(.data.math_samples) *(.data.math_capture) *(.text.math_view.channels) *(.text.math_view.eyes) }
+  .font2 0x40076c9c : { *(.rodata.separators2) *(.text.math_samples.A) *(.text.math_scale_step) *(.data.math_samples) *(.data.math_capture) *(.text.math_view.channels) }
   .font3 0x4007a4f0 : { *(.rodata.separators3) *(.text.math_samples.D) *(.text.math_samples.B) *(.text.status_strip) *(.data.math_drag) }
   .font4 0x4007da20 : { *(.rodata.separators4) *(.text.math_samples.C) *(.text.font_metrics) }
   .font5 0x400809d4 : { *(.rodata.separators5) *(.text.math_view.draw) *(.text.time_handle_x) *(.rodata.system_version) }
   .font6 0x400827a0 : { *(.rodata.separators6) *(.text.math_view.geometry) *(.text.math_capture_live) }
   /DISCARD/ : { *(.ARM.attributes) *(.comment) *(.note*) }
 }
+ASSERT(SIZEOF(.math_heat) <= 5 * GB_PREFIX_COUNT, "Math overlaps the uncompressed GB glyphs")
 ASSERT(SIZEOF(.cursor_background_hook) <= 0x48 && SIZEOF(.cursor_background) <= 0x20c, "Cursor background overlaps stock code")
 ASSERT(SIZEOF(.cursor_voltages) <= 0x318 && SIZEOF(.cursor_row) <= 0x340, "Cursor readout overlaps stock data")
 ASSERT(SIZEOF(.drag_press) <= 0x1e0, "Drag baseline section exceeds stock handler")

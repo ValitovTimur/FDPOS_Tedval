@@ -2,9 +2,9 @@
 
 Paths are relative to the project root. `local/downloads/` holds the original archives and `local/tools/` holds the extracted executables. Once prepared, the working directory supports offline ISO builds and display tests. Git tracks the project sources, scripts, guides and reference screenshots. The downloaded inputs and generated build artifacts stay in `local/` and `build/`.
 
-## Development build v0.1.15
+## Development build v0.1.16
 
-The review image is [testing/v0.1.15/FDPOS_Tedval_v0_1_15.iso](../testing/v0.1.15/FDPOS_Tedval_v0_1_15.iso). This is a byte-for-byte copy of the local build in `build/math/flash/`. The project simulator embeds the same firmware. [Checksums](firmware.md#build) · [Selector test](simulator.md#select-m-and-adjust-its-scale) · [Hidden trace marker tests](simulator.md#input-trace-visibility)
+The review image is [testing/v0.1.16/FDPOS_Tedval_v0_1_16.iso](../testing/v0.1.16/FDPOS_Tedval_v0_1_16.iso). This is a byte-for-byte copy of the local build in `build/math/flash/`. The project simulator embeds the same firmware. [Checksums](firmware.md#build) · [Selector test](simulator.md#select-m-and-adjust-its-scale) · [Hidden trace marker tests](simulator.md#input-trace-visibility) · [Scale label and menu tests](simulator.md#math-scale-labels-and-menu-joins)
 
 ## Release files for v0.1.11
 

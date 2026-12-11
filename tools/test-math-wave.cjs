@@ -16,7 +16,9 @@ const player = path.resolve(process.argv[3] || path.join(project, "local/simulat
 const evidence = path.resolve(process.argv[4] || path.join(project, "build/checks"));
 const tile = [[775, 265], [720, 294], [860, 294]];
 const brown = 0xbbca;
-const checkX = Array.from({ length: 41 }, (_, i) => 38 + i * 22);
+// Keep all 41 waveform probes clear of the brown scale printed beside M.
+// check-label-markers.cjs verifies the flag and caption independently.
+const checkX = Array.from({ length: 41 }, (_, i) => 78 + i * 21);
 const readSymbol = (map, name) => {
   const match = map.match(new RegExp("^\\s*(0x[\\da-f]+)\\s+" + name + "\\s*$", "mi"));
   assert.ok(match, "Missing " + name + " in math.map. Rebuild the Math ISO first.");

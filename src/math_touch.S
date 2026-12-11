@@ -46,7 +46,9 @@ math_touch:
     sub r3, r3, #(ARROW_X0 - TOGGLE_X0)
     cmp r3, #(ARROW_X1 - ARROW_X0 - 1)
     bhs .Lpopup
-    eor r6, r6, #1
+    cmp r6, #0                  /* close the full branch from either depth */
+    moveq r6, #1
+    movne r6, #0
     strb r6, [r5, #1]
     b .Lredraw
 
@@ -57,13 +59,44 @@ math_touch:
     sub r0, r0, r3
     movw r3, #POPUP_W
     cmp r0, r3
-    cmplo r1, #POPUP_H
+    bhs .Loutside
+    cmp r6, #2
+    movne r3, #POPUP_H
+    movweq r3, #LABEL_BOTTOM
+    cmp r1, r3
     bhs .Loutside
 
     mov r3, #0                  /* prevent native outside-to-close */
     strb r3, [r4, #12]          /* includes the empty panel margins */
     cmp r2, #2
     bne .Lreturn
+    cmp r0, #PANEL_GAP          /* never dispatch through the vertical gap */
+    blo .Lreturn
+    cmp r1, #POPUP_H
+    bhs .Lchoice
+    cmp r1, #LABEL_ROW
+    blo .Ltiles
+    eor r6, r6, #3              /* 1 = Math, 2 = Math with label choices */
+    strb r6, [r5, #1]
+    b .Ldirty
+.Lchoice:
+    sub r0, r0, #CHOICE_X
+    movw r3, #CHOICE_W
+    cmp r0, r3
+    bhs .Lreturn
+    subs r1, r1, #CHOICE_TOP
+    blo .Lreturn
+    mov r0, #CHOICE_PITCH
+    udiv r2, r1, r0
+    cmp r2, #5
+    bhs .Lreturn
+    mls r1, r0, r2, r1
+    cmp r1, #CHOICE_H
+    bhs .Lreturn
+    ldr r0, =math_label_variant
+    strb r2, [r0]
+    b .Ldirty
+.Ltiles:
     sub r0, r0, #TILE_X
     movw r3, #TILE_W
     cmp r0, r3
@@ -91,6 +124,7 @@ math_touch:
     movhi r2, #2                /* CH2 - CH1 */
 .Lselect:
     strb r2, [r5, #2]
+.Ldirty:
     bl stock_windows_mark_dirty /* the generic path was consumed above */
 .Lreturn:
     pop {r4-r6, pc}

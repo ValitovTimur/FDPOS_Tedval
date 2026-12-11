@@ -4,7 +4,7 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
-enum { SLOT_COUNT = 5, SCALE_COUNT = 19, LCD_HEIGHT = 600 };
+enum { SLOT_COUNT = 5, SCALE_COUNT = 19, LCD_HEIGHT = 600, LABEL_COUNT = 5 };
 static const u32 magic = 0x434d4446u;  /* "FDMC" */
 
 struct math_profile {
@@ -19,7 +19,19 @@ struct math_profile {
 };
 _Static_assert(sizeof(struct math_profile) == 16, "Unexpected Math profile layout");
 
+/* Keep FDMC byte-for-byte compatible with v0.1.15. The preceding eight
+ * unused bytes hold the optional label style. The guard binds it to the
+ * matching FDMC record (including the slot) even when a legacy writer
+ * reuses the same 4 KiB scratch page for a different configuration. */
+struct label_profile {
+    u32 tag;              /* 'M', 'L', version 1, style index */
+    u32 guard;
+};
+static const u32 label_tag = 0x00014c4du;
+_Static_assert(sizeof(struct label_profile) == 8, "Unexpected label profile layout");
+
 extern u8 math_enabled, math_operation, math_trace_hidden_mask, math_popup_open;
+extern u8 math_label_variant;
 extern u32 math_scale_uv;
 extern const u32 math_scale_steps[];
 extern int math_zero_y;
@@ -53,6 +65,9 @@ void math_config_store(unsigned char *ext, unsigned slot)
     profile->zero_y = math_zero_y;
     profile->reserved = 0;
     profile->checksum = checksum(profile);
+    struct label_profile *label = (struct label_profile *)(ext - sizeof(*label));
+    label->tag = label_tag | ((u32)math_label_variant << 24);
+    label->guard = label->tag ^ profile->checksum;
 }
 
 static void apply(unsigned flags, unsigned scale, unsigned zero_y)
@@ -62,6 +77,7 @@ static void apply(unsigned flags, unsigned scale, unsigned zero_y)
     math_trace_hidden_mask = flags >> 3;
     math_scale_uv = scale;
     math_zero_y = zero_y;
+    math_label_variant = 0;
     math_popup_open = 0;
     math_selector_reset();
 }
@@ -85,4 +101,9 @@ void math_config_load(const unsigned char *ext, unsigned slot)
     }
     u32 scale = profile->scale ? math_scale_steps[profile->scale - 1] : 0;
     apply(profile->flags, scale, profile->zero_y);
+    const struct label_profile *label = (const struct label_profile *)(ext - sizeof(*label));
+    unsigned style = label->tag >> 24;
+    if (style < LABEL_COUNT && (label->tag & 0x00ffffff) == label_tag &&
+        label->guard == (label->tag ^ profile->checksum))
+        math_label_variant = style;
 }

@@ -1,5 +1,6 @@
 /* FNIRSI stores five 4 KiB configurations in SPI flash. The stock field
- * list occupies the first 317 bytes. The last 16 belong to Math v1. */
+ * list occupies the first 317 bytes. The optional 8-byte label setting
+ * precedes the final 16-byte Math v1 record at SLOT_EXTENSION. */
 .syntax unified
 .arm
 

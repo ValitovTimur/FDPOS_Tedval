@@ -3,7 +3,15 @@
 .equ POPUP_DX,      450
 .equ POPUP_DY,      182
 .equ POPUP_W,       395
-.equ POPUP_H,       148
+.equ POPUP_H,       174
+.equ PANEL_GAP,       5
+.equ LABEL_ROW,      132
+.equ LABEL_BOTTOM,   369
+.equ CHOICE_TOP,     186
+.equ CHOICE_X,        15
+.equ CHOICE_W,       370
+.equ CHOICE_PITCH,    35
+.equ CHOICE_H,        34
 .equ TILE_X,         92
 .equ TILE_Y,         21
 .equ TILE_W,        282

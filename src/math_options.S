@@ -17,9 +17,9 @@ math_options_draw:
     add r5, r5, #POPUP_DY
     ldr r0, [r6]
     bl stock_colour
-    mov r0, r4
+    add r0, r4, #PANEL_GAP
     mov r1, r5
-    movw r2, #POPUP_W
+    movw r2, #(POPUP_W-PANEL_GAP)
     mov r3, #POPUP_H
     bl stock_fill_rect
     ldr r0, [r6, #4]
@@ -83,6 +83,10 @@ math_options_draw:
     add r9, r9, #1
     cmp r9, #5
     blo .Ltile
+    mov r0, r4
+    mov r1, r5
+    mov r2, r6
+    bl math_label_options
     bl math_scale_label
     pop {r3, pc}
 

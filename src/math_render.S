@@ -43,7 +43,7 @@ math_render:
     ldr r0, =math_wave_in_view
     b math_for_each_view
 math_draw_marker:
-    adr r0, math_marker_in_view
+    ldr r0, =math_marker_in_view
     b math_for_each_view
 
 /* r0 = physical x, r1/r2 = min/max displacement above Math zero in px,
@@ -97,61 +97,4 @@ column_done:
     pop {r4-r7}
     bx lr
 
-/* 19 x 15 tag matching the CH tags and 14-Mod±. The font mask and +/- fit
- * inside the original arrow without changing the stock drawing state. */
-math_marker_in_view:
-    push {r4-r8, lr}
-    ldr r3, [r0, #ZERO]
-    ldr r1, [r0, #TOP]
-    ldr r2, [r0, #BOTTOM]
-    add r1, r1, #7
-    sub r2, r2, #6
-    cmp r3, r1
-    movlt r3, r1
-    cmp r3, r2
-    movgt r3, r2
-    sub r3, r3, #7
-    ldr r1, [r0, #FRAME]
-    movw r6, #STRIDE
-    mla r4, r3, r6, r1
-    ldr r1, [r0, #LEFT]
-    add r4, r4, r1, lsl #1
-    ldr r1, =math_operation
-    ldrb r7, [r1]
-    adr r8, marker_m
-    movw r5, #BROWN
-    mvn r3, #6               /* row relative to marker centre, -7..7 */
-marker_row:
-    cmp r3, #0
-    rsblt r0, r3, #0
-    movge r0, r3
-    rsb r0, r0, #19          /* row width from the straight left edge */
-    ldrh r1, [r8], #2
-    cmp r3, #0
-    orreq r1, r1, #0xf800    /* 5-pixel minus stroke, physical x 12..16 */
-    cmp r7, #0
-    bne marker_bits
-    add ip, r3, #2
-    cmp ip, #4
-    orrls r1, r1, #0x2000    /* vertical stroke of plus, physical x 14 */
-marker_bits:
-    mov r2, r4
-marker_pixel:
-    tst r1, #1
-    movne ip, #0
-    moveq ip, r5
-    strh ip, [r2], #2
-    lsr r1, r1, #1
-    subs r0, r0, #1
-    bne marker_pixel
-    add r4, r4, r6
-    add r3, r3, #1
-    cmp r3, #7
-    ble marker_row
-    pop {r4-r8, pc}
-
-.balign 4
-marker_m:
-    .hword 0, 0, 0, 0x306, 0x18c, 0x1dc, 0x174, 0x174
-    .hword 0x124, 0x124, 0x104, 0x38e, 0, 0, 0
 .ltorg

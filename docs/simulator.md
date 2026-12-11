@@ -1,15 +1,15 @@
 # Oscilloscope simulator
 
-The simulator runs the v0.1.15 development firmware. You can operate the scope with a mouse or run the tests against virtual ADC samples, the 1022 × 600 LCD framebuffer and the generator output. Run the commands below from the project root. [v0.1.11 English guide](FDPOS_Tedval_v0.1.11_EN.pdf) · [v0.1.11 Russian guide](FDPOS_Tedval_v0.1.11_RU.pdf)
+The simulator runs the v0.1.16 development firmware. You can operate the scope with a mouse or run the tests against virtual ADC samples, the 1022 × 600 LCD framebuffer and the generator output. Run the commands below from the project root. [v0.1.11 English guide](FDPOS_Tedval_v0.1.11_EN.pdf) · [v0.1.11 Russian guide](FDPOS_Tedval_v0.1.11_RU.pdf)
 
-Open `local/simulator/FDPOS_Tedval.html` in a browser. The prepared file starts with **FDPOS_Tedval_v0.1.15.iso**, CRC32 **80243778**. To compare it with the original firmware, load the stock ISO through **Open ISO…**. In a fresh clone, prepare the inputs and build the HTML first. [Sources](resources.md) · [Build instructions](firmware.md#build)
+Open `local/simulator/FDPOS_Tedval.html` in a browser. The prepared file starts with **FDPOS_Tedval_v0.1.16.iso**, CRC32 **0227190C**. To compare it with the original firmware, load the stock ISO through **Open ISO…**. In a fresh clone, prepare the inputs and build the HTML first. [Sources](resources.md) · [Build instructions](firmware.md#build)
 
 ## Capture screenshots of stock and modified firmware
 
 ```powershell
 $node = '.\local\tools\simulator\node\node.exe'
 & $node tools/capture-function.cjs build/stock/DPOS350P.iso build/checks/rebuilt-function.png
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.15.iso build/checks/math-function.png --check-math
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.16.iso build/checks/math-function.png --check-math
 ```
 
 The first Node command captures the stock menu. The second saves the initial Math OFF frame, then checks the separate touch targets. The script exits with an error if the toggle color, panel contents or open layers differ from the expected result.
@@ -17,7 +17,7 @@ The first Node command captures the stock menu. The second saves the initial Mat
 For a custom sequence, supply touch coordinates in LCD pixels. The example opens the submenu with Math off, then selects CH2 − CH1. The script saves a PNG for each step alongside the first frame.
 
 ```powershell
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.15.iso build/checks/sequence.png 505,260 860,294
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.16.iso build/checks/sequence.png 505,260 860,294
 ```
 
 ## Dragging H between acquisitions
@@ -65,6 +65,18 @@ The LCD test checks both lines under CH1 and CH2 against the M trace color. It v
 
 On a frozen record in STOP, one tap on **+** changed the scale from 500 to 200 mV/div. The M trace grew by a factor of 2.5 in pixels about its zero. The test compares CH1 and CH2 pixel coordinates before and after the scale change and exercises all 19 steps in both directions. [500 mV/div](evidence/math-scale-500mV.png) · [200 mV/div](evidence/math-scale-200mV.png)
 
+## Math scale labels and menu joins
+
+```powershell
+$node = '.\local\tools\simulator\node\node.exe'
+& $node tools/test-label-variants.cjs build/checks/label-variants
+& $node tools/check-label-markers.cjs
+```
+
+The first test operates the actual firmware controls and captures [Function](evidence/label-variants-function.png), [Math](evidence/label-variants-math.png) and [Label Variants](evidence/label-variants.png). It checks both halves of each row, gap taps, menu restoration, Math off, scale changes in Zoom, dragging the caption, an overlapping CH1 marker and a cursor crossing the extended flag.
+
+The second test compares all five label styles at all 19 scales and all three operations with the approved pixel masks. It checks clipping, the alternate position of D, hidden inputs and partial Roll repaints. The waveform test samples 41 columns away from the caption to distinguish signal pixels from scale text.
+
 ## Dragging a trace
 
 ```powershell
@@ -86,7 +98,7 @@ To repeat the test, run the following commands from the project root.
 
 ```powershell
 $node = ".\local\tools\simulator\node\node.exe"
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.15.iso build/checks/capture-controls.png --check-capture-controls
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.16.iso build/checks/capture-controls.png --check-capture-controls
 & $node tools/check-capture-output.cjs
 & $node tools/test-capture-output.cjs
 ```
@@ -104,7 +116,9 @@ In the v0.1.9 verification run, all 317 points in each of the three waveforms ma
 
 The first command executes the ARM save and read routines from the stock and modified images. It checks the format and independence of the five slots, loading older profiles, a damaged extension, an SPI error and factory reset. For the cold-start test a fresh CPU receives only the flash contents.
 
-The second command taps **Save configuration**, **Read configuration** and **Power-on configuration** on screen. It writes and reads back two distinct profiles, selects **Configuration 2** for power-on and checks the Math and stock channel settings after **Reset** and after reopening the page. The startup profile selects CH2 − CH1, hides the yellow CH1 trace and offsets M zero. [Selected startup slot](evidence/config-power-on.png) · [Screen after restart](evidence/config-after-restart.png)
+The ARM checks also verify that v0.1.15 can read a new profile and that invalid or absent style records fall back to A without losing valid Math fields.
+
+The second command taps **Save configuration**, **Read configuration** and **Power-on configuration** on screen. It writes and reads back profiles with styles C and E, selects **Configuration 2** for power-on and checks the Math and stock channel settings after **Reset** and after reopening the page. The startup profile selects CH2 − CH1, hides the yellow CH1 trace and offsets M zero. [Selected startup slot](evidence/config-power-on.png) · [Screen after restart](evidence/config-after-restart.png)
 
 The standalone HTML keeps five virtual SPI flash sectors and the startup slot sector in the browser's local storage. Use the same HTML in the same browser profile to load them again. The oscilloscope stores these records in its onboard SPI flash.
 
@@ -125,7 +139,7 @@ The second command runs the stock ARM handlers and compares the rendered pixels 
 ## Battery and version readouts in System
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.15.iso build/checks/system-versions.png --check-system
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.16.iso build/checks/system-versions.png --check-system
 ```
 
 The test opens System on both images and compares pixels in the stock menu area. With the panel still open, it changes the averaged ADC code and checks the readouts and icon fill. Code 41 gives 4086 mV and the display reads `91% 4.09 V`. Code 28 gives 3658 mV and `18% 3.66 V`. The ISO computes both readings. In the model, `panel.setBatteryAdc(code)` supplies the input to the stock calibration routine. [System menu](evidence/system-versions.png) · [Low charge](evidence/system-battery-low.png) · [Readout detail](evidence/system-battery-detail.png)
@@ -213,7 +227,7 @@ The first command writes LCD frames to the specified folder. The second compares
 From the project root, run the test below to compare the bottom 48 LCD rows before opening Function and after closing it.
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.15.iso build/checks/function-restore.png --check-restore
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.16.iso build/checks/function-restore.png --check-restore
 ```
 
 The test covers four cases. It opens and closes Function with Math off, closes Function with its submenu still open after selecting an operation and enabling Math, reopens and closes Function with Math on, and closes it after changing the CH1 scale. In an earlier build, the first case left 2452 menu pixels behind. After the fix, all 49,056 pixels of the bottom bar matched their respective starting frames in all four cases. [Before and after in English](evidence/function-footer-comparison.png) · [Before and after in Russian](evidence/function-footer-comparison-ru.png)

@@ -55,9 +55,11 @@ math_sweep_progress:
     bl math_render_sweep_span
 
     ldrh r0, [r4, #4]
-    add r0, r0, #19             /* last pixel covered by the left M tag */
+    add r0, r0, #128            /* label plus clearance for two hidden inputs */
     cmp r5, r0
-    blls math_draw_marker
+    movls r0, r5
+    movls r1, r6
+    blls math_marker_strip
 .Leyes:
     mov r0, r5
     mov r1, r6
