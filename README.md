@@ -7,7 +7,7 @@ FDPOS_Tedval builds on FNIRSI firmware **20250619**. You can read battery voltag
 | **v0.1.11** · latest release | [Update ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/FDPOS_Tedval_v0_1_11.iso) · [Release and rollback image](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11) · [Hardware checklist for v0.1.11](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8) · [SHA-256](docs/firmware.md#build) | Owner’s guide [EN](docs/FDPOS_Tedval_v0.1.11_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_RU.pdf)<br>Changes since v0.1.9 [EN](docs/FDPOS_Tedval_v0.1.11_changes_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_changes_RU.pdf) |
 | **v0.1.9** · previous release | [Update and factory rollback images](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9) | [English PDF](docs/FDPOS_Tedval_v0.1.9_EN.pdf) · [Russian PDF](docs/FDPOS_Tedval_v0.1.9_RU.pdf) |
 
-**Development build v0.1.14** shows **Hold 1 s for Math scale** under CH1 or CH2 in the same brown as the M marker. A stepped digit and a narrow space make **1 s** easier to read. The hint and the one-second shortcut to M are available only with Math on. [Math on](docs/evidence/math-scale-hint-1s.png) · [Math off](docs/evidence/math-scale-off.png) · [Hardware review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10)
+**Development build v0.1.15** adds a small burgundy eye beside each [hidden trace marker](#show-only-the-traces-you-need). With Math on, the brown **Hold 1 s for Math scale** hint shows how to select M. [Test image](testing/v0.1.15/FDPOS_Tedval_v0_1_15.iso) · [Math on](docs/evidence/math-scale-hint-1s.png) · [Math off](docs/evidence/math-scale-off.png) · [Hardware review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10)
 
 [What changed](#what-changed-in-v019) · [Installation and rollback](#install-on-the-dpos350p) · [Upstream projects and authors](#upstream-credits) · [Report an issue](https://github.com/ValitovTimur/FDPOS_Tedval/issues/new)
 
@@ -54,6 +54,10 @@ Tap the **CH1** or **CH2** tile under **Function → Math → Display**, or tap 
 ![Math Display tiles on the left and blue, burgundy and grey eye states beside Channel enable on the right](docs/evidence/trace-visibility-controls.png)
 
 *Blue means visible, burgundy means hidden and grey means the physical input is off. You can hide both input lines to see M alone.* [M alone on the grid](docs/evidence/trace-visibility-only-m.png)
+
+**New in v0.1.15.** A small burgundy eye beside **1** or **2** means the input is still on and its trace is hidden. To show it again, tap the eye in the channel card or the matching **Display** tile. The tiny eye on the grid follows the marker as you drag it. [CH1 hidden](docs/evidence/hidden-trace-ch1.png) · [Both hidden](docs/evidence/hidden-trace-markers.png) · [Zoom](docs/evidence/hidden-trace-markers-zoom.png)
+
+![Fivefold enlargement of the CH1 and CH2 markers with burgundy eyes](docs/evidence/hidden-trace-marker-detail.png)
 
 **To scale M**, turn Math on and hold the right-hand **CH** selector for **one second**. When it shows **M**, tap **+** for a smaller V/div value or **−** for a larger one. One step from 500 to 200 mV/div makes M 2.5 times taller and leaves both input scales intact. Tap M to return to the last input. Short taps on CH cycle between CH1 and CH2. [500 mV/div](docs/evidence/math-scale-500mV.png) · [200 mV/div](docs/evidence/math-scale-200mV.png)
 

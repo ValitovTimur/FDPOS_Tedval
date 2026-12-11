@@ -10,7 +10,8 @@
 #define TOUCH_REPEAT (*(volatile unsigned char *)0x42e61ff8u)
 #define TOUCH_COORD(off) (*(const volatile unsigned short *)(TOUCH + (off)))
 
-extern unsigned char math_enabled;
+extern unsigned char math_enabled, math_trace_hidden_mask;
+extern void draw_marker_eye(int x, int y, int left, int right);
 extern int math_zero_y;
 
 static VIEW_CODE("geometry") void geometry(struct plot_context *p, enum math_view view)
@@ -111,9 +112,35 @@ static VIEW_CODE("paint_tag") void draw_channel_tag(int ch, enum math_view view)
     }
 }
 
+/* Full marker pass and live Roll share the same clipped channel centres.
+ * Keep two hidden markers legible even when the origins coincide in Zoom. */
+VIEW_CODE("eyes") int draw_hidden_eyes(int left, int right)
+{
+    enum { X = 22, WIDTH = 15, GAP = 2 };
+    int mask = math_trace_hidden_mask;
+    if (!mask || right < X || left >= X + 2 * WIDTH + GAP) return 0;
+    int zoom = BYTE(0x2aa) != 0, painted = 0;
+    for (int view = zoom; view <= 2 * zoom; ++view) {
+        int first = -100;
+        for (int ch = 0; ch < 2; ++ch) {
+            if (!(mask & (1 << ch)) || !enabled(ch)) continue;
+            int y = channel_center(ch, view);
+            int x = X;
+            if (ch == 0) first = y;
+            else if (__builtin_abs(y - first) < 10) x += WIDTH + GAP;
+            if (left < x + WIDTH && right >= x) {
+                draw_marker_eye(x, y, left, right);
+                painted = 1;
+            }
+        }
+    }
+    return painted;
+}
+
 VIEW_CODE("channels") void draw_channel_tags(void)
 {
     int zoom = BYTE(0x2aa) != 0;
+    draw_hidden_eyes(0, 1021);
     for (int ch = 0; ch < 2; ch++)
         if (enabled(ch))
             for (int view = zoom; view <= 2 * zoom; view++)

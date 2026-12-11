@@ -14,17 +14,20 @@
 .global math_sweep_progress
 .type math_sweep_progress, %function
 math_sweep_progress:
-    push {r4-r6, lr}
+    push {r4-r8, lr}
     ldr r4, =0x40544e68
     ldr r5, [r4, #0x700]        /* first column of the completed strip */
     bl 0x4003bf98               /* advance the factory sample/column counters */
     ldr r6, [r4, #0x700]        /* exclusive end; unchanged during pre-roll */
     cmp r6, r5
     bls .Ldone
-    /* Math off, X-Y and touch freeze must preserve stock presentation. */
-    ldr r0, =math_enabled
-    ldrb r0, [r0]
-    cmp r0, #0
+    /* A hidden input still has a marker when Math is off. */
+    ldr r7, =math_enabled
+    ldrb r7, [r7]
+    cmp r7, #0
+    ldreq r0, =math_trace_hidden_mask
+    ldrbeq r0, [r0]
+    cmpeq r0, #0
     beq .Ldone
     ldrb r0, [r4, #0x652]
     cmp r0, #0
@@ -45,6 +48,8 @@ math_sweep_progress:
     add r5, r5, r0
     add r5, r5, #1              /* first physical LCD column, inclusive */
     add r6, r6, r0              /* last physical LCD column, inclusive */
+    cmp r7, #0
+    beq .Leyes
     mov r0, r5
     mov r1, r6
     bl math_render_sweep_span
@@ -53,14 +58,20 @@ math_sweep_progress:
     add r0, r0, #19             /* last pixel covered by the left M tag */
     cmp r5, r0
     blls math_draw_marker
+.Leyes:
+    mov r0, r5
+    mov r1, r6
+    bl draw_hidden_eyes         /* restore ink after CH and M crossings */
+    orrs r0, r0, r7
+    beq .Ldone
     mov r0, r5
     ldrh r1, [r4, #6]
     mov r2, r6
     ldrh r3, [r4, #0xa]
     add r3, r3, r1              /* fb_present_rect uses an exclusive bottom */
-    pop {r4-r6, lr}
+    pop {r4-r8, lr}
     b 0x400343c4                /* copy just the completed strip to scanout */
 .Ldone:
-    pop {r4-r6, pc}
+    pop {r4-r8, pc}
 .ltorg
 .size math_sweep_progress, . - math_sweep_progress

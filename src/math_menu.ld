@@ -72,14 +72,14 @@ SECTIONS {
    * Their shared painter keeps the factory fonts, silhouette and draw order. */
   .physical_tags 0x40023eb0 : { *(.text.physical_tags_hook) *(.text.math_view.begin) *(.text.math_view.paint_tag) *(.text.math_view.control) *(.rodata.str1.*) *(.text.math_capture_channel) *(.data.math_view) }
   .physical_gesture 0x40024294 : { *(.text.math_view.gesture) }
-  .closest_trace 0x40069c6c : { *(.text.closest_trace) *(.text.math_view.channels) *(.text.math_capture_restored) }
+  .closest_trace 0x40069c6c : { *(.text.closest_trace) *(.text.math_capture_restored) }
   .metrics 0x4002dcfc : { *(.text.font_metric_hook) }
   /* Each atlas keeps its header, pixel planes and original address. Only its
    * first row (the glyph separators) is packed; the linker inserts code in
    * the remaining bytes before the first rendered row. */
   .font0 0x4006ddf0 : { *(.rodata.separators0) *(.text.math_render) *(.text.math_scale_draw) *(.text.math_scale_label) *(.text.math_drag) *(.data.math_selector) }
   .font1 0x40072d7c : { *(.rodata.separators1) *(.text.math_selector) *(.text.system_version) *(.text.math_scale_hint) }
-  .font2 0x40076c9c : { *(.rodata.separators2) *(.text.math_samples.A) *(.text.math_scale_step) *(.data.math_samples) *(.data.math_capture) }
+  .font2 0x40076c9c : { *(.rodata.separators2) *(.text.math_samples.A) *(.text.math_scale_step) *(.data.math_samples) *(.data.math_capture) *(.text.math_view.channels) *(.text.math_view.eyes) }
   .font3 0x4007a4f0 : { *(.rodata.separators3) *(.text.math_samples.D) *(.text.math_samples.B) *(.text.status_strip) *(.data.math_drag) }
   .font4 0x4007da20 : { *(.rodata.separators4) *(.text.math_samples.C) *(.text.font_metrics) }
   .font5 0x400809d4 : { *(.rodata.separators5) *(.text.math_view.draw) *(.text.time_handle_x) *(.rodata.system_version) }

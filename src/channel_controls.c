@@ -8,7 +8,7 @@
 
 enum {
     EYE_X = 286, EYE_Y = 22, EYE_WIDTH = 60, EYE_HEIGHT = 28, SWITCH_X = 370,
-    GLYPH_WIDTH = 36, GLYPH_HEIGHT = 18
+    GLYPH_WIDTH = 36, GLYPH_HEIGHT = 18, HIDDEN_COLOUR = 0x880015u
 };
 unsigned char math_trace_hidden_mask __attribute__((section(".data.channel_visibility"))) = 0;
 
@@ -42,7 +42,7 @@ void draw_channel_eye(int switch_x, int switch_y, unsigned int enabled, unsigned
     static const unsigned char pupil[] = {2, 3, 4, 4};
     unsigned int colour = WORD(0x3dd570); /* factory disabled switch */
     if (enabled)
-        colour = (math_trace_hidden_mask & (1u << ch)) ? 0x880015u : WORD(0x3dd56c);
+        colour = (math_trace_hidden_mask & (1u << ch)) ? HIDDEN_COLOUR : WORD(0x3dd56c);
     stock_colour(colour);
     /* Centre the glyph in the original touch area. The switch body starts at +2. */
     int x = switch_x + EYE_X - SWITCH_X + (EYE_WIDTH - GLYPH_WIDTH) / 2;
@@ -61,6 +61,29 @@ void draw_channel_eye(int switch_x, int switch_y, unsigned int enabled, unsigned
                 stock_span(y + row, x + GLYPH_WIDTH / 2 - radius, x + GLYPH_WIDTH / 2 - 1 + radius);
             }
         }
+    }
+}
+
+/* The marker is an indicator only. Write its ink directly so a live Roll
+ * strip never changes the stock drawing pen or touches adjacent columns. */
+void draw_marker_eye(int x, int y, int left, int right)
+{
+    static const unsigned short rows[] = {
+        0b000001111100000,
+        0b000111000111000,
+        0b001100010001100,
+        0b011000111000110,
+        0b110001111100011
+    };
+    const unsigned short ink = ((HIDDEN_COLOUR >> 8) & 0xf800) |
+                               ((HIDDEN_COLOUR >> 5) & 0x07e0) |
+                               ((HIDDEN_COLOUR >> 3) & 0x001f);
+    unsigned short *frame = *(unsigned short * volatile *)0x40095498u;
+    for (int dy = -4; dy <= 4; ++dy) {
+        unsigned int bits = rows[4 - (dy < 0 ? -dy : dy)];
+        for (int col = x; bits && col <= right; ++col, bits >>= 1)
+            if (col >= left && (bits & 1))
+                frame[(y + dy) * 1022 + col] = ink;
     }
 }
 

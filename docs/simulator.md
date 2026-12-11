@@ -1,15 +1,15 @@
 # Oscilloscope simulator
 
-The simulator runs the v0.1.14 development firmware. You can operate the scope with a mouse or run the tests against virtual ADC samples, the 1022 × 600 LCD framebuffer and the generator output. Run the commands below from the project root. [v0.1.11 English guide](FDPOS_Tedval_v0.1.11_EN.pdf) · [v0.1.11 Russian guide](FDPOS_Tedval_v0.1.11_RU.pdf)
+The simulator runs the v0.1.15 development firmware. You can operate the scope with a mouse or run the tests against virtual ADC samples, the 1022 × 600 LCD framebuffer and the generator output. Run the commands below from the project root. [v0.1.11 English guide](FDPOS_Tedval_v0.1.11_EN.pdf) · [v0.1.11 Russian guide](FDPOS_Tedval_v0.1.11_RU.pdf)
 
-Open `local/simulator/FDPOS_Tedval.html` in a browser. The prepared file starts with **FDPOS_Tedval_v0.1.14.iso**, CRC32 **EC2AF6D0**. To compare it with the original firmware, load the stock ISO through **Open ISO…**. In a fresh clone, prepare the inputs and build the HTML first. [Sources](resources.md) · [Build instructions](firmware.md#build)
+Open `local/simulator/FDPOS_Tedval.html` in a browser. The prepared file starts with **FDPOS_Tedval_v0.1.15.iso**, CRC32 **80243778**. To compare it with the original firmware, load the stock ISO through **Open ISO…**. In a fresh clone, prepare the inputs and build the HTML first. [Sources](resources.md) · [Build instructions](firmware.md#build)
 
 ## Capture screenshots of stock and modified firmware
 
 ```powershell
 $node = '.\local\tools\simulator\node\node.exe'
 & $node tools/capture-function.cjs build/stock/DPOS350P.iso build/checks/rebuilt-function.png
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.14.iso build/checks/math-function.png --check-math
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.15.iso build/checks/math-function.png --check-math
 ```
 
 The first Node command captures the stock menu. The second saves the initial Math OFF frame, then checks the separate touch targets. The script exits with an error if the toggle color, panel contents or open layers differ from the expected result.
@@ -17,7 +17,7 @@ The first Node command captures the stock menu. The second saves the initial Mat
 For a custom sequence, supply touch coordinates in LCD pixels. The example opens the submenu with Math off, then selects CH2 − CH1. The script saves a PNG for each step alongside the first frame.
 
 ```powershell
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.14.iso build/checks/sequence.png 505,260 860,294
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.15.iso build/checks/sequence.png 505,260 860,294
 ```
 
 ## Dragging H between acquisitions
@@ -86,7 +86,7 @@ To repeat the test, run the following commands from the project root.
 
 ```powershell
 $node = ".\local\tools\simulator\node\node.exe"
-& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.14.iso build/checks/capture-controls.png --check-capture-controls
+& $node tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.15.iso build/checks/capture-controls.png --check-capture-controls
 & $node tools/check-capture-output.cjs
 & $node tools/test-capture-output.cjs
 ```
@@ -116,14 +116,16 @@ The standalone HTML keeps five virtual SPI flash sectors and the startup slot se
 & $node tools/check-math-sweep.cjs
 ```
 
-The first command operates the **Display** tiles in Math and the eye icons on the channel cards. On a stopped acquisition, it compares M pixels and input samples across all four visibility combinations on both the main grid and in Zoom. In RUN it changes the signal on hidden CH2 and verifies that the displayed M trace responds. [Submenu and the three eye states](evidence/trace-visibility-controls.png) · [All traces](evidence/trace-visibility-all.png) · [M only](evidence/trace-visibility-only-m.png) · [M only in Zoom](evidence/trace-visibility-zoom.png)
+The first command operates the **Display** tiles in Math and the eye icons on the channel cards. On a stopped acquisition, it compares M pixels and input samples across all four visibility combinations on both the main grid and in Zoom. In RUN it changes the signal on hidden CH2 and verifies that the displayed M trace responds. [Submenu and the three eye states](evidence/trace-visibility-controls.png) · [All traces](evidence/trace-visibility-all.png) · [M only](evidence/hidden-trace-markers.png) · [M only in Zoom](evidence/hidden-trace-markers-zoom.png)
 
-The second command runs the stock ARM handlers and compares the rendered pixels against the stock image with both palettes and in Zoom, Roll and X-Y. The third checks all three M operations with inputs physically disabled and with traces hidden. [Drawing test](../tools/check-trace-visibility.cjs) · [Calculation test](../tools/check-math-sweep.cjs)
+The LCD test also compares every burgundy pixel beside the markers against a 15 × 9 eye. It checks both channels with Math off, physical input disable and re-enable, both Zoom panes and two hidden markers dragged together and apart. [CH1 hidden](evidence/hidden-trace-ch1.png) · [Markers at 5×](evidence/hidden-trace-marker-detail.png) · [Adjacent eyes](evidence/hidden-trace-markers-near.png)
+
+The second command runs the stock ARM handlers and compares the rendered pixels against the stock image with both palettes and in Zoom, Roll and X-Y. The third checks all three M operations with inputs physically disabled and with traces hidden. It also checks one- and two-column Roll updates with Math on and off, including a sweep through the pupil. [Drawing test](../tools/check-trace-visibility.cjs) · [Calculation test](../tools/check-math-sweep.cjs)
 
 ## Battery and version readouts in System
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.14.iso build/checks/system-versions.png --check-system
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.15.iso build/checks/system-versions.png --check-system
 ```
 
 The test opens System on both images and compares pixels in the stock menu area. With the panel still open, it changes the averaged ADC code and checks the readouts and icon fill. Code 41 gives 4086 mV and the display reads `91% 4.09 V`. Code 28 gives 3658 mV and `18% 3.66 V`. The ISO computes both readings. In the model, `panel.setBatteryAdc(code)` supplies the input to the stock calibration routine. [System menu](evidence/system-versions.png) · [Low charge](evidence/system-battery-low.png) · [Readout detail](evidence/system-battery-detail.png)
@@ -211,7 +213,7 @@ The first command writes LCD frames to the specified folder. The second compares
 From the project root, run the test below to compare the bottom 48 LCD rows before opening Function and after closing it.
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.14.iso build/checks/function-restore.png --check-restore
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.15.iso build/checks/function-restore.png --check-restore
 ```
 
 The test covers four cases. It opens and closes Function with Math off, closes Function with its submenu still open after selecting an operation and enabling Math, reopens and closes Function with Math on, and closes it after changing the CH1 scale. In an earlier build, the first case left 2452 menu pixels behind. After the fix, all 49,056 pixels of the bottom bar matched their respective starting frames in all four cases. [Before and after in English](evidence/function-footer-comparison.png) · [Before and after in Russian](evidence/function-footer-comparison-ru.png)

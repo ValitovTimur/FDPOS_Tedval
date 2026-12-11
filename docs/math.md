@@ -31,6 +31,8 @@ The controls use the same typeface, label size, button styling and overlay order
 
 The **Display → CH1 / CH2** buttons and the eye on each channel card share one visibility setting per input. The factory profile shows both traces. A startup profile can hide either or both. On an enabled input, a blue eye means visible and a burgundy eye means hidden. Disabling an input turns its eye gray. Re-enabling it restores the previous visibility setting. Both visibility controls work with Math off. [Math panel sketch](../Pctrs/16-Mod-Opts.bmp)
 
+From v0.1.15, a small burgundy eye beside the left marker identifies a hidden trace on the grid and in both Zoom panes. It follows the marker when dragged. If two hidden markers come close, the CH2 eye moves to the right of the CH1 eye. Use the channel card or the **Display** tile to change visibility. Showing the trace or disabling the input removes its indicator. [Marker detail](evidence/hidden-trace-marker-detail.png) · [CH1 hidden](evidence/hidden-trace-ch1.png) · [Both hidden in Zoom](evidence/hidden-trace-markers-zoom.png)
+
 Hiding an input affects its Y(t) trace. Its left-hand marker stays accessible, the trigger and measurements continue to receive its samples, and M still uses them. You can display only the sum or difference on the main grid or in Zoom. X-Y mode uses both inputs to draw the combined figure.
 
 ## Selecting a trace to drag

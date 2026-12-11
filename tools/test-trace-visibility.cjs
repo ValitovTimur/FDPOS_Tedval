@@ -61,6 +61,38 @@ async function run() {
         return cl.toDataURL();
       }, {x,y,width,height});
     }
+    // Fixed origins in this sequence. Check the entire gutter for stray ink,
+    // including the old position after a drag or a visibility change.
+    async function checkMarkers(mask, zoom = false, near = false) {
+      const actual = await worker.evaluate(ink => {
+        const pixels = [];
+        for (let y=49; y<514; y++) for (let x=20; x<55; x++)
+          if (panel.frame[y*W+x] === ink) pixels.push(y*W+x);
+        return pixels;
+      }, eyeInk.hidden);
+      const rows = [".....#####.....", "...###...###...", "..##...#...##..", ".##...###...##.", "##...#####...##"];
+      const expected = [];
+      const levels = zoom ? [[132,384],[92,304]] : [[299],[near ? 295 : 179]];
+      for (let ch=0; ch<2; ch++) if (mask & (1<<ch)) {
+        const x = near && ch ? 39 : 22;
+        for (const y of levels[ch]) for (let dy=-4; dy<=4; dy++)
+          for (const [dx,pixel] of [...rows[4-Math.abs(dy)]].entries())
+            if (pixel === "#") expected.push((y+dy)*1022+x+dx);
+      }
+      assert.deepEqual(actual, expected.sort((a,b)=>a-b), "Marker eyes, mask="+mask+" zoom="+zoom+" near="+near);
+    }
+    async function saveMarkerDetail() {
+      const url = await lcd.evaluate(source => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 480; canvas.height = 140;
+        const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingEnabled = false;
+        for (const [i,y] of [299,179].entries())
+          ctx.drawImage(source,0,y-14,48,28,i*240,0,240,140);
+        return canvas.toDataURL();
+      });
+      await fs.writeFile(path.join(output,"trace-visibility-marker-detail.png"),Buffer.from(url.split(",")[1],"base64"));
+    }
     async function switches(mask, enable, mathOn) {
       const state = await worker.evaluate(s => {
         const c = panel.cpu;
@@ -144,6 +176,7 @@ async function run() {
             byte(0x27a),byte(0x27b),byte(0x27c)], on:c.read(s.math_enabled,1), mask:c.read(s.math_trace_hidden_mask,1)};
       },symbols);
       assert.deepEqual(out.menu,main);
+      await checkMarkers(out.mask, out.zoom);
       return out;
     }
     function checkTraces(s, mask, on) {
@@ -183,10 +216,12 @@ async function run() {
       await tap(x+394,85); await switches(hidden,enabled,0); await checkEye(ch,"disabled");
       const disabledRow = await row();
       await eye(ch); await switches(hidden,enabled,0); await close();
+      await checkMarkers(0);
       await options(); await checkTiles([ch!==0,ch!==1]);
       await tile(ch); await switches(hidden,enabled,0); await close();
       await card(ch); await tap(x+394,85); await switches(hidden,3,0);
       await checkEye(ch,"hidden"); await close();
+      await checkMarkers(hidden);
       return [visibleRow,hiddenRow,disabledRow];
     }
     const cardRows = await exerciseEye(0);
@@ -204,11 +239,13 @@ async function run() {
       const base=await graph(); compare(base,base,0); assert.equal(base.zoom,+zoom);
       if(!zoom) await saveFrame("all");
       await change(0,"card"); compare(await graph(),base,1);
+      if(!zoom) await saveFrame("hidden-ch1");
       await options(); await checkTiles([false,true]);
       if(!zoom) optsImage=await crop(556,231,395,148);
       await tile(1); await checkTiles([false,false]); await close();
       compare(await graph(),base,3);
       await saveFrame(zoom?"zoom":"only-m");
+      if(!zoom) await saveMarkerDetail();
       await change(0,"card"); compare(await graph(),base,2);
       await change(1,"math"); compare(await graph(),base,0);
     }
@@ -223,6 +260,9 @@ async function run() {
     assert.notEqual(after.groups[0][1],before.groups[0][1],"Hidden CH2 did not publish fresh samples");
     assert.notEqual(after.panes[0].hash[2],before.panes[0].hash[2],"Math stopped following the hidden input");
     await math(); checkTraces(await graph(),3,0);
+    await move(10,179,116); await checkMarkers(3,false,true);
+    await saveFrame("near");
+    await move(10,295,-116); await checkMarkers(3);
     await change(0,"card"); await change(1,"math"); checkTraces(await graph(),0,0);
     await exerciseEye(1);
     await change(1,"card"); await switches(0,3,0);
@@ -237,7 +277,7 @@ async function run() {
       return canvas.toDataURL("image/png");
     },{optsImage,rows:cardRows});
     await fs.writeFile(path.join(output,"trace-visibility-controls.png"),Buffer.from(montage.split(",")[1],"base64"));
-    console.log("PASS",expectedCrc,"synchronized tiles/eyes, three eye colors, all masks in both modes, unchanged Q6 and M in STOP and heat, new hidden CH2 capture in RUN.");
+    console.log("PASS",expectedCrc,"synchronized tiles/eyes, marker ink and overlap, three eye colors, all masks in both modes, unchanged Q6 and M in STOP and heat, new hidden CH2 capture in RUN.");
   } finally { await browser.close(); }
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

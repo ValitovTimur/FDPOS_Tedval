@@ -40,6 +40,7 @@ const wide = (offset, value) => c.m.setBigInt64(sys-ram+offset, BigInt(value), t
 const plane = base => new Uint16Array(buf, base - ram, 1022 * 600);
 const panel = plane(back), lcd = plane(front);
 const enableFlag = address("math_enabled"), scale = address("math_scale_uv");
+const hiddenInputs = address("math_trace_hidden_mask");
 const zero = 65, brown = 0xbbca, untouched = 0x1283;
 const x0 = 4, y0 = 12, width = 64, height = 88;
 const stop = g => { g.resumeAt = 0xfffffff0; };
@@ -129,6 +130,22 @@ tick(0,2,6,5);
 assert.equal(lcd[zero*1022+x0+1],brown,"The live strip overwrote M's tag");
 console.log("PASS live ARM Roll: partial 1/2-column scanout, stock counters, clipping, both palettes, disabled inputs, tags and SVC stack (observed "+(svcTop-lowStack)+" bytes).");
 
+// A live CH or M crossing must not erase the eye. Start each strip with
+// overwritten pixels in both buffers and inspect the actual scanout.
+const eyeY = y0 + height - 32 - 1, eyeX = 29;
+for (const math of [0,1]) for (const step of [1,2]) {
+    clear(); c.write(enableFlag,math,1); c.write(hiddenInputs,1,1);
+    c.write(address("math_zero_y"),eyeY+3); // the difference crosses the pupil
+    tick(eyeX-x0-1,step,80,5);
+    for (let x=eyeX-1; x<=eyeX+step; ++x) {
+        const expected = x>=eyeX && x<eyeX+step ? 0x8802 : untouched;
+        for (const surface of [panel,lcd])
+            assert.equal(surface[eyeY*1022+x],expected,"Roll must restore just the completed eye columns");
+    }
+}
+c.write(address("math_zero_y"),zero); c.write(hiddenInputs,0,1);
+console.log("PASS hidden marker on 1/2-column Roll crossings with and without M.");
+
 // Compare both real rasterizers against the voltage result, including stale
 // nonzero ADC words in disabled inputs. Choose distinct electrical zeros and
 // three different V/div settings so a discarded gain ratio changes the row.
@@ -139,7 +156,6 @@ for (const o of [0x60,0x64]) set(o,53);
 for (const o of [0x120,0x124]) set(o,38);
 c.write(scale,1000000);
 const render = address("math_render"), operation = address("math_operation");
-const hiddenInputs = address("math_trace_hidden_mask");
 for (const [source1,source2] of [[16,-25],[-14,20]]) {
     for (let i=0; i<128; ++i) {
         c.write(0x42ac7cf4+2*i,64*(53+source1),2);
