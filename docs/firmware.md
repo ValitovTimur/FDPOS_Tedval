@@ -1,6 +1,6 @@
 # Stock firmware and the Math channel
 
-FDPOS_Tedval is based on FNIRSI DPOS350P firmware 20250619. **v0.1.18 is the hardware-tested candidate.** The owner confirmed the [Waveform light fix](https://github.com/ValitovTimur/FDPOS_Tedval/issues/13) and [Zoom spacing fix](https://github.com/ValitovTimur/FDPOS_Tedval/issues/14) on the instrument. The previous build, v0.1.17, passed the [38 hardware checks](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10) documented in the [report with 51 screenshots](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7624689368). [Published v0.1.11 and factory rollback](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11)
+FDPOS_Tedval is based on FNIRSI DPOS350P firmware 20250619. **v0.1.18 is the current release.** The owner confirmed the [Waveform light fix](https://github.com/ValitovTimur/FDPOS_Tedval/issues/13) and [Zoom spacing fix](https://github.com/ValitovTimur/FDPOS_Tedval/issues/14) on the instrument. The previous build, v0.1.17, passed the [38 hardware checks](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10) documented in the [report with 51 screenshots](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7624689368). [v0.1.18 release and factory rollback](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.18)
 
 The calculated trace uses the stock interface for dragging, scaling, panning, Zoom, cursors, automatic measurements and waveform capture. [M controls and worked examples](math.md) · [v0.1.18 English guide](FDPOS_Tedval_v0.1.18_EN.pdf) · [v0.1.18 Russian guide](FDPOS_Tedval_v0.1.18_RU.pdf) · [Earlier editions](resources.md#release-files-for-v0111)
 
@@ -31,26 +31,26 @@ The first command extracts four data blocks and the splash screen from your stoc
 | [v0.1.15 development build](../testing/v0.1.15/FDPOS_Tedval_v0_1_15.iso), including the installation copy | 948,310 bytes | `9863d270336f0d88c0f1cb60c73aaf4f22fe18450833ec5fda2a4a11a91a6e63` |
 | [v0.1.16 development build](../testing/v0.1.16/FDPOS_Tedval_v0_1_16.iso), including the installation copy | 948,310 bytes | `d24287be3df49008ec0de7bc383db4d8f78e7343c0a69f3bee8f6b14de4c12ac` |
 | [v0.1.17 hardware test build](../testing/v0.1.17/FDPOS_Tedval_v0_1_17.iso), including the installation copy | 948,310 bytes | `4b70eac473571d78a75a8c6a5dfb5a669eec280bfef0b0caf0102672c15ab823` |
-| [v0.1.18 hardware-tested candidate](../testing/v0.1.18/FDPOS_Tedval_v0_1_18.iso), including the installation copy | 948,310 bytes | `1df2996d7dffc392511b9d006f7a050094428db5a35dec829deb12e5ae7eb8e2` |
+| [v0.1.18 release](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso), including the installation copy | 948,310 bytes | `1df2996d7dffc392511b9d006f7a050094428db5a35dec829deb12e5ae7eb8e2` |
 
 An independent `fc.exe /B` comparison confirmed that the two stock images match byte for byte. Both images have ISO CRC32 `0C65D29E`. Both opened the same Function menu and produced byte-identical PNG screenshots. [Stock Function menu](evidence/stock-function.png)
 
 ## Installation
 
-Use the [v0.1.18 candidate](../testing/v0.1.18/FDPOS_Tedval_v0_1_18.iso) to try the two fixes confirmed on the instrument. For the last published version, download `FDPOS_Tedval_v0_1_11.iso` from [v0.1.11 Assets](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11). Check the chosen file against its SHA-256 above. You can install either image directly.
+Download the hardware-tested update from [v0.1.18 Assets](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.18). Check `FDPOS_Tedval_v0_1_18.iso` against the SHA-256 in the table above. You can install it directly over the factory firmware or an earlier FDPOS_Tedval release.
 
 A local v0.1.18 build writes the installation image to `build/math/flash/FDPOS_Tedval_v0_1_18.iso`. Its contents match the simulator image `build/math/FDPOS_Tedval_v0.1.18.iso`. The stock and R21 update scanners read the filename up to the **first** dot and require exactly the three lowercase letters `iso` after it. Use the copy from `flash/` on the instrument so that the scanner recognizes the update. [Filename check in the original ARM code](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/asm/func_4004f134.s)
 
 1. Open **System → USB connect** and connect the scope to your PC. Back up the instrument files you want to keep. If you are switching from R21 and the drive contains `DPOSPC.BIN`, move that module to your PC.
 2. Copy the installation ISO to the root of the scope's drive. Keep a single update file in the root directory.
 3. When copying finishes, safely eject the drive in Windows, exit **USB connect**, unplug the cable and power the scope off and on. Wait for the update to finish.
-4. Check the version at the bottom of **System**. The footer identifies the installed image as `FNIRSI 20250619 / FDPOS_Tedval_v0.1.11` for the release or `FNIRSI 20250619 / FDPOS_Tedval_v0.1.18` for the candidate. After installation succeeds, you can remove the ISO from the drive. [FNIRSI instructions in the official archive](https://cdn.shopify.com/s/files/1/0694/8310/2426/files/DPOS350P_Firmware_file.zip)
+4. Check the version at the bottom of **System**. The footer identifies the installed image as `FNIRSI 20250619 / FDPOS_Tedval_v0.1.18`. After installation succeeds, you can remove the ISO from the drive. [FNIRSI instructions in the official archive](https://cdn.shopify.com/s/files/1/0694/8310/2426/files/DPOS350P_Firmware_file.zip)
 
 Run `.\local\tools\simulator\node\node.exe tools/check-update-name.cjs` to exercise the stock ARM filename check and compare the installation image byte for byte with the versioned ISO. [Filename test](../tools/check-update-name.cjs)
 
 ## Rollback
 
-1. Download `DPOS350P-FNIRSI-2025619.iso` from **Assets** on the v0.1.11 release page. This is the original FNIRSI 20250619 image from the manufacturer's archive. A prepared workspace also has a copy in `local/stock/`. [Rollback image](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/DPOS350P-FNIRSI-2025619.iso)
+1. Download `DPOS350P-FNIRSI-2025619.iso` from **Assets** on the v0.1.18 release page. This is the original FNIRSI 20250619 image from the manufacturer's archive. A prepared workspace also has a copy in `local/stock/`. [Rollback image](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/DPOS350P-FNIRSI-2025619.iso)
 2. Use **System → USB connect** to back up any instrument files you need. Move any existing update ISO from the scope's drive to your PC, then copy the stock ISO to the root. Keep its original name and lowercase `.iso` extension.
 3. Safely eject the drive in Windows, exit **USB connect**, unplug the cable and power the scope off and on. Wait for the update to finish.
 4. Open **Function**. In the stock menu, **X-Y mode display** immediately follows **Color temperature**. **Disk formatting** is again the last item in **System**. [Stock Function menu](evidence/stock-function.png)

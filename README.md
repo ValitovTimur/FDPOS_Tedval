@@ -10,9 +10,9 @@
 
 | Version | Firmware | Illustrated guides |
 | --- | --- | --- |
-| **v0.1.18** · tested on hardware, awaiting release approval | [Tested ISO](testing/v0.1.18/FDPOS_Tedval_v0_1_18.iso) · [What’s new](docs/releases/v0.1.18.md) · [Brightness](https://github.com/ValitovTimur/FDPOS_Tedval/issues/13#issuecomment-7629323231) · [Zoom layout](https://github.com/ValitovTimur/FDPOS_Tedval/issues/14#issuecomment-7629326724) | Owner’s guide · All additions since FNIRSI 20250619 [EN](docs/FDPOS_Tedval_v0.1.18_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.18_RU.pdf)<br>What’s new in v0.1.18 compared with v0.1.11 [EN](docs/FDPOS_Tedval_Whats_New_in_v0.1.18_since_v0.1.11_EN.pdf) · [RU](docs/FDPOS_Tedval_Whats_New_in_v0.1.18_since_v0.1.11_RU.pdf) |
-| **v0.1.11** · latest release | [Update ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/FDPOS_Tedval_v0_1_11.iso) · [Release and rollback image](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11) · [Hardware checklist](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8) · [SHA-256](docs/firmware.md#build) | Owner’s guide [EN](docs/FDPOS_Tedval_v0.1.11_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_RU.pdf)<br>Changes since v0.1.9 [EN](docs/FDPOS_Tedval_v0.1.11_changes_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_changes_RU.pdf) |
-| **v0.1.9** · previous release | [Update and factory rollback images](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9) | [English PDF](docs/FDPOS_Tedval_v0.1.9_EN.pdf) · [Russian PDF](docs/FDPOS_Tedval_v0.1.9_RU.pdf) |
+| [**v0.1.18**](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.18) · latest release | [Update ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso) · [Factory rollback](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/DPOS350P-FNIRSI-2025619.iso) · [What’s new](docs/releases/v0.1.18.md) · [Brightness](https://github.com/ValitovTimur/FDPOS_Tedval/issues/13#issuecomment-7629323231) · [Zoom layout](https://github.com/ValitovTimur/FDPOS_Tedval/issues/14#issuecomment-7629326724) | Owner’s guide · All additions since FNIRSI 20250619 [EN](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0.1.18_EN.pdf) · [RU](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0.1.18_RU.pdf)<br>What’s new in v0.1.18 compared with v0.1.11 [EN](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_Whats_New_in_v0.1.18_since_v0.1.11_EN.pdf) · [RU](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_Whats_New_in_v0.1.18_since_v0.1.11_RU.pdf) |
+| **v0.1.11** · previous release | [Update ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/FDPOS_Tedval_v0_1_11.iso) · [Release and rollback image](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11) · [Hardware checklist](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8) · [SHA-256](docs/firmware.md#build) | Owner’s guide [EN](docs/FDPOS_Tedval_v0.1.11_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_RU.pdf)<br>Changes since v0.1.9 [EN](docs/FDPOS_Tedval_v0.1.11_changes_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_changes_RU.pdf) |
+| **v0.1.9** | [Update and factory rollback images](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9) | [English PDF](docs/FDPOS_Tedval_v0.1.9_EN.pdf) · [Russian PDF](docs/FDPOS_Tedval_v0.1.9_RU.pdf) |
 
 [What changed](#what-changed-from-factory-firmware) · [Installation and rollback](#install-on-the-dpos350p) · [Upstream projects and authors](#upstream-credits) · [Report an issue](https://github.com/ValitovTimur/FDPOS_Tedval/issues/new)
 
@@ -197,11 +197,11 @@ Hide both input traces under **Function → Math → Display**. Drag sideways on
 
 ## Install on the DPOS350P
 
-For the latest published release, download [FDPOS_Tedval_v0_1_11.iso](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/FDPOS_Tedval_v0_1_11.iso). The [tested v0.1.18 image](https://raw.githubusercontent.com/ValitovTimur/FDPOS_Tedval/9dc140242838b19e4f42b6312f91648f703ca954/testing/v0.1.18/FDPOS_Tedval_v0_1_18.iso) includes the newer features shown above. Choose one image.
+Download the hardware-tested v0.1.18 update [FDPOS_Tedval_v0_1_18.iso](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso).
 
 Open **System → USB connect** and back up the instrument files you want to keep. Copy the ISO to the root of the oscilloscope drive with its original filename. Keep just one ISO in the root. Eject the drive, exit **USB connect**, disconnect the cable and power-cycle the oscilloscope. After the update, [check the System footer](#check-the-battery-and-firmware) for `FNIRSI 20250619` and the version you installed.
 
-To restore factory firmware, follow the same procedure with `DPOS350P-FNIRSI-2025619.iso` from the [v0.1.11 release](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11). [Installation and checksums](docs/firmware.md#installation) · [Factory rollback](docs/firmware.md#rollback)
+To restore factory firmware, follow the same procedure with `DPOS350P-FNIRSI-2025619.iso` from the [v0.1.18 release](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.18). [Installation and checksums](docs/firmware.md#installation) · [Factory rollback](docs/firmware.md#rollback)
 
 ## Upstream credits
 
@@ -265,7 +265,7 @@ Generate the PDFs during release preparation. Name the comparison on the cover, 
 | --- | --- |
 | [firmware.json](firmware.json) | Factory and modified version identifiers used in System, the ISO and the simulator |
 | [testing/](testing/) | Flashable candidate images linked from bug reports and hardware checklists |
-| [v0.1.18 candidate notes](docs/releases/v0.1.18.md) · [v0.1.11 release notes](docs/releases/v0.1.11.md) · [v0.1.9 release notes](docs/releases/v0.1.9.md) | Changes, hardware checks, installation and rollback |
+| [v0.1.18 release notes](docs/releases/v0.1.18.md) · [v0.1.11 release notes](docs/releases/v0.1.11.md) · [v0.1.9 release notes](docs/releases/v0.1.9.md) | Changes, hardware checks, installation and rollback |
 | [Math reference](docs/math.md) | Math controls, sample calculation and test signals |
 | [Firmware](docs/firmware.md) | Installation, rollback, stock and modified builds, image verification and [changes by version](docs/firmware.md#implementation-history) |
 | [Simulator](docs/simulator.md) | Setup, test commands and results |
