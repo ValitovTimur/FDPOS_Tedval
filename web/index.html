@@ -5,12 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>FNIRSI DPOS350P · USB viewer</title>
-  <link rel="stylesheet" href="viewer.css?v=10eb9c24cfd5">
+  <link rel="stylesheet" href="viewer.css?v=c87b4a0e1249">
 </head>
 <body>
   <main>
     <header>
-      <h1 class="product">FNIRSI DPOS350P</h1>
+      <div class="viewer-heading">
+        <h1 class="product">FNIRSI DPOS350P</h1>
+        <!-- offline-download -->
+      </div>
       <div class="actions">
         <button id="connect" class="primary" type="button" disabled>Connect</button>
         <div id="transport-settings" class="debug-only">
@@ -33,7 +36,13 @@
     <div class="screen-area">
       <div class="display">
         <canvas id="screen" width="1022" height="600" aria-label="Oscilloscope display"></canvas>
-        <div id="placeholder">Waiting for the first frame</div>
+        <div id="placeholder">
+          <div>
+            <strong>Waiting for the first frame</strong>
+            <p>Requires FDPOS_Tedval firmware with USB mirroring.</p>
+            <small>Shared USB ID 1209:0001 · For private testing only</small>
+          </div>
+        </div>
       </div>
     </div>
     <footer>

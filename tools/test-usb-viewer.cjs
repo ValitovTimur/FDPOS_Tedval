@@ -2,6 +2,8 @@
 "use strict";
 const assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
+const { execFileSync } = require("node:child_process");
+const { pathToFileURL } = require("node:url");
 const fs = require("node:fs/promises");
 const http = require("node:http");
 const path = require("node:path");
@@ -816,6 +818,61 @@ async function checkPreparation(page) {
   assert.equal(await result.textContent(),"");
 }
 
+async function checkPackagedViewer(browser) {
+  const python = path.join(project, "local/tools/python-3.13.5/python.exe");
+  execFileSync(python, ["-B", path.join(project, "tools/build-usb-viewer.py"), "--pages"]);
+  const output = path.join(project, "build/usb-viewer");
+  const offline = "FDPOS_Tedval_USB_Viewer.html";
+  const page = await browser.newPage({ acceptDownloads: true });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  // Use an HTTP origin for the native download, which bypasses route mocks.
+  const server = http.createServer(async (req, res) => {
+    if (req.url !== "/FDPOS_Tedval/" && req.url !== "/FDPOS_Tedval/" + offline) {
+      res.writeHead(404);
+      return res.end();
+    }
+    const file = req.url.endsWith("/") ? "index.html" : offline;
+    res.setHeader("Content-Type", "text/html");
+    res.end(await fs.readFile(path.join(output, file)));
+  });
+  try {
+    await new Promise((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(0, "127.0.0.1", resolve);
+    });
+    await page.goto("http://127.0.0.1:" + server.address().port + "/FDPOS_Tedval/");
+    await checkFitToggle(page);
+    const download = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Download offline HTML" }).click();
+    const file = await download;
+    assert.equal(file.suggestedFilename(), offline);
+    assert.deepEqual(await fs.readFile(await file.path()), await fs.readFile(path.join(output, offline)));
+
+    await page.context().setOffline(true);
+    page.on("request", request => {
+      if (/^https?:/.test(request.url())) errors.push("Unexpected network request: " + request.url());
+    });
+    await page.goto(pathToFileURL(path.join(output, offline)).href);
+    assert.equal(await page.locator("a[download]").count(), 0);
+    assert.equal(await page.locator("#connect").isEnabled(), true);
+    assert.equal(await page.evaluate(async () => Array.isArray(await navigator.usb.getDevices())), true);
+    await page.addInitScript(installTestDevice);
+    await page.reload();
+    await page.evaluate(() => { testUSB.version = 4; });
+    await page.locator("#connect").click();
+    await page.locator("#capture").click();
+    await page.getByText("Snapshot received.", { exact: false }).waitFor();
+    assert.match(await page.locator("#metrics").innerText(), /Bulk IN · Lossless/);
+    await checkFitToggle(page);
+    await page.locator("#disconnect").click();
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+    if (server.listening) await new Promise(resolve => server.close(resolve));
+  }
+}
+
 async function main() {
   await checkDecoderBounds();
   const browser = await chromium.launch({
@@ -823,6 +880,7 @@ async function main() {
     args: ["--disable-background-networking", "--no-first-run"]
   });
   try {
+    await checkPackagedViewer(browser);
     await checkCachedViewerUpgrade(browser);
     for (const dpr of [1, 1.25, 1.5, 1.75, 2]) await checkNativePixels(browser, dpr);
     const page = await browser.newPage();
