@@ -30,7 +30,7 @@ enum { USB_SNAPSHOT = 5, WIDTH = 1022, HEIGHT = 600, FRAME_BYTES = WIDTH * HEIGH
 /* 1209:0001 is pid.codes' shared, private-test PID. It is not unique and
  * is not a distributable product identity. Class/subclass/protocol and the
  * FDSS handshake distinguish the bench protocol from other test devices. */
-static const u8 device[] ALIGNED = {18,1,0x10,0x02, 0,0,0,64, 0x09,0x12,1,0, 0x00,0x01,1,2,0,1};
+static const u8 device[] ALIGNED = {18,1,0x10,0x02, 0,0,0,64, 0x09,0x12,1,0, 0x01,0x01,1,2,0,1};
 static const u8 qualifier[] ALIGNED = {10,6,0x10,0x02,0,0,0,64,1,0};
 #define CONFIG(type) {9,type,18,0,1,1,0,0x80,50, 9,4,INTF,0,0,0xff,0x46,1,0}
 static const u8 configuration[] ALIGNED = CONFIG(2);
@@ -41,11 +41,10 @@ USB_STRING(manufacturer, "FDPOS_Tedval");
 USB_STRING(product, "DPOS350P Screen Snapshot");
 
 /* Microsoft OS 2.0 capability and its descriptor set, with the WinUSB
- * compatible ID and a device interface GUID so Windows can enumerate it. */
+ * compatible ID and interface GUID on the device itself. This profile has
+ * one configuration and one function, so Windows binds the parent device. */
 struct MsSet {
     u16 total_header, type; u32 windows; u16 total;
-    u16 config_header, config_type; u8 configuration, config_reserved; u16 config_total;
-    u16 interface_header, interface_type; u8 interface, interface_reserved; u16 interface_total;
     u16 compatible_length, compatible_type; char compatible[8], subcompatible[8];
     u16 property_length, property_type, reg_type, name_length;
     u16 name[sizeof(u"DeviceInterfaceGUIDs")/2]; u16 value_length;
@@ -54,9 +53,8 @@ struct MsSet {
 enum { MS_TOTAL = sizeof(struct MsSet) };
 static const struct MsSet ms_set ALIGNED = {
     10,0,0x06030000u,MS_TOTAL,
-    8,1,0,0,MS_TOTAL-10, 8,2,INTF,0,MS_TOTAL-18,
     20,3,"WINUSB",{0},
-    MS_TOTAL-46,4,7,sizeof(u"DeviceInterfaceGUIDs"),u"DeviceInterfaceGUIDs",
+    MS_TOTAL-__builtin_offsetof(struct MsSet, property_length),4,7,sizeof(u"DeviceInterfaceGUIDs"),u"DeviceInterfaceGUIDs",
     sizeof(u"{3D5ACF8A-595D-48BF-95B0-BD528DC3F14F}\0"),u"{3D5ACF8A-595D-48BF-95B0-BD528DC3F14F}\0"
 };
 static const u8 bos[] ALIGNED = {
@@ -66,7 +64,7 @@ static const u8 bos[] ALIGNED = {
 };
 struct Info { char signature[4]; u8 version,format; u16 width,height,chunk; u32 bytes; } PACKED;
 static const struct Info info ALIGNED = { {'F','D','S','S'},1,1,WIDTH,HEIGHT,CHUNK,FRAME_BYTES };
-_Static_assert(sizeof(info)==16 && MS_TOTAL==178,"USB descriptor layout");
+_Static_assert(sizeof(info)==16 && MS_TOTAL==162,"USB descriptor layout");
 
 /* State in initialized application-data region, independent of SD and profiles.
  * token/cursor may be read by both UI and IRQ, which execute on one core. */

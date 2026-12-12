@@ -100,9 +100,12 @@ class SnapshotProbe {
         assert.ok(this.symbols.has(symbol),"Missing linked "+symbol);
         return this.cpu.run(this.symbols.get(symbol),args);
     }
-    start() {
+    attach() {
         assert.equal(this.call("usb_snapshot_start"),1);
         this.reset();
+    }
+    start() {
+        this.attach();
         this.transfer(standard(9,1),0,"out");
     }
     reset() {
@@ -144,7 +147,7 @@ function verify() {
     const probe=new SnapshotProbe({pixels});
     const get=(request,value,length)=>probe.transfer({...inInterface(request),value},length);
     const stall=fn=>assert.throws(fn,{name:"StallError"});
-    probe.start();
+    probe.attach();
     const d=probe.transfer(standard(6,0x0100),18);
     assert.deepEqual([d.length,d.readUInt16LE(8),d.readUInt16LE(10)],[18,0x1209,1]);
     // Enumerate with the same short and full descriptor lengths as a USB host.
@@ -163,11 +166,46 @@ function verify() {
     const product=probe.transfer(standard(6,0x0302,0x0409),255);
     assert.equal(product[0],product.length);
     assert.equal(product.subarray(2).toString("utf16le"),"DPOS350P Screen Snapshot");
-    const bos=probe.transfer(standard(6,0x0f00),255);
-    assert.equal(bos.length,33); assert.equal(bos.readUInt16LE(29),178);
-    const os=probe.transfer({requestType:"vendor",recipient:"device",request:bos[31],index:7,value:0},178);
-    assert.equal(os.toString("ascii",30,36),"WINUSB");
-    assert.match(os.toString("utf16le"),/DeviceInterfaceGUIDs/);
+    // Windows reads the platform capability and driver descriptors before SET_CONFIGURATION.
+    assert.equal(probe.transfer(standard(8),1)[0],0);
+    const bosRequest=standard(6,0x0f00);
+    const bosHeader=probe.transfer(bosRequest,5);
+    assert.deepEqual([...bosHeader],[5,15,33,0,1]);
+    const bos=probe.transfer(bosRequest,bosHeader.readUInt16LE(2));
+    assert.equal(bos.length,33);
+    assert.deepEqual(bos.subarray(0,5),bosHeader);
+    assert.deepEqual([...bos.subarray(5,9)],[28,16,5,0]);
+    assert.equal(bos.subarray(9,25).toString("hex"),"df60ddd88945c74c9cd2659d9e648a9f");
+    assert.equal(bos.readUInt32LE(25),0x06030000);
+    assert.notEqual(bos[31],0);
+    assert.equal(bos[32],0);
+
+    const descriptorLength=bos.readUInt16LE(29);
+    const osRequest={requestType:"vendor",recipient:"device",request:bos[31],index:7,value:0};
+    const os=probe.transfer(osRequest,descriptorLength);
+    assert.equal(os.length,descriptorLength);
+    assert.deepEqual(probe.transfer(osRequest,10),os.subarray(0,10));
+    assert.deepEqual([os.readUInt16LE(0),os.readUInt16LE(2),os.readUInt32LE(4),os.readUInt16LE(8)],
+        [10,0,0x06030000,os.length]);
+    // The device has one function. A nested function/configuration subset does not
+    // register WinUSB for the device node that Windows actually enumerates.
+    assert.deepEqual([os.readUInt16LE(10),os.readUInt16LE(12)],[20,3],
+        "Expected a device-level WinUSB compatible ID immediately after the descriptor set header");
+    assert.equal(os.subarray(14,22).toString("ascii"),"WINUSB\0\0");
+    assert.deepEqual(os.subarray(22,30),Buffer.alloc(8));
+
+    const property=os.subarray(30);
+    assert.deepEqual([property.readUInt16LE(0),property.readUInt16LE(2),property.readUInt16LE(4)],
+        [property.length,4,7]); // Registry property, REG_MULTI_SZ.
+    const nameEnd=8+property.readUInt16LE(6);
+    assert.equal(property.subarray(8,nameEnd).toString("utf16le"),"DeviceInterfaceGUIDs\0");
+    const guid=property.subarray(nameEnd+2);
+    assert.equal(guid.length,property.readUInt16LE(nameEnd));
+    assert.equal(guid.toString("utf16le"),"{3D5ACF8A-595D-48BF-95B0-BD528DC3F14F}\0\0");
+
+    // v0.2.0 used bcdDevice 0x0100. Windows caches OS descriptor support by revision.
+    assert.equal(d.readUInt16LE(12),0x0101);
+    probe.transfer(standard(9,1),0,"out");
     const info=get(0x40,0,16);
     assert.equal(info.toString("ascii",0,4),"FDSS");
     assert.deepEqual([...info.subarray(4,6)],[1,1]);

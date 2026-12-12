@@ -2,19 +2,21 @@
 
 The v0.2.0 bench build adds **Get frame**. Press it to copy the current LCD to a desktop browser, including any open menus, Math, cursors and the bottom bar. The scope can continue drawing while USB transfers the saved frame. Operate the scope using its touchscreen for this first test. Continuous updates and mouse control are later stages of [issue #12](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12).
 
+On the first v0.2.0 hardware test, Windows read the product name **DPOS350P Screen Snapshot** but reported **0xE0000228** (no compatible driver). The Opera device picker was empty. **v0.2.1** advertises WinUSB for the entire single-interface device and raises the USB revision to **0101**. The descriptor tests pass on the new image. Automatic driver binding and the first frame still need confirmation on the instrument.
+
 ## Try a snapshot
 
-1. Install the bench ISO from `build/math/flash/FDPOS_Tedval_v0_2_0.iso` using the [usual update procedure](firmware.md#installation). Keep the underscores in the filename. The [v0.1.18 ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso) restores the previous release.
+1. Install the bench ISO from `build/math/flash/FDPOS_Tedval_v0_2_1.iso` using the [usual update procedure](firmware.md#installation). Keep the underscores in the filename. The [v0.1.18 ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso) restores the previous release.
 2. From the project root, run `.\tools\serve-usb-viewer.ps1`. Open **http://127.0.0.1:8765/** in desktop Chrome or Edge. The launcher uses the project copy of Python, serves only the viewer directory and listens on the loopback interface. Stop the server with Ctrl+C.
-3. On the scope open **System → USB connect → Screen Mirroring and Control**. The instrument returns to its normal screen. Plug it into the PC with a data-capable USB cable. Click **Connect** on the page and select the scope in the browser picker.
+3. On the scope open **System → USB connect → Screen Mirroring and Control**. The instrument returns to its normal screen. Reopen the same menu to confirm the button now reads **Stop mirroring**, then tap **Return** to keep the session active. Plug it into the PC with a data-capable USB cable. Click **Connect** on the page and select the scope in the browser picker.
 4. Open **Function** with Math enabled on the instrument. Click **Get frame**. Compare the traces, colors, marker, menu edges and bottom bar with the LCD. Close Function or enter Zoom, then request a second frame. The status below the image reports the time and effective payload rate for that request.
 5. To end the test, click **Disconnect** in the browser. On the instrument, reopen **System → USB connect** and tap **Stop mirroring**. Use **File Sharing** to mount the ordinary scope drive. For an update, copy the ISO, eject the drive and power-cycle as usual.
 
 The prototype uses the shared private-test USB ID **1209:0001**. Other development devices may share that ID. The viewer also checks the interface and the firmware signature. Use this build on the development bench. A publicly distributed version needs an assigned device identity. [Test PID terms](https://pid.codes/1209/0001/)
 
-Bench ISO SHA-256: `3c9b61adadaf0c2e0af591d083fc3348638904c7d4738a4f97fddfd15b12d3ef`.
+Bench ISO SHA-256: `d6f1efcffaa12603c8ec543b12d7edd112b1f933d7558d8aa2a9da407dde2624`.
 
-## Simulator example
+## Simulator example from v0.2.0
 
 | Select the USB mode on the instrument | The same Function screen in the browser |
 | --- | --- |

@@ -8,7 +8,7 @@
 
 ## Firmware and illustrated guides
 
-The [v0.2.0 USB display bench preview](docs/usb-snapshot.md) captures one complete instrument screen in desktop Chrome or Edge. It is the first hardware test for [USB screen mirroring](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12).
+The [v0.2.1 USB display bench preview](docs/usb-snapshot.md) captures one complete instrument screen in desktop Chrome or Edge. This build corrects Windows driver detection for the first stage of [USB screen mirroring](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12).
 
 | Version | Firmware | Illustrated guides |
 | --- | --- | --- |
