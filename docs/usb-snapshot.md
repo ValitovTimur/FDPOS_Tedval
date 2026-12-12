@@ -1,10 +1,10 @@
 # USB display preview for the DPOS350P
 
-The v0.1.19 bench build adds **Get frame**. Press it to copy the current LCD to a desktop browser, including any open menus, Math, cursors and the bottom bar. The scope can continue drawing while USB transfers the saved frame. Operate the scope using its touchscreen for this first test. Continuous updates and mouse control are later stages of [issue #12](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12).
+The v0.2.0 bench build adds **Get frame**. Press it to copy the current LCD to a desktop browser, including any open menus, Math, cursors and the bottom bar. The scope can continue drawing while USB transfers the saved frame. Operate the scope using its touchscreen for this first test. Continuous updates and mouse control are later stages of [issue #12](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12).
 
 ## Try a snapshot
 
-1. Install the bench ISO from `build/math/flash/FDPOS_Tedval_v0_1_19.iso` using the [usual update procedure](firmware.md#installation). Keep the underscores in the filename. The [v0.1.18 ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso) restores the previous release.
+1. Install the bench ISO from `build/math/flash/FDPOS_Tedval_v0_2_0.iso` using the [usual update procedure](firmware.md#installation). Keep the underscores in the filename. The [v0.1.18 ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso) restores the previous release.
 2. From the project root, run `.\tools\serve-usb-viewer.ps1`. Open **http://127.0.0.1:8765/** in desktop Chrome or Edge. The launcher uses the project copy of Python, serves only the viewer directory and listens on the loopback interface. Stop the server with Ctrl+C.
 3. On the scope open **System → USB connect → Screen Mirroring and Control**. The instrument returns to its normal screen. Plug it into the PC with a data-capable USB cable. Click **Connect** on the page and select the scope in the browser picker.
 4. Open **Function** with Math enabled on the instrument. Click **Get frame**. Compare the traces, colors, marker, menu edges and bottom bar with the LCD. Close Function or enter Zoom, then request a second frame. The status below the image reports the time and effective payload rate for that request.
@@ -12,15 +12,15 @@ The v0.1.19 bench build adds **Get frame**. Press it to copy the current LCD to 
 
 The prototype uses the shared private-test USB ID **1209:0001**. Other development devices may share that ID. The viewer also checks the interface and the firmware signature. Use this build on the development bench. A publicly distributed version needs an assigned device identity. [Test PID terms](https://pid.codes/1209/0001/)
 
-Bench ISO SHA-256: `8fab87d4f3546112a8c23710c556d2092e41b586d938e98d62e60c6df0a0430b`.
+Bench ISO SHA-256: `3c9b61adadaf0c2e0af591d083fc3348638904c7d4738a4f97fddfd15b12d3ef`.
 
 ## Simulator example
 
 | Select the USB mode on the instrument | The same Function screen in the browser |
 | --- | --- |
-| ![Native USB selector](evidence/v0.1.19/usb-selector.png) | ![Captured screen with the Function menu open](evidence/v0.1.19/browser-viewer.png) |
+| ![Native USB selector](evidence/v0.2.0/usb-selector.png) | ![Captured screen with the Function menu open](evidence/v0.2.0/browser-viewer.png) |
 
-[Full-size source LCD](evidence/v0.1.19/simulator-lcd.png). The end-to-end test compared all 613,200 pixels from the simulated front buffer with the browser canvas. The rate displayed in this screenshot includes the emulated USB connection. Measure the physical link on the scope.
+[Full-size source LCD](evidence/v0.2.0/simulator-lcd.png). The end-to-end test compared all 613,200 pixels from the simulated front buffer with the browser canvas. The rate displayed in this screenshot includes the emulated USB connection. Measure the physical link on the scope.
 
 ## What to check on the instrument
 
