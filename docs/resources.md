@@ -2,6 +2,10 @@
 
 Paths are relative to the project root. `local/downloads/` holds the original archives and `local/tools/` holds the extracted executables. Once prepared, the working directory supports offline ISO builds and display tests. Git tracks the project sources, scripts, guides and reference screenshots. The downloaded inputs and generated build artifacts stay in `local/` and `build/`.
 
+## USB display bench preview
+
+The [snapshot test](usb-snapshot.md) uses the project-local ARM compiler, simulator, Node and Python already listed here. The static viewer lives in [web](../web/). Start it with the [loopback server](../tools/serve-usb-viewer.ps1).
+
 ## Release files for v0.1.18
 
 The [v0.1.18 release](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.18) includes the [hardware-tested update](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso), the [factory rollback image](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/DPOS350P-FNIRSI-2025619.iso) and the four illustrated guides below. The update matches the [hardware test image](../testing/v0.1.18/FDPOS_Tedval_v0_1_18.iso) and the local build in `build/math/flash/`. The project simulator embeds the same firmware. [Checksums](firmware.md#build) · [Selector test](simulator.md#select-m-and-adjust-its-scale) · [Hidden trace marker tests](simulator.md#input-trace-visibility) · [Scale label and menu tests](simulator.md#math-scale-labels-and-menu-joins) · [Automatic measurements](simulator.md#automatic-measurements-for-m)

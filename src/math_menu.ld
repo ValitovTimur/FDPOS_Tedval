@@ -1,6 +1,18 @@
 /* Regions replaced within the stock ARM application (20250619 only).
  * Each isolated section is inserted into a hash-verified stock application. */
 SECTIONS {
+  .usb_setup 0x4006af08 : { *(.usb_setup) }
+  .usb_snapshot_frame 0x40034780 : { *(.usb_snapshot_frame) }
+  .usb_snapshot_reset 0x4006b2c4 : { *(.usb_snapshot_reset) }
+  .usb_snapshot_stall 0x4006add4 : { *(.usb_snapshot_stall) }
+  .usb_selector_open 0x40052670 : { *(.text.usb_selector_open_hook) }
+  .usb_selector_paint 0x40029db0 : { *(.text.usb_selector_paint_hook) }
+  .usb_selector_touch 0x40055c80 : { *(.text.usb_selector_touch_hook) }
+  .usb_selector_exit 0x40055ca0 : { *(.text.usb_selector_exit_hook) }
+  .usb_code 0x40013000 : {
+    *usb_snapshot*.o(.text* .rodata* .data* .bss*)
+    *usb_selector*.o(.text* .rodata* .data* .bss*)
+  }
   /* Compressed Chinese 14x14 glyphs lose only their zero padding; glyphs past the
    * prefix keep their original binary layout. The remaining bytes hold Math. */
   .math_heat (0x40000040 + 23 * GB_PREFIX_COUNT) : { *(.text.heat_glyph) *(.text.heat_brown) *(.text.heat_sweep) *math_heat.o(.text*) *math_heat.o(.rodata*) *math_heat.o(.data*) *(.text.math_body_pick)
@@ -105,6 +117,7 @@ SECTIONS {
 }
 ASSERT(SIZEOF(.measure_menu) <= 0xf58 && SIZEOF(.measure_touch) <= 0x518, "Measure overlaps live stock code")
 ASSERT(SIZEOF(.math_heat) <= 5 * GB_PREFIX_COUNT, "Math overlaps the uncompressed GB glyphs")
+ASSERT(ADDR(.usb_code) + SIZEOF(.usb_code) <= ADDR(.math_heat), "USB code overlaps Math")
 ASSERT(SIZEOF(.cursor_background_hook) <= 0x48 && SIZEOF(.cursor_background) <= 0x20c, "Cursor background overlaps stock code")
 ASSERT(SIZEOF(.cursor_voltages) <= 0x318 && SIZEOF(.cursor_row) <= 0x340, "Cursor readout overlaps stock data")
 ASSERT(SIZEOF(.drag_press) <= 0x1e0, "Drag baseline section exceeds stock handler")
@@ -163,4 +176,6 @@ memset = 0x400356e4;
 memcpy = 0x40035724;
 
 stock_slot_fields = 0x40043f54;
+stock_usb_disk_enter = 0x40069018;
+stock_usb_disk_exit = 0x40069034;
 stock_init_state_blocks = 0x4003eeb0;

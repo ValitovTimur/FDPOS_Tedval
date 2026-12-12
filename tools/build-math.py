@@ -8,6 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from firmware_version import ISO_FILENAME, MOD_NAME, STOCK_VERSION
+from gb_font import pack_glyphs
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / "local/tools/arm-gnu-15.2.rel1/bin"
@@ -26,7 +27,17 @@ FONT_ATLASES = ((0x4006DDEC, 1131), (0x40072D78, 1077),
                 (0x400809D0, 231), (0x4008279C, 163))
 GB_BASE = 0x40000040
 GB_COUNT = 3744
+USB_CODE = 0x40013000
 SLOTS = {
+    ".usb_setup": (0x4006AF08, 4),
+    ".usb_snapshot_frame": (0x40034780, 4),
+    ".usb_snapshot_reset": (0x4006B2C4, 4),
+    ".usb_snapshot_stall": (0x4006ADD4, 4),
+    ".usb_selector_open": (0x40052670, 4),
+    ".usb_selector_paint": (0x40029DB0, 4),
+    ".usb_selector_touch": (0x40055C80, 4),
+    ".usb_selector_exit": (0x40055CA0, 4),
+    ".usb_code": (USB_CODE, GB_BASE + GB_COUNT * 23 - USB_CODE),
     # The unrolled Measure menu and its touch dispatcher have no other entry
     # points. Leave the menu's first literal pool and every later byte intact.
     ".measure_menu": (0x4001D608, 0x4001E560 - 0x4001D608),
@@ -128,38 +139,27 @@ def build():
                 packed[column // 8] |= 1 << (column % 8)
         (BUILD / f"font{i}.bits").write_bytes(packed)
 
-    # Column 14 is blank throughout the stock GB2312 prefix. Pack 13 bits per row.
-    # The uncompressed suffix keeps its original glyph addresses.
-    # Every row is decoded back and compared with the original before patching.
-    packed = bytearray()
-    for pos in range(0x40, 0x40 + GB_COUNT * 28, 28):
-        glyph = app[pos:pos + 28]
-        bits = 0
-        for row in range(14):
-            word = int.from_bytes(glyph[2*row:2*row+2], "big")
-            assert word & 7 == 0
-            bits = bits << 13 | word >> 3
-        encoded = (bits << 2).to_bytes(23, "big")
-        restored = int.from_bytes(encoded, "big") >> 2
-        for row in range(14):
-            pixels = (restored >> (13 * (13 - row)) & 0x1fff) << 3
-            assert pixels.to_bytes(2, "big") == glyph[2*row:2*row+2]
-        packed.extend(encoded)
+    packed = pack_glyphs(app[0x40:0x40 + GB_COUNT * 28])
+    if GB_BASE + len(packed) > USB_CODE:
+        raise SystemExit("Packed glyphs overlap USB snapshot code")
     app[0x40:0x40 + len(packed)] = packed
 
     (BUILD / "system_version.txt").write_text(f"FNIRSI {STOCK_VERSION}  /  {MOD_NAME}", encoding="ascii")
 
     asm = ("measure_hooks", "math_menu", "math_options", "math_touch", "math_drag", "math_render", "font_metrics",
            "math_selector", "math_scale", "status_strip", "zoom_timebase", "system_version", "heat_glyph", "math_sweep", "math_capture", "cursor_hooks",
-           "channel_visibility", "trace_visibility", "config_hooks", "capture_output_ui", "capture_output_bridge")
+           "channel_visibility", "trace_visibility", "config_hooks", "capture_output_ui", "capture_output_bridge",
+           "usb_snapshot_hooks", "usb_selector_hooks")
     for name in asm:
         run(tool("as"), "-mcpu=cortex-a7", "--defsym", f"GB_PREFIX_COUNT={GB_COUNT}",
             "-I", ROOT / "src", "-o", name + ".o", ROOT / "src" / (name + ".S"))
-    c_files = ("measure_ui", "measure_order", "math_measure_values", "math_labels", "math_samples", "math_view", "math_body_pick", "cursor_panel", "math_cursor_values", "system_battery", "math_heat", "channel_controls", "math_config", "capture_output_data")
+    c_files = ("measure_ui", "measure_order", "math_measure_values", "math_labels", "math_samples", "math_view", "math_body_pick", "cursor_panel", "math_cursor_values", "system_battery", "math_heat", "channel_controls", "math_config", "capture_output_data", "usb_snapshot", "usb_selector")
     for name in c_files:
         # Samples use the A7's native ARM arithmetic; Thumb-1 keeps plot input
         # and markers inside their original slots and the R21 interpreter's ISA.
         isa = ("-mcpu=cortex-a7", "-marm") if name in ("measure_ui", "math_measure_values", "math_samples", "math_heat", "cursor_panel", "math_cursor_values", "capture_output_data") else ("-mcpu=arm926ej-s", "-mthumb")
+        if name in ("usb_snapshot", "usb_selector"):
+            isa = ("-mcpu=arm926ej-s", "-marm")
         run(tool("gcc"), "-S", *isa, "-Os", "-ffreestanding",
             "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
             "-o", name + ".s", ROOT / "src" / (name + ".c"))

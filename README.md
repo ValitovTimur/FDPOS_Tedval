@@ -8,6 +8,8 @@
 
 ## Firmware and illustrated guides
 
+The [v0.1.19 USB display bench preview](docs/usb-snapshot.md) captures one complete instrument screen in desktop Chrome or Edge. It is the first hardware test for [USB screen mirroring](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12).
+
 | Version | Firmware | Illustrated guides |
 | --- | --- | --- |
 | [**v0.1.18**](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.18) · latest release | [Update ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso) · [Factory rollback](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/DPOS350P-FNIRSI-2025619.iso) · [What’s new](docs/releases/v0.1.18.md) · [Brightness](https://github.com/ValitovTimur/FDPOS_Tedval/issues/13#issuecomment-7629323231) · [Zoom layout](https://github.com/ValitovTimur/FDPOS_Tedval/issues/14#issuecomment-7629326724) | Owner’s guide · All additions since FNIRSI 20250619 [EN](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0.1.18_EN.pdf) · [RU](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0.1.18_RU.pdf)<br>What’s new in v0.1.18 compared with v0.1.11 [EN](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_Whats_New_in_v0.1.18_since_v0.1.11_EN.pdf) · [RU](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_Whats_New_in_v0.1.18_since_v0.1.11_RU.pdf) |

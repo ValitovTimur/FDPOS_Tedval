@@ -77,6 +77,9 @@ def build():
     p.hooks.set(0x40041918,acquire);  // full acquisition
     p.hooks.set(0x4004191c,acquire);  // slow sweep
   }""")
+    usb_board = (ROOT / "tools/simulator-usb-selector.js").read_text(encoding="utf-8")
+    text = replace_once(text, "p.inputs.bindTracePicking();",
+                        "if (p.mathCaptureCalibration) {\n" + usb_board + "\n}\n    p.inputs.bindTracePicking();")
     # GCC uses the ARM-state multiply-subtract instruction in the integer
     # scale reduction. The original R21 display CPU only decodes Thumb MLS.
     multiply = "    if((w&0xfc000f0)===0x0000090)"

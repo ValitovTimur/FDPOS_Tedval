@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>DPOS350P · USB display</title>
+  <link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <p class="product">FNIRSI DPOS350P</p>
+        <h1>USB display</h1>
+      </div>
+      <div class="actions">
+        <button id="connect" class="primary" type="button" disabled>Connect</button>
+        <button id="capture" type="button" disabled>Get frame</button>
+        <button id="disconnect" type="button" disabled>Disconnect</button>
+      </div>
+    </header>
+    <p id="status" role="status">Checking WebUSB availability…</p>
+    <div class="display">
+      <canvas id="screen" width="1022" height="600" aria-label="Oscilloscope LCD snapshot"></canvas>
+      <div id="placeholder">Waiting for the first frame</div>
+    </div>
+    <footer>
+      <span>1022 × 600 <span class="separator">/</span> RGB565</span>
+      <output id="metrics" aria-label="Last capture details"></output>
+    </footer>
+  </main>
+  <script type="module" src="viewer.mjs"></script>
+</body>
+</html>
