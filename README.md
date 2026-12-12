@@ -8,7 +8,7 @@
 
 ## Firmware and illustrated guides
 
-The [v0.3.0 USB display bench preview](docs/usb-snapshot.md) lets you compare Bulk IN and control transfers for the same uncompressed screen in a desktop browser. On the instrument, Opera received a full frame over the earlier control path in 0.66 s. [USB screen mirroring](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
+The [v0.2.2 USB display bench preview](docs/usb-snapshot.md) lets you compare Bulk IN and control transfers for the same uncompressed screen in a desktop browser. On the instrument, Opera received a full frame over the earlier control path in 0.66 s. [USB screen mirroring](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
 
 | Version | Firmware | Illustrated guides |
 | --- | --- | --- |
@@ -233,7 +233,7 @@ We track feature requests under [`enhancement`](https://github.com/ValitovTimur/
 
 ### Firmware version numbers
 
-Firmware uses `FDPOS_Tedval_vMAJOR.MINOR.PATCH`. A new feature increments MINOR and resets PATCH to zero. The USB display feature takes the project from v0.1.18 to v0.2.0. A fix to existing functionality increments PATCH, for example from v0.2.0 to v0.2.1. The criteria for a MAJOR increment are still open.
+Firmware uses `FDPOS_Tedval_vMAJOR.MINOR.PATCH`. Introducing a new feature increments MINOR and resets PATCH to zero. Subsequent builds that develop or fix that same feature increment PATCH. USB screen mirroring started at v0.2.0, followed by v0.2.1 for Windows driver detection and v0.2.2 for Bulk IN. The criteria for a MAJOR increment are still open.
 
 ### Hardware testing and releases
 
