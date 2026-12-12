@@ -35,6 +35,7 @@ function installTestDevice() {
     async claimInterface(n) { if (n !== 0) throw Error("Unexpected interface"); },
     async close() {
       this.opened = false;
+      test.frameOpen = false;
       if (test.rejectPending) test.rejectPending(new DOMException("Device removed", "NetworkError"));
       test.rejectPending = null;
     },
@@ -54,10 +55,15 @@ function installTestDevice() {
         view.setUint32(12, frameBytes, true);
         return ok(info);
       }
-      if (request === 0x41 && !value && length === 4) return ok([7,1,3,0]);
+      if (request === 0x41 && !value && length === 4) {
+        if (test.frameOpen) throw Error("Concurrent snapshot requests");
+        test.frameOpen = true;
+        return ok([7,1,3,0]);
+      }
       if (request === 0x42 && value === 7 && length === 4) return ok([7,2,3,0]);
       if (request === 0x44 && value === 7 && length === 4) {
         test.armed = false;
+        test.frameOpen = false;
         return ok([7,0,3,0]);
       }
       if (request === 0x45 && test.version === 2 && value === 7 && length === 4) {
@@ -78,6 +84,20 @@ function installTestDevice() {
     async transferIn(endpoint, length) {
       if (!this.opened || !test.armed || endpoint !== 1 || length !== frameBytes) throw Error("Unexpected Bulk IN read");
       test.bulkReads.push(length);
+      if (test.mode === "gated") {
+        // Only the test can complete this read. Each release changes a visible pixel.
+        try {
+          await new Promise((resolve, reject) => {
+            test.deliverFrame = resolve;
+            test.rejectPending = reject;
+          });
+          pixels[0] = ((++test.frameColor % 30) + 1) << 11;
+          return ok(new Uint8Array(pixels.buffer));
+        } finally {
+          test.deliverFrame = null;
+          test.rejectPending = null;
+        }
+      }
       if (test.mode === "stalled") return new Promise((_, reject) => { test.rejectPending = reject; });
       if (test.mode === "short") return ok([0,0]);
       return ok(new Uint8Array(pixels.buffer));
@@ -96,6 +116,7 @@ function installTestDevice() {
     Object.defineProperty(event, "device", { value: device });
     usb.dispatchEvent(event);
   };
+  test.frameColor = 0;
   window.testUSB = test;
 }
 
@@ -108,6 +129,81 @@ async function loadViewer(page) {
     await route.fulfill({ contentType: types[ext], body: await fs.readFile(path.join(project, "web", name)) });
   });
   await page.goto("http://127.0.0.1:8765/");
+}
+
+async function checkLiveStream(page) {
+  const stream = page.locator("#stream");
+  const capture = page.locator("#capture");
+  const transport = page.locator("#transport");
+  const connect = page.locator("#connect");
+  const waitForRead = () => page.waitForFunction(() => !!testUSB.deliverFrame);
+  const counters = () => page.evaluate(() => ({
+    reads: testUSB.bulkReads.length,
+    paints: testUSB.paints.length,
+    pixel: Array.from(document.querySelector("#screen").getContext("2d").getImageData(0,0,1,1).data)
+  }));
+  await page.evaluate(() => {
+    testUSB.mode = "gated";
+    testUSB.requests = [];
+    testUSB.bulkReads = [];
+    testUSB.paints = [];
+    const ctx = document.querySelector("#screen").getContext("2d");
+    const put = ctx.putImageData.bind(ctx);
+    ctx.putImageData = (...args) => {
+      put(...args);
+      testUSB.paints.push(ctx.getImageData(0,0,1,1).data[0]);
+    };
+    testUSB.rates = [];
+    new MutationObserver(() => {
+      const match = document.querySelector("#fps").textContent.match(/([\d.]+)\s*FPS/i);
+      if (match) testUSB.rates.push({ rate: Number(match[1]), paints: testUSB.paints.length });
+    }).observe(document.querySelector("#fps"), { childList: true, subtree: true, characterData: true });
+  });
+  assert.equal(await stream.isEnabled(), true);
+  await stream.click();
+  await waitForRead();
+  assert.equal(await capture.isDisabled(), true);
+  assert.equal(await transport.isDisabled(), true);
+  for (let frame=1; frame<=3; ++frame) {
+    await page.evaluate(() => testUSB.deliverFrame());
+    await page.waitForFunction(n => testUSB.paints.length === n,frame);
+    await waitForRead();
+  }
+  assert.equal(await page.evaluate(() => new Set(testUSB.paints).size),3);
+  // Exactly three completed camera frames. Monitor refreshes and pending USB
+  // reads cannot add to the first positive FPS sample; a later stalled window is zero.
+  await page.waitForFunction(() => testUSB.rates.some(x => x.rate > 0));
+  const sample = await page.evaluate(() => testUSB.rates.find(x => x.rate > 0));
+  assert.ok(sample.rate <= sample.paints + 1, JSON.stringify(sample));
+  await page.waitForFunction(() => testUSB.rates.at(-1)?.rate === 0);
+  const last = await counters();
+  assert.equal(last.paints,3);
+  assert.equal(last.reads,4);
+  await stream.click();
+  assert.equal(await capture.isDisabled(), true);
+  await page.evaluate(() => testUSB.deliverFrame());
+  await page.waitForFunction(() => !document.querySelector("#capture").disabled);
+  assert.deepEqual(await counters(),last,"Late Bulk completion after stop changed the picture or started a new read");
+  const sequence = await page.evaluate(() => testUSB.requests);
+  assert.deepEqual(sequence,Array.from({ length:4 },() => [0x41,0x42,0x45,0x44]).flat());
+  assert.equal(await transport.isEnabled(),true);
+  assert.equal(await stream.isEnabled(),true);
+
+  await stream.click();
+  await waitForRead();
+  await page.evaluate(() => testUSB.unplug());
+  await page.waitForFunction(() => !document.querySelector("#connect").disabled);
+  assert.deepEqual(await counters(),{ ...last, reads:5 });
+  assert.equal(await stream.isDisabled(),true);
+  await connect.click();
+  await page.waitForFunction(() => !document.querySelector("#stream").disabled);
+  assert.equal(await page.evaluate(() => testUSB.bulkReads.length),5,"Reconnecting started a stream without a click");
+  await stream.click();
+  await waitForRead();
+  await page.evaluate(() => { testUSB.mode = "short"; testUSB.deliverFrame(); });
+  await page.waitForFunction(() => document.querySelector("#status").textContent.includes("Incomplete USB reply"));
+  assert.equal((await counters()).paints,4,"Short transfer painted a partial frame");
+  assert.equal(await stream.isDisabled(),true);
 }
 
 async function main() {
@@ -123,6 +219,7 @@ async function main() {
     await loadViewer(page);
     const connect = page.locator("#connect");
     const capture = page.locator("#capture");
+    const stream = page.locator("#stream");
     const disconnect = page.locator("#disconnect");
     const transport = page.locator("#transport");
     const setMode = mode => page.evaluate(m => { window.testUSB.mode = m; }, mode);
@@ -132,6 +229,7 @@ async function main() {
     assert.equal(await capture.isDisabled(), true);
     await setMode("valid"); await connect.click(); await status("Connected.");
     assert.equal(await transport.inputValue(), "ep0");
+    assert.equal(await stream.isDisabled(), true);
     assert.equal(await transport.isDisabled(), true);
     await capture.click(); await status("Snapshot received");
     const readback = await page.evaluate(() => {
@@ -169,7 +267,9 @@ async function main() {
     assert.deepEqual(await page.evaluate(() => testUSB.bulkReads), [1226400]);
     assert.match(await page.locator("#metrics").innerText(), /Frame 1.*USB High Speed.*Bulk IN.*MB\/s/);
     const bulkPng = await page.locator("#screen").evaluate(el => el.toDataURL());
-    await transport.selectOption("ep0"); await capture.click(); await status("Snapshot received");
+    await transport.selectOption("ep0");
+    assert.equal(await stream.isDisabled(), true);
+    await capture.click(); await status("Snapshot received");
     assert.equal(await page.locator("#screen").evaluate(el => el.toDataURL()), bulkPng);
     assert.equal(await page.evaluate(() => testUSB.requests.filter(n => n === 0x43).length), 300);
     assert.match(await page.locator("#metrics").innerText(), /Frame 2.*USB High Speed.*EP0.*MB\/s/);
@@ -185,8 +285,9 @@ async function main() {
     await disconnect.click(); await status("Disconnected.");
     await setMode("valid"); await connect.click(); await status("Connected."); await capture.click(); await status("Snapshot received");
     assert.match(await page.locator("#metrics").innerText(), /Frame 1.*Bulk IN/);
+    await checkLiveStream(page);
     assert.deepEqual(errors, []);
-    console.log("WebUSB viewer passed · v1 EP0, v2 Bulk IN and EP0, identical RGB565, short reads, cancellation and reconnect");
+    console.log("WebUSB viewer passed · v1 EP0, v2 Bulk IN and EP0, identical RGB565, continuous frames, displayed FPS, stalled reads, stop and reconnect");
   } finally { await browser.close(); }
 }
 module.exports = { loadViewer };

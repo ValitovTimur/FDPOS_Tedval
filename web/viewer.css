@@ -36,6 +36,8 @@ canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; 
 footer {
   margin-top: 12px; color: #a8b7bd; font-size: .82rem; font-variant-numeric: tabular-nums;
 }
+.readouts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; }
+#fps { color: #ebf1f3; font-weight: 600; }
 .separator { color: #57666e; padding: 0 4px; }
 @media (max-width: 600px) {
   main { padding-top: 18px; }

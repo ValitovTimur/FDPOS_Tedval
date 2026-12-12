@@ -8,7 +8,7 @@
 
 ## Firmware and illustrated guides
 
-The [v0.2.2 USB display bench preview](docs/usb-snapshot.md) lets you compare Bulk IN and control transfers for the same uncompressed screen in a desktop browser. On the instrument, Opera received a full frame over the earlier control path in 0.66 s. [USB screen mirroring](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
+The [v0.2.3 USB display viewer](docs/usb-snapshot.md) shows the live oscilloscope screen and its measured display rate in a desktop browser. Connect the scope, choose **Bulk IN** and click **Start stream**. Operate the touchscreen while watching the traces on the PC. The viewer works with the v0.2.2 Bulk firmware already on the instrument. [USB screen mirroring](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
 
 | Version | Firmware | Illustrated guides |
 | --- | --- | --- |

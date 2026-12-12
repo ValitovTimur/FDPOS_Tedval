@@ -4,12 +4,15 @@ import { toImageData } from "./lcd.mjs";
 const connect = document.querySelector("#connect");
 const transport = document.querySelector("#transport");
 const capture = document.querySelector("#capture");
+const stream = document.querySelector("#stream");
+const fps = document.querySelector("#fps");
 const disconnect = document.querySelector("#disconnect");
 const status = document.querySelector("#status");
 const metrics = document.querySelector("#metrics");
 const placeholder = document.querySelector("#placeholder");
 const screen = document.querySelector("#screen");
 const ctx = screen.getContext("2d", { alpha: false });
+const pixels = ctx.createImageData(screen.width, screen.height);
 let current = null;
 let selecting = false;
 let closing = false;
@@ -26,10 +29,14 @@ function buttons() {
   capture.disabled = !current?.ready || current.busy;
   disconnect.disabled = !current?.ready;
   transport.disabled = !current?.link?.bulkEndpoint || !current.ready || current.busy;
+  stream.textContent = current?.stream ? "Stop stream" : "Start stream";
+  stream.disabled = !current?.ready || !current.link.bulkEndpoint || transport.value !== "bulk" ||
+    (current.busy && !current.stream);
 }
 
 async function endSession(session, reason, error = false) {
   if (current !== session) return;
+  stopStream(session);
   current = null;
   if (session.link) session.link.cancelled = true;
   closing = true;
@@ -73,7 +80,9 @@ connect.addEventListener("click", async () => {
     metrics.textContent = "";
     ctx.clearRect(0, 0, screen.width, screen.height);
     placeholder.hidden = false;
-    message("Connected. Open the view you want on the scope, then choose Get frame.");
+    message(session.link.bulkEndpoint
+      ? "Connected. Choose Start stream or Get frame."
+      : "Connected. Choose Get frame to capture the scope display.");
   } catch (error) {
     if (session) await endSession(session, transferError(error), true);
     else message(transferError(error), error.name !== "NotFoundError");
@@ -83,30 +92,101 @@ connect.addEventListener("click", async () => {
   }
 });
 
-capture.addEventListener("click", async () => {
-  const session = current;
-  if (!session?.ready || session.busy) return;
+function stopStream(session) {
+  const run = session.stream;
+  if (!run) return;
+  session.stream = null;
+  clearInterval(run.fpsTimer);
+  run.cancelPaint?.();
+  fps.hidden = true;
+  fps.textContent = "";
+  buttons();
+}
+
+function nextPaint(run) {
+  return new Promise(resolve => {
+    const id = requestAnimationFrame(() => {
+      run.cancelPaint = null;
+      resolve();
+    });
+    run.cancelPaint = () => {
+      cancelAnimationFrame(id);
+      run.cancelPaint = null;
+      resolve();
+    };
+  });
+}
+
+async function drawFrame(session, path, run) {
+  const started = performance.now();
+  const frame = await readFrame(session.link, path);
+  const seconds = Math.max(.001, (performance.now() - started) / 1000);
+  if (current !== session || (run && session.stream !== run)) return;
+  toImageData(frame, pixels);
+  if (run) {
+    await nextPaint(run);
+    if (session.stream !== run) return;
+  }
+  ctx.putImageData(pixels, 0, 0);
+  if (run) run.drawn++;
+  placeholder.hidden = true;
+  frameNumber++;
+  const rate = (frame.byteLength / seconds / 1e6).toFixed(2);
+  metrics.textContent = [`Frame ${frameNumber}`, session.link.speed, path === "bulk" ? "Bulk IN" : "EP0",
+    `${seconds.toFixed(2)} s`, `${rate} MB/s`].filter(Boolean).join(" · ");
+}
+
+async function captureFrames(session, path, run) {
   session.busy = true;
   buttons();
-  message("Receiving a snapshot…");
-  const path = transport.value;
-  const started = performance.now();
   try {
-    const frame = await readFrame(session.link, path);
-    if (current !== session) return;
-    const seconds = Math.max(.001, (performance.now() - started) / 1000);
-    ctx.putImageData(toImageData(frame), 0, 0);
-    placeholder.hidden = true;
-    frameNumber++;
-    const rate = (frame.byteLength / seconds / 1e6).toFixed(2);
-    metrics.textContent = [`Frame ${frameNumber}`, session.link.speed, path === "bulk" ? "Bulk IN" : "EP0",
-      `${seconds.toFixed(2)} s`, `${rate} MB/s`].filter(Boolean).join(" · ");
-    message("Snapshot received. Choose Get frame to update the display.");
+    do {
+      await drawFrame(session, path, run);
+    } while (run && session.stream === run);
+    if (!run && current === session) message("Snapshot received. Choose Get frame to update the display.");
   } catch (error) {
     await endSession(session, transferError(error), true);
   } finally {
     session.busy = false;
     buttons();
+  }
+}
+
+capture.addEventListener("click", () => {
+  if (!current?.ready || current.busy) return;
+  message("Receiving a snapshot…");
+  void captureFrames(current, transport.value, null);
+});
+
+stream.addEventListener("click", () => {
+  const session = current;
+  if (!session?.ready) return;
+  if (session.stream) {
+    stopStream(session);
+    message("Stream stopped.");
+    return;
+  }
+  if (session.busy || !session.link.bulkEndpoint || transport.value !== "bulk" || document.hidden) return;
+  const run = { drawn: 0, since: performance.now(), cancelPaint: null };
+  session.stream = run;
+  fps.hidden = false;
+  fps.textContent = "— FPS";
+  // A slow read or stalled bus must count toward elapsed time, even with no new frames.
+  run.fpsTimer = setInterval(() => {
+    const now = performance.now();
+    fps.textContent = `${(run.drawn * 1000 / (now - run.since)).toFixed(1)} FPS`;
+    run.drawn = 0;
+    run.since = now;
+  }, 1000);
+  message("Streaming over Bulk IN.");
+  void captureFrames(session, "bulk", run);
+});
+
+transport.addEventListener("change", buttons);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && current?.stream) {
+    stopStream(current);
+    message("Stream stopped because the viewer tab was hidden.");
   }
 });
 

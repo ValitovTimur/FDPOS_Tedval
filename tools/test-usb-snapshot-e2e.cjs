@@ -61,7 +61,21 @@ async function readLcd(browser) {
     const front = Buffer.from(shot.pixels, "base64");
     assert.equal(front.length, WIDTH * HEIGHT * 2);
     assert.equal(front.equals(await readCanvas565(lcd)), true, "Simulator LCD disagrees with scanout");
-    return { front, expectedCRC };
+    // Record actual board scanouts before and after a touchscreen trace drag.
+    async function readGrid() {
+      const encoded = await worker.evaluate(() =>
+        new Uint8Array(panel.cpu.m.buffer, LCD - RAM, W * H * 2).toBase64());
+      const grid = Buffer.from(encoded, "base64");
+      assert.ok(grid.equals(await readCanvas565(lcd)), "Grid scanout differs from the simulator LCD");
+      return grid;
+    }
+    await tap(875,92); // Close Function and uncover the three traces.
+    const grid = await readGrid();
+    await drag(379,325);
+    const moved = await readGrid();
+    assert.ok(!grid.equals(front), "Closing Function should change the LCD");
+    assert.ok(!moved.equals(grid), "Dragging the trace should change the LCD");
+    return { front, liveFrames: [front, grid, moved], expectedCRC };
   } finally { await page.close(); }
 }
 
@@ -101,6 +115,28 @@ async function readCanvas565(canvas) {
   return Buffer.from(b64, "base64");
 }
 
+// Observe the real canvas immediately after each live draw. Match every pixel
+// against the same ordered scanouts supplied to the compiled firmware's LCD.
+function watchLiveDraws(encoded) {
+  const frames = encoded.map(data => Uint8Array.fromBase64(data));
+  const canvas = document.querySelector("#screen");
+  const ctx = canvas.getContext("2d");
+  const draw = ctx.putImageData.bind(ctx);
+  const audit = window.liveDraws = { count: 0, mismatch: null };
+  ctx.putImageData = (...args) => {
+    draw(...args);
+    const expected = frames[Math.min(audit.count++, frames.length - 1)];
+    const rgba = ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    for (let i=0, j=0; i<rgba.length; i+=4, j+=2) {
+      const pixel = ((rgba[i] >>> 3) << 11) | ((rgba[i+1] >>> 2) << 5) | (rgba[i+2] >>> 3);
+      if (pixel !== (expected[j] | (expected[j+1] << 8))) {
+        audit.mismatch ??= { frame:audit.count, pixel:j/2 };
+        break;
+      }
+    }
+  };
+}
+
 async function saveCanvas(canvas, name) {
   const png = await canvas.evaluate(el => el.toDataURL("image/png").split(",")[1]);
   await fs.writeFile(path.join(output, name), Buffer.from(png, "base64"));
@@ -111,13 +147,14 @@ async function main() {
   const browser = await chromium.launch({ executablePath:path.join(runtime, "edge/msedge.exe"), headless:true,
     args:["--disable-background-networking", "--no-first-run"] });
   try {
-    const { front, expectedCRC } = await readLcd(browser);
+    const { front, liveFrames, expectedCRC } = await readLcd(browser);
     const { SnapshotProbe } = require("./check-usb-snapshot.cjs");
     const probe = new SnapshotProbe({pixels:front});
     probe.start();
     try {
       const viewer = await browser.newPage({ viewport:{ width:1180, height:890 }, deviceScaleFactor:1 });
-      let nReads = 0;
+      let nReads = 0, liveBegins = 0;
+      let live = false, capturing = false;
       const bulkLengths = [];
       const config = probe.transfer({requestType:"standard", recipient:"device", request:6, value:0x0200, index:0}, 255);
       const endpoint = {endpointNumber:config[20] & 15, direction:(config[20] & 0x80) ? "in":"out",
@@ -127,7 +164,16 @@ async function main() {
         return probe.transferBulk(number, length).toString("base64");
       });
       await viewer.exposeFunction("armUsbIn", async (setup, length) => {
+        if (setup.request === 0x41) {
+          assert.equal(capturing,false,"Overlapping snapshot generations");
+          capturing = true;
+          if (live) probe.setPixels(liveFrames[Math.min(liveBegins++, liveFrames.length - 1)]);
+        }
         const reply = await probe.transfer(setup, length);
+        if (setup.request === 0x44) {
+          assert.equal(capturing,true,"END without an active generation");
+          capturing = false;
+        }
         if (setup.request === 0x43) nReads++;
         return Buffer.from(reply).toString("base64");
       });
@@ -152,6 +198,29 @@ async function main() {
         }
       }
       console.log(`Simulated end-to-end: ISO ${expectedCRC}, ${WIDTH*HEIGHT} RGB565 pixels identical via one Bulk IN read and ${nReads} control reads`);
+      await transport.selectOption("bulk");
+      await viewer.evaluate(watchLiveDraws, liveFrames.map(frame => frame.toString("base64")));
+      const stream = viewer.locator("#stream");
+      live = true;
+      await stream.click();
+      await viewer.waitForFunction(count =>
+        (window.liveDraws.count >= count && parseFloat(document.querySelector("#fps").textContent) > 0) ||
+          document.querySelector("#status").classList.contains("error"), liveFrames.length, {timeout:90000});
+      assert.equal(await viewer.locator("#status").evaluate(el => el.classList.contains("error")),false,
+        await viewer.locator("#status").innerText());
+      await viewer.screenshot({path:path.join(output,"live-viewer.png")});
+      await stream.click();
+      await viewer.waitForFunction(() => !document.querySelector("#capture").disabled);
+      live = false;
+      const audit = await viewer.evaluate(() => window.liveDraws);
+      assert.deepEqual(audit.mismatch,null,"Stream drew a frame that differs from its firmware scanout");
+      assert.ok(audit.count >= liveFrames.length && audit.count <= liveBegins);
+      assert.equal(capturing,false,"A snapshot is still active after Stop stream");
+      assert.equal(nReads,300,"Stream used EP0 for pixel data");
+      assert.ok(bulkLengths.slice(1).length >= audit.count);
+      assert.ok(bulkLengths.every(size => size === front.length));
+      console.log("Continuous Bulk IN: " + audit.count + " displayed frames matched in order, " +
+        liveFrames.length + " distinct LCD scanouts, FPS visible, no overlapping generations");
       await viewer.locator("#disconnect").click();
     } finally { probe.stop(); }
   } finally { await browser.close(); }

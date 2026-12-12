@@ -4,7 +4,7 @@ FDPOS_Tedval is based on FNIRSI DPOS350P firmware 20250619. **v0.1.18 is the cur
 
 The calculated trace uses the stock interface for dragging, scaling, panning, Zoom, cursors, automatic measurements and waveform capture. [M controls and worked examples](math.md) · [v0.1.18 English guide](FDPOS_Tedval_v0.1.18_EN.pdf) · [v0.1.18 Russian guide](FDPOS_Tedval_v0.1.18_RU.pdf) · [Earlier editions](resources.md#release-files-for-v0111)
 
-The development build adds the [USB snapshot bench test](usb-snapshot.md). Use its instructions for the local v0.2.2 image and browser client.
+The [USB display bench instructions](usb-snapshot.md) cover the v0.2.3 viewer and firmware image. A scope already running the v0.2.2 Bulk firmware can use continuous display immediately after refreshing the viewer.
 
 ## Build
 

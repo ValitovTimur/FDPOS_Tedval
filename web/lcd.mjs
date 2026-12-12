@@ -4,11 +4,10 @@ export const FRAME_BYTES = WIDTH * HEIGHT * 2;
 const fiveBit = Uint8Array.from({ length: 32 }, (_, i) => Math.round(i * 255 / 31));
 const sixBit = Uint8Array.from({ length: 64 }, (_, i) => Math.round(i * 255 / 63));
 
-export function toImageData(frame) {
+export function toImageData(frame, image = new ImageData(WIDTH, HEIGHT)) {
   if (!(frame instanceof Uint8Array) || frame.byteLength !== FRAME_BYTES) {
     throw new Error("The oscilloscope returned an incomplete RGB565 frame.");
   }
-  const image = new ImageData(WIDTH, HEIGHT);
   for (let src = 0, dest = 0; src < frame.length; src += 2, dest += 4) {
     const pixel = frame[src] | (frame[src + 1] << 8);
     image.data[dest] = fiveBit[pixel >>> 11];
