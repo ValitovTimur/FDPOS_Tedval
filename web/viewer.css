@@ -6,7 +6,11 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
-main { max-width: 1180px; margin: auto; padding: 22px clamp(14px, 4vw, 48px); }
+main {
+  --gutter: clamp(14px, 4vw, 48px);
+  max-width: max(1180px, var(--native-lcd-width, 1022px));
+  margin: auto; padding: 22px var(--gutter);
+}
 header, footer, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 header, footer { justify-content: space-between; }
 .product { color: #a4c7d7; font-size: .86rem; letter-spacing: .08em; margin: 0; font-weight: 600; }
@@ -25,12 +29,25 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 button:disabled, select:disabled { opacity: .43; cursor: default; }
 #status { margin: 18px 0 11px; font-size: .91rem; line-height: 1.5; color: #b7c8ce; }
 #status.error { color: #ffc0a8; }
+.screen-area {
+  margin-inline: calc(0px - var(--gutter));
+  overflow-x: auto;
+}
 .display {
-  position: relative; width: 100%; aspect-ratio: 1022 / 600;
-  background: #040607; outline: 1px solid #39444a;
+  position: relative; width: var(--native-lcd-width, 1022px); aspect-ratio: 1022 / 600;
+  margin-inline: auto;
+  background: #040607;
 }
 canvas[data-touch="active"] { touch-action: none; user-select: none; }
 canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+/* Compositing the intrinsic canvas avoids rounding its raster to CSS pixels
+   before the browser applies a fractional monitor scale. */
+body:not(.window-fit) .display { overflow: clip; }
+body:not(.window-fit) canvas {
+  position: absolute; top: 0; left: 0;
+  width: auto; height: auto; transform-origin: 0 0;
+  transform: scale(var(--native-lcd-scale, 1)) translateZ(0);
+}
 #placeholder {
   position: absolute; inset: 0; display: grid; place-items: center; color: #849299;
   font-size: .92rem;
@@ -60,9 +77,11 @@ body:not(.debug-on) .debug-only,
 }
 .window-fit .screen-area {
   grid-area: 1 / 1 / 2 / -1;
+  margin: 0; overflow: hidden;
   display: grid; place-items: center; container-type: size; background: #070a0c;
 }
-.window-fit .display { width: min(100cqw, calc(100cqh * 1022 / 600)); outline: 0; }
+.window-fit .display { width: min(100cqw, calc(100cqh * 1022 / 600)); margin: 0; }
+.window-fit canvas:not(.integer-scale) { image-rendering: auto; }
 .window-fit header, .window-fit .actions { display: contents; }
 .window-fit .product, .window-fit .actions > :not(#fullscreen),
 .window-fit #status:not(.error), .window-fit #summary, .window-fit #diagnostics { display: none; }

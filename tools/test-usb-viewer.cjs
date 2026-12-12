@@ -8,6 +8,7 @@ const path = require("node:path");
 const project = path.resolve(__dirname, "..");
 const runtime = path.join(project, "local/tools/simulator");
 const { chromium } = require(path.join(runtime, "playwright-core"));
+const { PNG } = require(path.join(runtime, "playwright-core/lib/utilsBundle.js"));
 
 function installTestDevice() {
   const alt = { alternateSetting: 0, interfaceClass: 255, interfaceSubclass: 70, interfaceProtocol: 1 };
@@ -218,6 +219,77 @@ async function checkFitToggle(page) {
   await page.setViewportSize(previousViewport);
 }
 
+// Compare the composited browser pixels with the unchanged LCD backing store.
+// One-pixel stripes expose columns lost to a fractional resize or translation.
+async function checkNativePixels(browser, dpr) {
+  const page = await browser.newPage({ viewport: { width: 1371, height: 980 }, deviceScaleFactor: dpr });
+  try {
+    await loadViewer(page);
+    const canvas = page.locator("#screen");
+    const source = await canvas.evaluate(el => {
+      document.querySelector("#placeholder").hidden = true;
+      const ctx = el.getContext("2d");
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, 0, el.width, el.height);
+      ctx.fillStyle = "white";
+      for (let x = 0; x < el.width; x += 2) ctx.fillRect(x, 0, 1, el.height);
+      ctx.fillStyle = "#00bfff";
+      for (let y = 0; y < el.height; y += 3) ctx.fillRect(0, y, el.width, 1);
+      return el.toDataURL().split(",")[1];
+    });
+    const original = PNG.sync.read(Buffer.from(source, "base64"));
+    assert.deepEqual([original.width, original.height], [1022, 600]);
+    for (const width of [1371, 1253]) {
+      await page.setViewportSize({ width, height: 980 });
+      const shot = PNG.sync.read(await page.screenshot({ scale: "device" }));
+      const box = await canvas.boundingBox();
+      const area = await page.locator(".screen-area").boundingBox();
+      assert.ok(Math.abs((box.x + box.width / 2) - (area.x + area.width / 2)) * dpr <= 1);
+      assert.equal(Math.round(box.width * dpr), original.width);
+      assert.equal(Math.round(box.height * dpr), original.height);
+      const left = Math.round(box.x * dpr), top = Math.round(box.y * dpr);
+      const stride = original.width * 4;
+      function matchesLcdAt(x, y) {
+        for (let row = 0; row < original.height; row++) {
+          const start = ((y + row) * shot.width + x) * 4;
+          if (!shot.data.subarray(start, start + stride).equals(original.data.subarray(row * stride, (row + 1) * stride))) return false;
+        }
+        return true;
+      }
+      // The compositor can snap the layer one physical pixel away from
+      // the rounded DOM origin. Every pixel within the candidate must match.
+      const offsets = [0, -1, 1];
+      assert.ok(offsets.some(dx => offsets.some(dy => matchesLcdAt(left + dx, top + dy))),
+        `LCD pixels changed at DPR ${dpr}, viewport ${width}`);
+    }
+
+    await page.setViewportSize({width: 611, height: 900});
+    const reachable = await canvas.evaluate(el => {
+      el.scrollIntoView({inline: "end", block: "nearest"});
+      return el.getBoundingClientRect().right <= innerWidth + 1;
+    });
+    assert.ok(reachable, "Can scroll to the native LCD's right edge");
+    assert.equal(Math.round((await canvas.boundingBox()).width * dpr), 1022);
+    await page.locator("#fullscreen").click();
+    const fitted = await canvas.boundingBox();
+    assert.ok(fitted.x >= -1 && fitted.x + fitted.width <= 612 && fitted.y + fitted.height <= 901);
+    assert.ok(Math.abs(fitted.width / fitted.height - 1022 / 600) < .003);
+    assert.equal(await canvas.evaluate(el => el.toDataURL().split(",")[1]), source);
+    await page.waitForFunction(() => getComputedStyle(document.querySelector("#screen")).imageRendering === "auto");
+    if (dpr === 1) {
+      await page.setViewportSize({ width: 1022, height: 900 });
+      await page.waitForFunction(() => getComputedStyle(document.querySelector("#screen")).imageRendering === "pixelated");
+      await page.keyboard.press("Escape");
+      const session = await page.context().newCDPSession(page);
+      await session.send("Emulation.setDeviceMetricsOverride", {
+        width: 1022, height: 900, deviceScaleFactor: 1.25, mobile: false
+      });
+      await page.waitForFunction(() => devicePixelRatio === 1.25 &&
+        Math.round(document.querySelector("#screen").getBoundingClientRect().width * devicePixelRatio) === 1022);
+    }
+  } finally { await page.close(); }
+}
+
 // This page uses Chromium's real HTTP cache. Playwright disables that cache
 // on pages which use route(), including the USB protocol tests below.
 async function checkCachedViewerUpgrade(browser) {
@@ -348,7 +420,7 @@ async function checkLiveStream(page) {
 }
 
 async function checkTouch(page, version = 3) {
-  await page.setViewportSize({ width:960, height:920 });
+  await page.setViewportSize({ width:1200, height:920 });
   const screen = page.locator("#screen");
   const stream = page.locator("#stream");
   const waitReads = () => page.waitForFunction(() => !!testUSB.deliverFrame);
@@ -397,7 +469,7 @@ async function checkTouch(page, version = 3) {
       await reset();
     }
     await page.keyboard.press("Escape");
-    await page.setViewportSize({ width:960, height:920 });
+    await page.setViewportSize({ width:1200, height:920 });
     const restored = await screen.boundingBox();
     assert.ok(Math.abs(restored.width - normal.width) < 1 && Math.abs(restored.height - normal.height) < 1);
     assert.equal(await screen.getAttribute("data-touch"), "active");
@@ -672,6 +744,7 @@ async function main() {
   });
   try {
     await checkCachedViewerUpgrade(browser);
+    for (const dpr of [1, 1.25, 1.5, 1.75, 2]) await checkNativePixels(browser, dpr);
     const page = await browser.newPage();
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));

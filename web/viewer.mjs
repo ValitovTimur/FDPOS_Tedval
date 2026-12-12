@@ -42,6 +42,29 @@ function defaultTransport(link) {
   return link.bulkEndpoint ? "bulk" : "ep0";
 }
 
+function updateFitSampling() {
+  const width = screen.parentElement.getBoundingClientRect().width * window.devicePixelRatio;
+  const multiple = Math.round(width / screen.width);
+  screen.classList.toggle("integer-scale", multiple > 0 && Math.abs(width - multiple * screen.width) < 0.1);
+}
+
+// CSS pixels can span several display pixels at desktop zoom or OS scaling.
+let lcdPixelRatio;
+function followDisplayScale() {
+  const ratio = window.devicePixelRatio;
+  if (ratio === lcdPixelRatio) return;
+  lcdPixelRatio = ratio;
+  document.documentElement.style.setProperty("--native-lcd-width", (screen.width / ratio) + "px");
+  document.documentElement.style.setProperty("--native-lcd-scale", 1 / ratio);
+  updateFitSampling();
+}
+followDisplayScale();
+window.addEventListener("resize", followDisplayScale);
+// Chromium can change DPR without resizing the viewport or firing a media-query
+// event. A stopped frame needs this check too. No layout is read for an unchanged DPR.
+setInterval(() => { if (!document.hidden) followDisplayScale(); }, 1000);
+new ResizeObserver(updateFitSampling).observe(screen.parentElement);
+
 function setWindowFit(enabled) {
   document.body.classList.toggle("window-fit", enabled);
   fit.setAttribute("aria-pressed", String(enabled));
