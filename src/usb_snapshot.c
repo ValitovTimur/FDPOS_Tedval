@@ -1,4 +1,4 @@
-/* One-shot read-only LCD snapshots over the private WebUSB bench interface.
+/* LCD snapshots and touchscreen input over the private WebUSB bench interface.
  * USB IRQ handles setup and host-paced packets. Only the UI loop copies the LCD. */
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -8,6 +8,9 @@ typedef unsigned int u32;
 #define W16(addr) (*(volatile u16 *)(addr))
 #define W32(addr) (*(volatile u32 *)(addr))
 #define FN(addr, result, ...) ((result (*)(__VA_ARGS__))(addr))
+
+extern void usb_remote_cancel(void);
+extern unsigned usb_remote_event(unsigned action, unsigned x, unsigned y);
 
 enum { USB_SNAPSHOT = 5, WIDTH = 1022, HEIGHT = 600, FRAME_BYTES = WIDTH * HEIGHT * 2,
        CHUNK = 4096, IDLE = 0, PENDING = 1, READY = 2 };
@@ -69,7 +72,7 @@ static const u8 bos[] ALIGNED = {
     0,0,3,6, MS_TOTAL & 255,MS_TOTAL >> 8,MS_VENDOR,0
 };
 struct Info { char signature[4]; u8 version,format; u16 width,height,chunk; u32 bytes; } PACKED;
-static const struct Info info ALIGNED = { {'F','D','S','S'},2,1,WIDTH,HEIGHT,CHUNK,FRAME_BYTES };
+static const struct Info info ALIGNED = { {'F','D','S','S'},3,1,WIDTH,HEIGHT,CHUNK,FRAME_BYTES };
 _Static_assert(sizeof(info)==16 && MS_TOTAL==162,"USB descriptor layout");
 
 /* State in initialized application-data region, independent of SD and profiles.
@@ -85,6 +88,7 @@ static const u8 zeros[4] ALIGNED = {0,0,0,0};
 unsigned usb_snapshot_active(void) { return USB_TYPE==USB_SNAPSHOT; }
 
 static void invalidate(void) {
+    usb_remote_cancel();
     request_id=0;
     configured=0;
     bulk_started=bulk_halted=0;
@@ -164,6 +168,7 @@ void usb_snapshot_stop(void) {
 }
 
 unsigned usb_snapshot_misc(unsigned misc) {
+    if (usb_snapshot_active() && (misc & 1u)) usb_remote_cancel(); /* bus suspend */
     if (usb_snapshot_active() && (misc & (4u|32u))) {
         if (configured) disable_bulk();
         invalidate();
@@ -322,6 +327,7 @@ void usb_snapshot_setup(const u8 *q,unsigned size) {
         break;
     case 0x010b:
         if (configured && !value && !index && !len) {
+            usb_remote_cancel();
             request_id=0; bulk_halted=0;
             flush_bulk(TX_CLEAR_TOGGLE);
             ack();return;
@@ -329,6 +335,18 @@ void usb_snapshot_setup(const u8 *q,unsigned size) {
         break;
     default:
         if (q[0]!=0xc1 || index!=INTF || !configured) break;
+        /* wIndex stays at interface zero for WinUSB. Each pointer event fits
+         * in one setup packet: phase + high y bits in bRequest, low y + x
+         * in wValue. No pixel or sequenced partial-coordinate state is shared. */
+        if (q[1] >= 0x80 && q[1] < 0xc0) {
+            unsigned x = value & 1023u;
+            unsigned y = ((q[1] & 15u) << 6) | (value >> 10);
+            if (len != 4 || x >= WIDTH || y >= HEIGHT) break;
+            reply[0] = usb_remote_event((q[1] - 0x80u) >> 4, x, y);
+            reply[1] = reply[2] = reply[3] = 0;
+            send(reply, 4, len);
+            return;
+        }
         switch (q[1]) {
         case 0x40:
             if (!value && len==sizeof(info)) {send(&info,sizeof(info),len);return;}

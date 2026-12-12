@@ -1,4 +1,5 @@
-import { chooseScope, openScope, readFrame } from "./usb-display.mjs";
+import { chooseScope, openScope, readFrame, sendTouch } from "./usb-display.mjs";
+import { ScopeTouch } from "./touch.mjs";
 import { toImageData } from "./lcd.mjs";
 
 const connect = document.querySelector("#connect");
@@ -38,11 +39,20 @@ async function endSession(session, reason, error = false) {
   if (current !== session) return;
   stopStream(session);
   current = null;
-  if (session.link) session.link.cancelled = true;
+  const release = session.touch?.close();
   closing = true;
   buttons();
   message(reason, error);
   try {
+    if (release) {
+      // Give a queued CANCEL a chance to reach a connected scope. A removed
+      // device or a stalled control read must still close the session promptly.
+      let timer;
+      try {
+        await Promise.race([release, new Promise(resolve => { timer = setTimeout(resolve, 200); })]);
+      } finally { clearTimeout(timer); }
+    }
+    if (session.link) session.link.cancelled = true;
     if (session.device.opened) await session.device.close();
   } catch {
     // The device may have been unplugged during a transfer.
@@ -74,6 +84,10 @@ connect.addEventListener("click", async () => {
     message("Opening the oscilloscope display interface…");
     session.link = await openScope(device);
     if (current !== session) return;
+    if (session.link.touch) {
+      session.touch = new ScopeTouch(screen, (phase, point) => sendTouch(session.link, phase, point),
+        error => { void endSession(session, transferError(error), true); });
+    }
     session.ready = true;
     transport.value = session.link.bulkEndpoint ? "bulk" : "ep0";
     frameNumber = 0;
@@ -96,6 +110,7 @@ function stopStream(session) {
   const run = session.stream;
   if (!run) return;
   session.stream = null;
+  session.touch?.setLive(false);
   clearInterval(run.fpsTimer);
   run.cancelPaint?.();
   fps.hidden = true;
@@ -128,7 +143,10 @@ async function drawFrame(session, path, run) {
     if (session.stream !== run) return;
   }
   ctx.putImageData(pixels, 0, 0);
-  if (run) run.drawn++;
+  if (run) {
+    run.drawn++;
+    session.touch?.setLive(true);
+  }
   placeholder.hidden = true;
   frameNumber++;
   const rate = (frame.byteLength / seconds / 1e6).toFixed(2);
@@ -178,7 +196,8 @@ stream.addEventListener("click", () => {
     run.drawn = 0;
     run.since = now;
   }, 1000);
-  message("Streaming over Bulk IN.");
+  message(session.touch ? "Streaming over Bulk IN. Click, drag or hold on the scope display."
+    : "Streaming over Bulk IN. Mouse control requires firmware v0.2.4 or later.");
   void captureFrames(session, "bulk", run);
 });
 

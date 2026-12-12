@@ -59,7 +59,7 @@ void usb_selector_draw_choices(void)
     stock_colour(THEME[1]);
     stock_text(x, top + 2 * PITCH + 12,
                start_failed ? "USB could not start. Tap to retry." :
-               active ? "USB snapshot mode is active" : "Mirroring preview: capture one screen on the PC",
+               active ? "Screen mirroring and control are active" : "View and control the screen from your PC",
                1, 2, 0);
 }
 

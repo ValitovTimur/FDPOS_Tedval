@@ -53,18 +53,31 @@ export async function openScope(device) {
   const link = { device, timedOut: false, cancelled: false };
   const info = await control(link, INFO, 0, 16);
   const version = info.getUint8(4);
-  if (info.getUint32(0, false) !== 0x46445353 || (version !== 1 && version !== 2) ||
+  if (info.getUint32(0, false) !== 0x46445353 || (version !== 1 && version !== 2 && version !== 3) ||
       info.getUint8(5) !== 1 || info.getUint16(6, true) !== WIDTH ||
       info.getUint16(8, true) !== HEIGHT || info.getUint16(10, true) !== CHUNK ||
       info.getUint32(12, true) !== FRAME_BYTES) {
     throw new Error("Unsupported scope display format. Use the viewer bundled with this firmware.");
   }
-  if (version === 2) {
+  link.touch = version === 3;
+  if (version >= 2) {
     const ep = alt.endpoints?.find(e => e.direction === "in" && e.type === "bulk");
     if (!ep) throw new Error("The scope reported Bulk support but did not expose a Bulk IN endpoint. Reconnect the scope.");
     link.bulkEndpoint = ep.endpointNumber;
   }
   return link;
+}
+
+// Each contact update fits in a single EP0 setup. WinUSB keeps wIndex = 0 for interface 0.
+export async function sendTouch(link, phase, { x, y }) {
+  if (!link.touch || !Number.isInteger(phase) || phase < 0 || phase > 3 ||
+      !Number.isInteger(x) || !Number.isInteger(y) || x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT) {
+    throw new Error("Invalid scope touch sample");
+  }
+  const reply = await control(link, 0x80 + (phase << 4) + (y >>> 6), ((y & 63) << 10) | x, 4);
+  const status = reply.getUint8(0);
+  if (status > 2) throw new Error("Invalid scope touch response");
+  return status;
 }
 
 function snapshotState(reply, token) {

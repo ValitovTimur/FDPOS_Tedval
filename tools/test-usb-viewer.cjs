@@ -45,6 +45,20 @@ function installTestDevice() {
         throw Error("Invalid control request");
       }
       test.requests.push(request);
+      if (request >= 0x80 && request < 0xc0 && test.version === 3 && length === 4) {
+        const phase = (request >>> 4) - 8;
+        const x = value & 1023;
+        const y = ((request & 15) << 6) | (value >>> 10);
+        if (x >= width || y >= height) throw Error("Scope touch is outside the LCD");
+        const code = test.touchCodes?.shift() ?? 1;
+        test.contacts.push([phase,x,y,code]);
+        if (test.holdCommand) {
+          test.holdCommand = false;
+          await new Promise(resolve => { test.acceptCommand = resolve; });
+          test.acceptCommand = null;
+        }
+        return ok([code,0,0,0]);
+      }
       if (request === 0x40 && !value && length === 16) {
         const info = new Uint8Array(16);
         info.set([70,68,83,83,test.version,1]);
@@ -66,7 +80,7 @@ function installTestDevice() {
         test.frameOpen = false;
         return ok([7,0,3,0]);
       }
-      if (request === 0x45 && test.version === 2 && value === 7 && length === 4) {
+      if (request === 0x45 && test.version >= 2 && value === 7 && length === 4) {
         test.armed = true;
         return ok([7,2,3,0]);
       }
@@ -105,7 +119,7 @@ function installTestDevice() {
   };
   usb.requestDevice = async options => {
     test.filters = options.filters;
-    alt.endpoints = test.version === 2 && test.mode !== "missing-endpoint"
+    alt.endpoints = test.version >= 2 && test.mode !== "missing-endpoint"
       ? [{ direction: "in", type: "bulk", endpointNumber: 1, packetSize: 512 }] : [];
     if (test.mode === "cancel") throw new DOMException("Cancelled", "NotFoundError");
     return device;
@@ -206,6 +220,113 @@ async function checkLiveStream(page) {
   assert.equal(await stream.isDisabled(),true);
 }
 
+async function checkTouch(page) {
+  await page.setViewportSize({ width:960, height:920 });
+  const screen = page.locator("#screen");
+  const stream = page.locator("#stream");
+  const waitReads = () => page.waitForFunction(() => !!testUSB.deliverFrame);
+  const contacts = () => page.evaluate(() => testUSB.contacts);
+  const waitPhase = phase => page.waitForFunction(p => testUSB.contacts.at(-1)?.[0] === p,phase);
+  const reset = () => page.evaluate(() => { testUSB.contacts = []; });
+  await page.evaluate(() => {
+    testUSB.version = 3; testUSB.mode = "gated"; testUSB.contacts = [];
+  });
+  await page.locator("#connect").click();
+  await page.waitForFunction(() => !document.querySelector("#stream").disabled);
+  await screen.scrollIntoViewIfNeeded();
+  let box = await screen.boundingBox();
+  const x = v => box.x + (v + .5) * box.width / 1022;
+  const y = v => box.y + (v + .5) * box.height / 600;
+  await page.mouse.click(x(250),y(100)); // Still snapshot-only, no fresh live frame.
+  await stream.click();
+  await waitReads();
+  assert.equal(await screen.getAttribute("data-touch"),null);
+  await page.evaluate(() => testUSB.deliverFrame());
+  await page.waitForFunction(() => document.querySelector("#screen").dataset.touch === "active");
+  await waitReads(); // Leave the next frame pending and still exercise control.
+  box = await screen.boundingBox();
+  assert.deepEqual(await contacts(),[]);
+  await page.mouse.click(x(252),y(77));
+  await waitPhase(2);
+  assert.deepEqual(await contacts(),[[0,252,77,1],[2,252,77,1]]);
+
+  await reset();
+  await page.mouse.move(x(500),y(130)); await page.mouse.down();
+  await page.mouse.move(box.x - 6, box.y + box.height + 4);
+  await waitPhase(1);
+  assert.deepEqual((await contacts()).at(-1),[1,0,599,1]);
+  await page.mouse.move(x(730),y(315)); await page.mouse.up();
+  await waitPhase(2);
+  assert.deepEqual((await contacts()).at(-1),[2,730,315,1]);
+
+  await reset();
+  await page.mouse.move(x(977),y(308)); await page.mouse.down();
+  await page.waitForFunction(() => testUSB.contacts.filter(c => c[0] === 1).length >= 5);
+  assert.ok((await contacts()).every(c => c[1] === 977 && c[2] === 308));
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await waitPhase(3);
+  await page.mouse.up();
+
+  await reset();
+  await page.mouse.move(x(16),y(222)); await page.mouse.down(); await waitPhase(0);
+  await page.evaluate(() => {
+    const screen = document.querySelector("#screen");
+    screen.dispatchEvent(new PointerEvent("pointercancel",{ pointerId:1, pointerType:"mouse" }));
+  });
+  await waitPhase(3); await page.mouse.up();
+  assert.deepEqual((await contacts()).map(c => c[0]),[0,3]);
+
+  await reset();
+  await page.evaluate(() => { testUSB.touchCodes = [2,1,1]; });
+  await page.mouse.click(x(164),y(35)); await waitPhase(2);
+  assert.deepEqual((await contacts()).map(c => [c[0],c[3]]),[[0,2],[0,1],[2,1]]);
+
+  await reset();
+  await page.evaluate(() => { testUSB.touchCodes = [0]; });
+  await page.mouse.click(x(164),y(35));
+  await page.mouse.click(x(190),y(37)); await waitPhase(2);
+  assert.deepEqual((await contacts()).map(c => [c[0],c[3]]),[[0,0],[0,1],[2,1]]);
+
+  await reset();
+  await page.evaluate(() => { testUSB.holdCommand = true; });
+  await page.mouse.click(x(164),y(35)); // Complete UP before USB acknowledges DOWN.
+  await page.waitForFunction(() => !!testUSB.acceptCommand);
+  await page.evaluate(() => document.querySelector("#stream").click());
+  await page.evaluate(() => testUSB.acceptCommand()); await waitPhase(3);
+  assert.deepEqual((await contacts()).map(c => c[0]),[0,3]);
+  await page.evaluate(() => testUSB.deliverFrame());
+  await page.waitForFunction(() => !document.querySelector("#capture").disabled);
+  assert.equal(await screen.getAttribute("data-touch"),null);
+  await page.mouse.click(x(10),y(20));
+  assert.equal((await contacts()).length,2);
+
+  await reset(); await stream.click(); await waitReads();
+  await page.evaluate(() => testUSB.deliverFrame());
+  await page.waitForFunction(() => document.querySelector("#screen").dataset.touch === "active");
+  await page.mouse.move(x(32),y(120)); await page.mouse.down(); await waitPhase(0);
+  await page.evaluate(() => document.querySelector("#disconnect").click());
+  await page.waitForFunction(() => !document.querySelector("#connect").disabled);
+  assert.equal((await contacts()).at(-1)[0],3);
+  assert.equal(await screen.getAttribute("data-touch"),null);
+  await page.mouse.up();
+  await page.locator("#connect").click();
+  await page.waitForFunction(() => !document.querySelector("#stream").disabled);
+  assert.equal((await contacts()).at(-1)[0],3);
+  await reset(); await stream.click(); await waitReads();
+  await page.evaluate(() => testUSB.deliverFrame());
+  await page.waitForFunction(() => document.querySelector("#screen").dataset.touch === "active");
+  await page.mouse.move(x(200),y(100)); await page.mouse.down(); await waitPhase(0);
+  await page.evaluate(() => testUSB.unplug());
+  await page.waitForFunction(() => !document.querySelector("#connect").disabled);
+  assert.equal(await screen.getAttribute("data-touch"),null);
+  await page.mouse.up();
+  const afterUnplug = await contacts();
+  await page.locator("#connect").click();
+  await page.waitForFunction(() => !document.querySelector("#stream").disabled);
+  assert.deepEqual(await contacts(),afterUnplug,"Reconnection must not replay a held contact");
+  await page.locator("#disconnect").click();
+}
+
 async function main() {
   const browser = await chromium.launch({
     executablePath: path.join(runtime, "edge/msedge.exe"), headless: true,
@@ -286,8 +407,9 @@ async function main() {
     await setMode("valid"); await connect.click(); await status("Connected."); await capture.click(); await status("Snapshot received");
     assert.match(await page.locator("#metrics").innerText(), /Frame 1.*Bulk IN/);
     await checkLiveStream(page);
+    await checkTouch(page);
     assert.deepEqual(errors, []);
-    console.log("WebUSB viewer passed · v1 EP0, v2 Bulk IN and EP0, identical RGB565, continuous frames, displayed FPS, stalled reads, stop and reconnect");
+    console.log("WebUSB viewer passed - v1 EP0, v2 Bulk IN and EP0, identical RGB565, continuous frames, displayed FPS, v3 scaled pointer, hold, drag, stop and reconnect");
   } finally { await browser.close(); }
 }
 module.exports = { loadViewer };

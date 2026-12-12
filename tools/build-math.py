@@ -31,6 +31,7 @@ USB_CODE = 0x40013000
 SLOTS = {
     ".usb_setup": (0x4006AF08, 4),
     ".usb_snapshot_frame": (0x40034780, 4),
+    ".usb_touch_sample": (0x40049954, 4),
     ".usb_snapshot_tx": (0x4006B498, 4),
     ".usb_snapshot_reset": (0x4006B2C4, 4),
     ".usb_snapshot_stall": (0x4006ADD4, 4),
@@ -154,12 +155,12 @@ def build():
     for name in asm:
         run(tool("as"), "-mcpu=cortex-a7", "--defsym", f"GB_PREFIX_COUNT={GB_COUNT}",
             "-I", ROOT / "src", "-o", name + ".o", ROOT / "src" / (name + ".S"))
-    c_files = ("measure_ui", "measure_order", "math_measure_values", "math_labels", "math_samples", "math_view", "math_body_pick", "cursor_panel", "math_cursor_values", "system_battery", "math_heat", "channel_controls", "math_config", "capture_output_data", "usb_snapshot", "usb_selector")
+    c_files = ("measure_ui", "measure_order", "math_measure_values", "math_labels", "math_samples", "math_view", "math_body_pick", "cursor_panel", "math_cursor_values", "system_battery", "math_heat", "channel_controls", "math_config", "capture_output_data", "usb_snapshot", "usb_snapshot_touch", "usb_selector")
     for name in c_files:
         # Samples use the A7's native ARM arithmetic; Thumb-1 keeps plot input
         # and markers inside their original slots and the R21 interpreter's ISA.
         isa = ("-mcpu=cortex-a7", "-marm") if name in ("measure_ui", "math_measure_values", "math_samples", "math_heat", "cursor_panel", "math_cursor_values", "capture_output_data") else ("-mcpu=arm926ej-s", "-mthumb")
-        if name in ("usb_snapshot", "usb_selector"):
+        if name in ("usb_snapshot", "usb_snapshot_touch", "usb_selector"):
             isa = ("-mcpu=arm926ej-s", "-marm")
         run(tool("gcc"), "-S", *isa, "-Os", "-ffreestanding",
             "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",

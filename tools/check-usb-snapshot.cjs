@@ -293,7 +293,7 @@ function verify() {
     probe.transfer(standard(9,1),0,"out");
     const info=get(0x40,0,16);
     assert.equal(info.toString("ascii",0,4),"FDSS");
-    assert.deepEqual([...info.subarray(4,6)],[2,1]);
+    assert.deepEqual([...info.subarray(4,6)],[3,1]);
     assert.deepEqual([info.readUInt16LE(6),info.readUInt16LE(8),info.readUInt16LE(10),info.readUInt32LE(12)],[1022,600,chunk,bytes]);
     for(const invalid of [()=>get(0x40,0,0xffff),()=>get(0x43,0,4096),()=>get(0x66,0,0)])
         stall(invalid);
@@ -404,5 +404,99 @@ function verify() {
     assert.deepEqual([disk.readUInt16LE(8),disk.readUInt16LE(10)],[0x0483,0x5720]);
     console.log("Verified private WinUSB descriptors, ordered EP0 packets, IRQ-driven bulk HS/FS packets with short tails, "+bytes+" identical frozen RGB565 bytes, SET_ADDRESS, FS/HS reporting, interrupted snapshot, timeout, unplug/reset and stock disk descriptor from the compiled image.");
 }
-module.exports={SnapshotProbe};
-if(require.main===module) verify();
+// Run the actual GT911 poll against a modeled I2C controller. The ARM image
+// still debounces time, arbitrates the two contacts, and latches native edges.
+class TouchPoll {
+    constructor(probe) {
+        this.probe = probe;
+        this.physical = null;
+        probe.cpu.hooks.set(0x400498d4, c => {
+            const [reg, addr, size] = c.r;
+            if (reg === 0x814e && size === 1) {
+                c.write(addr, this.physical ? 0x81 : 0, 1);
+            } else {
+                assert.equal(reg, 0x8150);
+                assert.equal(size, 4);
+                c.write(addr, this.physical[0], 2);
+                c.write(addr + 2, this.physical[1], 2);
+            }
+            c.r[0] = 0;
+        });
+        probe.cpu.hooks.set(0x400498c4, c => { c.r[0] = 0; });
+    }
+    poll(physical = null, elapsed = 17) {
+        const c = this.probe.cpu;
+        this.physical = physical;
+        const clock = 0x42e68cd8, touch = 0x42e68bb0;
+        c.write(clock, c.read(clock) + elapsed);
+        c.write(touch + 12, 0, 1); // The foreground dispatcher normally consumes the edge.
+        c.run(0x400498e4);
+        const b = Buffer.from(this.probe.memory.subarray(touch - base, touch - base + 20));
+        return {x:b.readUInt16LE(0), y:b.readUInt16LE(2), down:[b.readUInt16LE(4),b.readUInt16LE(6)],
+            up:[b.readUInt16LE(8),b.readUInt16LE(10)], edge:b[12], held:b[13], latch:[...b]};
+    }
+}
+
+function verifyTouch() {
+    const probe = new SnapshotProbe(), input = new TouchPoll(probe);
+    const send = (phase,x,y) => {
+        const ack = probe.transfer({...inInterface(0x80 + phase * 16 + (y >>> 6)),value:((y & 63) << 10) | x},4);
+        assert.equal(ack.length, 4);
+        assert.equal(ack.readUIntLE(1,3),0);
+        return ack[0];
+    };
+    const expectSample = (sample, edge, held, position) => {
+        assert.deepEqual([sample.edge,sample.held], [edge,held]);
+        const actual = edge === 2 ? sample.up : [sample.x,sample.y];
+        assert.deepEqual(actual, position);
+    };
+    for (const mode of [0,4]) {
+        probe.cpu.write(0x42e68d1f,mode,1);
+        expectSample(input.poll([63,240]),1,1,[63,240]);
+        expectSample(input.poll([431,201]),0,1,[431,201]);
+        expectSample(input.poll(),2,0,[431,201]);
+    }
+    probe.cpu.write(0x42e68d1f,0,1); // Exit File Sharing before starting mirroring.
+    probe.start();
+    assert.throws(() => send(0,1022,3),{name:"StallError"});
+    assert.throws(() => send(0,15,600),{name:"StallError"});
+    assert.equal(send(0,100,175),1);
+    assert.equal(send(1,655,591),1);
+    assert.equal(send(2,657,599),1);
+    assert.equal(send(0,50,200),2); // Previous unconsumed quick gesture.
+    expectSample(input.poll(),1,1,[100,175]);
+    expectSample(input.poll(),0,1,[657,599]);
+    expectSample(input.poll(),2,0,[657,599]);
+    assert.equal(send(1,50,200),0);
+    assert.equal(send(0,999,41),1);
+    expectSample(input.poll(),1,1,[999,41]);
+    const abort = input.poll([400,311]);
+    expectSample(abort,2,0,[0,0]);
+    assert.deepEqual(abort.down,[0,0],"A cancelled remote click retained its press origin");
+    assert.equal(send(0,500,280),0);
+    expectSample(input.poll([400,311]),1,1,[400,311]);
+    expectSample(input.poll([420,301]),0,1,[420,301]);
+    expectSample(input.poll(),2,0,[420,301]);
+    for (const end of ["cancel","timeout","suspend","interface","reset","unconfigure","unplug","stop"]) {
+        assert.equal(send(0,100,60),1);
+        expectSample(input.poll(),1,1,[100,60]);
+        if (end === "cancel") assert.equal(send(3,100,60),1);
+        if (end === "timeout") probe.tick(1501);
+        if (end === "suspend") probe.call("usb_snapshot_misc",[1]);
+        if (end === "interface") probe.transfer({...standard(11),recipient:"interface"},0,"out");
+        if (end === "reset") probe.reset();
+        if (end === "unconfigure") probe.transfer(standard(9,0),0,"out");
+        if (end === "unplug") probe.call("usb_snapshot_misc",[0x20]);
+        if (end === "stop") probe.stop();
+        expectSample(input.poll(),2,0,[0,0]);
+        assert.equal(input.poll().edge,0);
+        if (["reset","unconfigure","unplug"].includes(end)) {
+            probe.reset();
+            probe.transfer(standard(9,1),0,"out");
+        }
+    }
+    console.log("Compiled GT911 and USB handlers: physical touch in scope and File Sharing, quick press/drag/release, local priority, stale input, coordinate bounds, cancel, expiry, reset, unconfigure, unplug and stop.");
+}
+
+module.exports={SnapshotProbe,TouchPoll};
+if(require.main===module) { verifyTouch(); verify(); }

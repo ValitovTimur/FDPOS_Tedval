@@ -8,7 +8,7 @@
 
 ## Firmware and illustrated guides
 
-The [v0.2.3 USB display viewer](docs/usb-snapshot.md) shows the live oscilloscope screen and its measured display rate in a desktop browser. Connect the scope, choose **Bulk IN** and click **Start stream**. Operate the touchscreen while watching the traces on the PC. The viewer works with the v0.2.2 Bulk firmware already on the instrument. [USB screen mirroring](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
+With the [v0.2.4 USB display viewer and firmware](docs/usb-snapshot.md), you can operate the oscilloscope from its live image in a desktop browser. Connect, choose **Bulk IN** and click **Start stream**. Click to open a menu, drag a channel marker or hold the channel selector to choose the Math scale. Scopes with v0.2.2 or v0.2.3 firmware support live video and local touchscreen operation. [USB screen mirroring](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
 
 | Version | Firmware | Illustrated guides |
 | --- | --- | --- |

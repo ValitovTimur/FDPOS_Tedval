@@ -1,21 +1,31 @@
 # USB display preview for the DPOS350P
 
-**v0.2.3** adds continuous display over USB Bulk IN. The browser requests complete LCD frames in sequence, including menus, traces and the bottom bar. **Get frame** still captures a single screen over Bulk IN or EP0. The full image is 1022 × 600 pixels, two bytes per pixel (RGB565), or **1,226,400 bytes** per request. Operate the scope using its touchscreen. [USB screen mirroring and control project](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
+**v0.2.4** adds browser pointer control to the continuous USB Bulk IN display. The browser requests complete LCD frames in sequence, including menus, traces and the bottom bar. **Get frame** still captures a single screen over Bulk IN or EP0. The full image is 1022 × 600 pixels, two bytes per pixel (RGB565), or **1,226,400 bytes** per request. With the live view running, mouse presses, drags and holds use the same controls as the instrument touchscreen. [USB screen mirroring and control project](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
 
-On v0.2.0, Windows read the product name but could not find a compatible driver. v0.2.1 corrected the WinUSB descriptor. The owner then captured a complete frame in Opera on Windows: **USB High Speed, 0.66 s, 1.86 MB/s** over EP0 (frame 6). Windows used WinUSB through a libwdi INF on that PC. On the next Bulk build, individual hardware captures in RUN took 0.06 and 0.10 s over Bulk IN and 0.68 s over EP0. Sustained hardware FPS and installation with only the Windows inbox driver remain to be tested. [Hardware review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/15)
+On v0.2.0, Windows read the product name but could not find a compatible driver. v0.2.1 corrected the WinUSB descriptor. The owner then captured a complete frame in Opera on Windows: **USB High Speed, 0.66 s, 1.86 MB/s** over EP0 (frame 6). Windows used WinUSB through a libwdi INF on that PC. On the next Bulk build, individual hardware captures in RUN took 0.06 and 0.10 s over Bulk IN and 0.68 s over EP0. With the v0.2.3 viewer the owner observed **6–15 displayed FPS** during continuous transfer and confirmed that the instrument touchscreen remained responsive. Windows inbox-only driver installation is still pending. [Hardware review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/15)
 
 ## Connect the viewer
 
-1. If your scope already runs v0.2.2, proceed directly to the viewer. Otherwise, install the v0.2.3 bench ISO from `build/math/flash/FDPOS_Tedval_v0_2_3.iso` using the [usual update procedure](firmware.md#installation). Keep the underscores in the filename. The [v0.1.18 ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso) restores the previous release.
+1. For mouse control, install the v0.2.4 bench ISO from `build/math/flash/FDPOS_Tedval_v0_2_4.iso` using the [usual update procedure](firmware.md#installation). Keep the underscores in the filename. The [v0.1.18 ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso) restores the previous release.
 2. From the project root, run `.\tools\serve-usb-viewer.ps1`. Open **http://127.0.0.1:8765/** in desktop Opera, Chrome or Edge. The launcher uses the project copy of Python, serves only the viewer directory and listens on the loopback interface. Stop the server with Ctrl+C.
 3. On the scope open **System → USB connect → Screen Mirroring and Control**. The instrument returns to its normal screen. Reopen the same menu to confirm the button now reads **Stop mirroring**, then tap **Return** to keep the session active. Plug it into the PC with a data-capable USB cable. If the viewer was already open, refresh it with **Ctrl+F5**. Click **Connect** and select the scope in the browser picker.
-4. Select **Bulk IN** and click **Start stream**. Leave the viewer visible and drag a channel marker up and down on the scope. Read the **FPS** below the picture while the marker moves. The counter measures complete frames drawn to the browser canvas per elapsed second.
+4. Select **Bulk IN** and click **Start stream**. Once the first live frame appears, click **Function** inside the picture. Click the grid to close the menu and drag a channel marker on the left with the primary mouse button. To check a hold, turn Math on, then hold **CH1** or **CH2** between **+** and **−** on the right for one second to select **M**. Read the **FPS** below the picture while the marker moves. With v0.2.2 or v0.2.3 installed, the updated viewer can still stream the picture. Those firmware versions accept touches only on the instrument. The counter measures complete frames drawn to the browser canvas per elapsed second.
 5. Click **Stop stream** to keep the last picture on screen. Switching to another tab also stops the stream. Return to the viewer and use **Start stream** to resume. To compare individual transfers, freeze acquisition on the instrument and use **Get frame** with **Bulk IN** and **EP0 (control)** on the same screen. The time shown for one snapshot ends before canvas rendering.
 6. To end the test, click **Disconnect** in the browser. On the instrument, reopen **System → USB connect** and tap **Stop mirroring**. Use **File Sharing** to mount the ordinary scope drive. For an update, copy the ISO, eject the drive and power-cycle as usual.
 
 The prototype uses the shared private-test USB ID **1209:0001**. Other development devices may share that ID. The viewer also checks the interface and the firmware signature. Use this build on the development bench. A publicly distributed version needs an assigned device identity. [Test PID terms](https://pid.codes/1209/0001/)
 
-Bench ISO SHA-256: `c6664803bb1f6ffae9413f6e85f0f4cd7575acff16ac3c1956d0e8c41fe5b37b`.
+Bench ISO SHA-256: `3bbacb618d9e36f35feeb35b59ccfe155428cce83c8a1bfde15bb4354991588a`.
+
+## Control the scope with the mouse
+
+After the first live frame, click or hold the left mouse button anywhere you would touch the physical screen. To drag, press on the marker and move the mouse while holding the button. A touch on the instrument takes priority if both are used together. If the browser loses focus during a press, the viewer cancels the gesture.
+
+| Click **Function**, then switch **Math** on | Drag **M**, hold the channel selector at right, then click **+** |
+| --- | --- |
+| ![Scope LCD with Function open and Math enabled from the viewer](evidence/v0.2.4/remote-function.png) | ![Scope LCD with the Math marker moved and M selected between the right-hand scale buttons](evidence/v0.2.4/remote-math-scale.png) |
+
+These are LCD frames received by the browser from the simulator. The test moved M by 64 pixels while the mouse was held, checked that both source markers stayed in place, then changed the Math scale. The physical-scope check tracks responsiveness and FPS during a drag. [Hardware checklist](https://github.com/ValitovTimur/FDPOS_Tedval/issues/15)
 
 ## Continuous display in the simulator
 
@@ -61,6 +71,7 @@ Run these commands from the prepared project root.
 & .\local\tools\simulator\node\node.exe tools/test-usb-selector.cjs
 & .\local\tools\simulator\node\node.exe tools/test-usb-viewer.cjs
 & .\local\tools\simulator\node\node.exe tools/test-usb-snapshot-e2e.cjs
+& .\local\tools\simulator\node\node.exe tools/test-usb-touch.cjs
 ```
 
 The simulator can exercise the patched ARM firmware, the native menu and the browser decoder. Windows driver selection, the electrical USB connection, actual transfer time and the effect on live acquisition require the physical scope.

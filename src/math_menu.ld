@@ -3,6 +3,7 @@
 SECTIONS {
   .usb_setup 0x4006af08 : { *(.usb_setup) }
   .usb_snapshot_frame 0x40034780 : { *(.usb_snapshot_frame) }
+  .usb_touch_sample 0x40049954 : { *(.usb_touch_sample) }
   .usb_snapshot_tx 0x4006b498 : { *(.usb_snapshot_tx) }
   .usb_snapshot_reset 0x4006b2c4 : { *(.usb_snapshot_reset) }
   .usb_snapshot_stall 0x4006add4 : { *(.usb_snapshot_stall) }
