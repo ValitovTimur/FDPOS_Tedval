@@ -45,6 +45,11 @@ async function readLcd(browser) {
     await idle();
     await tap(157,24); await tap(440,260); await tap(875,92); // Math on, then return to the grid
     await drag(300,379);
+    const running=await worker.evaluate(() => ({
+      stopped:panel.cpu.read(SYS + 0x3c, 1),
+      pixels:new Uint8Array(panel.cpu.m.buffer, LCD - RAM, W * H * 2).toBase64()
+    }));
+    assert.equal(running.stopped,0,"The dynamic test scene must be captured in RUN");
     await tap(987,34); await tap(157,24); // STOP, then open Function over the three traces
     const shot = await worker.evaluate(() => {
       const cpu = panel.cpu;
@@ -75,7 +80,7 @@ async function readLcd(browser) {
     const moved = await readGrid();
     assert.ok(!grid.equals(front), "Closing Function should change the LCD");
     assert.ok(!moved.equals(grid), "Dragging the trace should change the LCD");
-    return { front, liveFrames: [front, grid, moved], expectedCRC };
+    return { front, liveFrames: [front, grid, moved, Buffer.from(running.pixels,"base64")], expectedCRC };
   } finally { await page.close(); }
 }
 
@@ -123,6 +128,7 @@ function watchLiveDraws(encoded) {
   const ctx = canvas.getContext("2d");
   const draw = ctx.putImageData.bind(ctx);
   const audit = window.liveDraws = { count: 0, mismatch: null };
+  window.endDrawAudit = () => { ctx.putImageData = draw; };
   ctx.putImageData = (...args) => {
     draw(...args);
     const expected = frames[Math.min(audit.count++, frames.length - 1)];
@@ -164,7 +170,7 @@ async function main() {
         return probe.transferBulk(number, length).toString("base64");
       });
       await viewer.exposeFunction("armUsbIn", async (setup, length) => {
-        if (setup.request === 0x41) {
+        if (setup.request === 0x41 || setup.request === 0x46) {
           assert.equal(capturing,false,"Overlapping snapshot generations");
           capturing = true;
           if (live) probe.setPixels(liveFrames[Math.min(liveBegins++, liveFrames.length - 1)]);
@@ -182,45 +188,68 @@ async function main() {
       await viewer.locator("#connect").click();
       const transport = viewer.locator("#transport");
       assert.equal(await transport.inputValue(), "bulk");
-      for (const [mode, label] of [["bulk","Bulk IN"], ["ep0","EP0"]]) {
+      const screen=viewer.locator("#screen"), stream=viewer.locator("#stream");
+      const modes=[["bulk","Bulk IN · Raw"],["ep0","EP0"],["lossless","Bulk IN · Lossless"]];
+      for (const [mode,label] of modes) {
+        const previous=bulkLengths.length;
         await transport.selectOption(mode);
         await viewer.locator("#capture").click();
         await viewer.waitForFunction(label => document.querySelector("#metrics").textContent.includes(label) ||
           document.querySelector("#status").classList.contains("error"), label, {timeout:90000});
         assert.match(await viewer.locator("#status").innerText(), /^Snapshot received/);
-        const screen = viewer.locator("#screen");
-        assert.ok((await readCanvas565(screen)).equals(front), label + " differs from the simulator RGB565 scanout");
-        assert.deepEqual(bulkLengths,[front.length]);
-        assert.equal(nReads, mode === "bulk" ? 0 : 300);
-        if (mode === "bulk") {
-          await saveCanvas(screen, "received-lcd.png");
-          await viewer.screenshot({path:path.join(output, "browser-viewer.png")});
+        assert.ok((await readCanvas565(screen)).equals(front),label+" differs from the frozen simulator scanout");
+        if (mode==="ep0") {
+          assert.equal(bulkLengths.length,previous);
+          assert.equal(nReads,300);
+        } else {
+          assert.equal(bulkLengths.length,previous+1);
+          const length=bulkLengths.at(-1);
+          assert.ok(mode==="bulk" ? length===front.length : length>0 && length<front.length);
+          if (mode==="bulk") await saveCanvas(screen,"received-lcd.png");
+          await viewer.screenshot({path:path.join(output,mode==="bulk" ? "browser-viewer.png" : "lossless-menu.png")});
+          console.log(label+" on the frozen menu: "+length+" wire bytes for "+front.length+" RGB565 bytes.");
         }
       }
-      console.log(`Simulated end-to-end: ISO ${expectedCRC}, ${WIDTH*HEIGHT} RGB565 pixels identical via one Bulk IN read and ${nReads} control reads`);
-      await transport.selectOption("bulk");
-      await viewer.evaluate(watchLiveDraws, liveFrames.map(frame => frame.toString("base64")));
-      const stream = viewer.locator("#stream");
-      live = true;
-      await stream.click();
-      await viewer.waitForFunction(count =>
-        (window.liveDraws.count >= count && parseFloat(document.querySelector("#fps").textContent) > 0) ||
-          document.querySelector("#status").classList.contains("error"), liveFrames.length, {timeout:90000});
-      assert.equal(await viewer.locator("#status").evaluate(el => el.classList.contains("error")),false,
-        await viewer.locator("#status").innerText());
-      await viewer.screenshot({path:path.join(output,"live-viewer.png")});
-      await stream.click();
-      await viewer.waitForFunction(() => !document.querySelector("#capture").disabled);
-      live = false;
-      const audit = await viewer.evaluate(() => window.liveDraws);
-      assert.deepEqual(audit.mismatch,null,"Stream drew a frame that differs from its firmware scanout");
-      assert.ok(audit.count >= liveFrames.length && audit.count <= liveBegins);
-      assert.equal(capturing,false,"A snapshot is still active after Stop stream");
-      assert.equal(nReads,300,"Stream used EP0 for pixel data");
-      assert.ok(bulkLengths.slice(1).length >= audit.count);
-      assert.ok(bulkLengths.every(size => size === front.length));
-      console.log("Continuous Bulk IN: " + audit.count + " displayed frames matched in order, " +
-        liveFrames.length + " distinct LCD scanouts, FPS visible, no overlapping generations");
+      console.log("ISO "+expectedCRC+" matched all "+(WIDTH*HEIGHT)+" menu pixels via raw, lossless and EP0.");
+      for (const mode of ["bulk","lossless"]) {
+        await transport.selectOption(mode);
+        await viewer.evaluate(watchLiveDraws, liveFrames.map(frame => frame.toString("base64")));
+        liveBegins=0;
+        live=true;
+        const previous=bulkLengths.length;
+        await stream.click();
+        await viewer.waitForFunction(count =>
+          (window.liveDraws.count>=count && parseFloat(document.querySelector("#fps").textContent)>0) ||
+          document.querySelector("#status").classList.contains("error"),liveFrames.length,{timeout:90000});
+        assert.equal(await viewer.locator("#status").evaluate(el=>el.classList.contains("error")),false,
+          await viewer.locator("#status").innerText());
+        await viewer.screenshot({path:path.join(output,mode==="bulk" ? "live-viewer.png" : "lossless-live.png")});
+        await stream.click();
+        await viewer.waitForFunction(()=>!document.querySelector("#capture").disabled);
+        live=false;
+        if(mode==="lossless") await viewer.screenshot({path:path.join(output,"lossless-comparison.png")});
+        const audit=await viewer.evaluate(()=>{window.endDrawAudit();return window.liveDraws;});
+        const lengths=bulkLengths.slice(previous);
+        assert.equal(audit.mismatch,null,mode+" displayed a frame that differs from its firmware scanout");
+        assert.ok(audit.count>=liveFrames.length && audit.count<=liveBegins);
+        assert.equal(capturing,false,"A snapshot is still active after Stop stream");
+        assert.equal(nReads,300,"Stream used EP0 for pixel data");
+        assert.ok(lengths.length>=audit.count);
+        assert.ok(lengths.every(size=>mode==="bulk" ? size===front.length : size>0 && size<front.length));
+        console.log(mode+" live: "+audit.count+" displayed frames matched in order. Payloads for the open menu, grid, dragged M and RUN: "+
+          lengths.slice(0,liveFrames.length).join(", ")+" B.");
+      }
+      // Incompressible alternating pixels request lossless mode but travel as raw.
+      const alternating=Buffer.alloc(front.length);
+      for(let off=0;off<alternating.length;off+=4) alternating.writeUInt32LE(0x07e0f81f,off);
+      probe.setPixels(alternating);
+      await viewer.locator("#capture").click();
+      await viewer.waitForFunction(()=>document.querySelector("#metrics").textContent.includes("raw fallback") ||
+        document.querySelector("#status").classList.contains("error"),null,{timeout:90000});
+      assert.match(await viewer.locator("#status").innerText(),/^Snapshot received/);
+      assert.equal(bulkLengths.at(-1),front.length);
+      assert.ok((await readCanvas565(screen)).equals(alternating),"Raw fallback differs from its simulator scanout");
+      console.log("The lossless viewer also received an incompressible frame, displayed raw fallback and restored every pixel.");
       await viewer.locator("#disconnect").click();
     } finally { probe.stop(); }
   } finally { await browser.close(); }

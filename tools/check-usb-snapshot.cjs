@@ -293,7 +293,7 @@ function verify() {
     probe.transfer(standard(9,1),0,"out");
     const info=get(0x40,0,16);
     assert.equal(info.toString("ascii",0,4),"FDSS");
-    assert.deepEqual([...info.subarray(4,6)],[3,1]);
+    assert.deepEqual([...info.subarray(4,6)],[4,1]);
     assert.deepEqual([info.readUInt16LE(6),info.readUInt16LE(8),info.readUInt16LE(10),info.readUInt32LE(12)],[1022,600,chunk,bytes]);
     for(const invalid of [()=>get(0x40,0,0xffff),()=>get(0x43,0,4096),()=>get(0x66,0,0)])
         stall(invalid);
@@ -498,5 +498,130 @@ function verifyTouch() {
     console.log("Compiled GT911 and USB handlers: physical touch in scope and File Sharing, quick press/drag/release, local priority, stale input, coordinate bounds, cancel, expiry, reset, unconfigure, unplug and stop.");
 }
 
+// Read the actual endpoint payload and independently expand its RGB565 packets.
+// Synthetic patterns exercise literal and repeat lengths across row and USB boundaries.
+function unpackRle(payload) {
+    const out=Buffer.alloc(bytes);
+    let at=0, written=0;
+    while (at<payload.length) {
+        const tag=payload[at++], count=(tag&127)+1;
+        const span=count*2, input=(tag&128)?2:span;
+        assert.ok(at+input<=payload.length && written+span<=out.length,"Invalid RLE packet bounds");
+        if (tag&128) out.fill(payload.subarray(at,at+2),written,written+span);
+        else payload.copy(out,written,at,at+span);
+        at+=input;
+        written+=span;
+    }
+    assert.equal(written,out.length,"RLE output did not fill the display");
+    return out;
+}
+
+function verifyLossless() {
+    const probe=new SnapshotProbe();
+    probe.start();
+    const get=(request,value,length)=>probe.transfer({...inInterface(request),value},length);
+    const stall=fn=>assert.throws(fn,{name:"StallError"});
+    const count=bytes/2, noise=Buffer.alloc(bytes);
+    let seed=0x9e3779b9;
+    for (let i=0;i<bytes;i+=2) {
+        seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;
+        noise.writeUInt16LE(seed&65535,i);
+    }
+    const alternating=Buffer.alloc(bytes);
+    for(let i=0;i<bytes;i+=4) alternating.writeUInt32LE(0x07e0f81f,i);
+    const mixed=Buffer.alloc(bytes,0x6a);
+    const lengths=[1,2,3,127,128,129,255,256,257,1021,1022,1023];
+    let position=0;
+    for(let n=0;position<count;n++) {
+        const end=Math.min(count,position+lengths[n%lengths.length]);
+        for(let i=position;i<end;i++)
+            mixed.writeUInt16LE(n%2 ? (i+n)&65535 : (n*911)&65535,2*i);
+        position=end;
+    }
+    const exact=Buffer.alloc(bytes);
+    for (let i=0;i<count;i++) exact.writeUInt16LE(Math.floor(i*5120/count)%2 ? 0xf81f : 0x07e0,2*i);
+    const cases=[
+        ["constant",Buffer.alloc(bytes,0x53),1],["mixed",mixed,1],
+        ["5120 runs",exact,1],["alternating",alternating,0],["noise",noise,0]
+    ];
+    const slot=frozen-base;
+    const validCanary=Buffer.alloc(32,0xc3);
+    const stats=[];
+    let previous=0;
+    for(const [name,source,codec] of cases) {
+        probe.memory.set(validCanary,slot-32);
+        probe.memory.set(validCanary,slot+bytes);
+        probe.setPixels(source);
+        const id=get(0x46,0,4)[0];
+        assert.notEqual(id,previous);
+        assert.equal(get(0x42,id,4)[1],2);
+        // Changing the next scanout cannot change an already prepared frame.
+        probe.setPixels(Buffer.alloc(bytes,0x99));
+        stall(()=>get(0x47,previous,8));
+        stall(()=>get(0x47,id,7));
+        const meta=get(0x47,id,8), length=meta.readUInt32LE(4);
+        assert.deepEqual([...meta.subarray(0,4)],[id,codec,0,0]);
+        assert.ok(length>0 && (codec?length<bytes:length===bytes));
+        stall(()=>get(0x43,id<<9,chunk));
+        get(0x45,id,4);
+        const payload=probe.transferBulk(1,length);
+        assert.equal(payload.length,length);
+        assert.equal(probe.bulk.packet,null,"Unexpected packet beyond the advertised length");
+        const recovered=codec ? unpackRle(payload) : payload;
+        assert.ok(recovered.equals(source),name+" changed RGB565 pixels");
+        for (const where of [slot-32,slot+bytes])
+            assert.ok(validCanary.equals(probe.memory.subarray(where,where+32)),name+" overran the frozen frame");
+        get(0x44,id,4);
+        stall(()=>get(0x47,id,8));
+        previous=id;
+        stats.push(name+" "+length+" B");
+    }
+    // A replacement plain BEGIN and a bus reset each discard queued compressed bytes.
+    probe.setPixels(mixed);
+    const rle=get(0x46,0,4)[0];
+    get(0x45,rle,4);
+    assert.ok(probe.bulk.packet);
+    const raw=get(0x41,0,4)[0];
+    assert.equal(probe.bulk.packet,null);
+    stall(()=>get(0x47,rle,8)); stall(()=>get(0x47,raw,8));
+    get(0x45,raw,4);
+    assert.ok(probe.transferBulk(1,bytes).equals(mixed));
+    // Replace an adaptive request halfway through its compiled encoder. Execute
+    // the setup ISR on a separate register bank, preserving the model's shared
+    // stack just as in the interrupted raw-copy regression.
+    const old=get(0x46,0,4)[0];
+    const cpu=probe.cpu, read=cpu.read, setupAddress=0x43510000;
+    function interrupt(request,value) {
+        const saved=probe.memory.slice(0x3eff000,0x3f00000);
+        const irq=new cpu.constructor(cpu.m,cpu.hooks);
+        probe.memory.set([0xc1,request,value,0,0,0,4,0],setupAddress-base);
+        probe.parts=[];
+        irq.run(probe.symbols.get("usb_snapshot_setup"),[setupAddress,8]);
+        probe.memory.set(saved,0x3eff000);
+        return Buffer.concat(probe.parts);
+    }
+    let replacement=0;
+    cpu.read=function(address,size) {
+        if(!replacement && address>=front+bytes/2 && address<front+bytes)
+            replacement=interrupt(0x41,0)[0];
+        return read.call(this,address,size);
+    };
+    try { probe.call("usb_snapshot_poll"); } finally { cpu.read=read; }
+    assert.ok(replacement && replacement!==old,"No replacement inside the encoder");
+    assert.equal(interrupt(0x42,replacement)[1],1,"Old encode marked a newer raw frame ready");
+    probe.setPixels(noise);
+    get(0x45,replacement,4);
+    assert.ok(probe.transferBulk(1,bytes).equals(noise));
+    probe.setPixels(mixed);
+    const resetId=get(0x46,0,4)[0];
+    get(0x45,resetId,4);
+    probe.reset();
+    assert.equal(probe.bulk.packet,null);
+    probe.transfer(standard(9,1),0,"out");
+    stall(()=>get(0x47,resetId,8));
+    probe.stop();
+    console.log("Compiled adaptive Bulk round trips: "+stats.join(", ")+". Bounds, snapshot isolation, replacement and reset passed.");
+}
+
 module.exports={SnapshotProbe,TouchPoll};
-if(require.main===module) { verifyTouch(); verify(); }
+if(require.main===module) { verifyTouch(); verify(); verifyLossless(); }

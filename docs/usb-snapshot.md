@@ -1,21 +1,45 @@
 # USB display preview for the DPOS350P
 
-**v0.2.4** adds browser pointer control to the continuous USB Bulk IN display. The browser requests complete LCD frames in sequence, including menus, traces and the bottom bar. **Get frame** still captures a single screen over Bulk IN or EP0. The full image is 1022 × 600 pixels, two bytes per pixel (RGB565), or **1,226,400 bytes** per request. With the live view running, mouse presses, drags and holds use the same controls as the instrument touchscreen. [USB screen mirroring and control project](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
+**v0.2.5** adds lossless compression to the live USB display. Choose raw or compressed Bulk in the same browser session. Both modes show the current 1022 × 600 RGB565 screen and accept the same mouse gestures. Each frame decodes independently. **Get frame** captures a single screen. [USB screen mirroring and control project](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
 
-On v0.2.0, Windows read the product name but could not find a compatible driver. v0.2.1 corrected the WinUSB descriptor. The owner then captured a complete frame in Opera on Windows: **USB High Speed, 0.66 s, 1.86 MB/s** over EP0 (frame 6). Windows used WinUSB through a libwdi INF on that PC. On the next Bulk build, individual hardware captures in RUN took 0.06 and 0.10 s over Bulk IN and 0.68 s over EP0. With the v0.2.3 viewer the owner observed **6–15 displayed FPS** during continuous transfer and confirmed that the instrument touchscreen remained responsive. Windows inbox-only driver installation is still pending. [Hardware review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/15)
+On v0.2.0, Windows read the product name but could not find a compatible driver. v0.2.1 corrected the WinUSB descriptor. The owner then captured a complete frame in Opera on Windows: **USB High Speed, 0.66 s, 1.86 MB/s** over EP0 (frame 6). Windows used WinUSB through a libwdi INF on that PC. On the next Bulk build, individual hardware captures in RUN took 0.06 and 0.10 s over Bulk IN and 0.68 s over EP0. With the v0.2.3 viewer the owner observed **6–15 displayed FPS** during continuous transfer and confirmed that the instrument touchscreen remained responsive. On v0.2.4 the owner confirmed that a trace followed the mouse until release, holding CH worked and raw Bulk still delivered around **6–15 FPS**. Windows inbox-only driver installation is still pending. [Hardware review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/15)
 
 ## Connect the viewer
 
-1. For mouse control, install the v0.2.4 bench ISO from `build/math/flash/FDPOS_Tedval_v0_2_4.iso` using the [usual update procedure](firmware.md#installation). Keep the underscores in the filename. The [v0.1.18 ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso) restores the previous release.
+1. For the lossless comparison, install the v0.2.5 bench ISO from `build/math/flash/FDPOS_Tedval_v0_2_5.iso` using the [usual update procedure](firmware.md#installation). Keep the underscores in the filename. The [v0.1.18 ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso) restores the previous release.
 2. From the project root, run `.\tools\serve-usb-viewer.ps1`. Open **http://127.0.0.1:8765/** in desktop Opera, Chrome or Edge. The launcher uses the project copy of Python, serves only the viewer directory and listens on the loopback interface. Stop the server with Ctrl+C.
 3. On the scope open **System → USB connect → Screen Mirroring and Control**. The instrument returns to its normal screen. Reopen the same menu to confirm the button now reads **Stop mirroring**, then tap **Return** to keep the session active. Plug it into the PC with a data-capable USB cable. If the viewer was already open, refresh it with **Ctrl+F5**. Click **Connect** and select the scope in the browser picker.
-4. Select **Bulk IN** and click **Start stream**. Once the first live frame appears, click **Function** inside the picture. Click the grid to close the menu and drag a channel marker on the left with the primary mouse button. To check a hold, turn Math on, then hold **CH1** or **CH2** between **+** and **−** on the right for one second to select **M**. Read the **FPS** below the picture while the marker moves. With v0.2.2 or v0.2.3 installed, the updated viewer can still stream the picture. Those firmware versions accept touches only on the instrument. The counter measures complete frames drawn to the browser canvas per elapsed second.
+4. Select **Bulk IN · Raw** or **Bulk IN · Lossless** and click **Start stream**. Once the first live frame appears, click **Function** inside the picture. Click the grid to close the menu and drag a channel marker on the left with the primary mouse button. To check a hold, turn Math on, then hold **CH1** or **CH2** between **+** and **−** on the right for one second to select **M**. Read the **FPS** below the picture while the marker moves. With v0.2.2 or v0.2.3 installed, the updated viewer can still stream the picture. Those firmware versions accept touches only on the instrument. The counter measures complete frames drawn to the browser canvas per elapsed second.
 5. Click **Stop stream** to keep the last picture on screen. Switching to another tab also stops the stream. Return to the viewer and use **Start stream** to resume. To compare individual transfers, freeze acquisition on the instrument and use **Get frame** with **Bulk IN** and **EP0 (control)** on the same screen. The time shown for one snapshot ends before canvas rendering.
 6. To end the test, click **Disconnect** in the browser. On the instrument, reopen **System → USB connect** and tap **Stop mirroring**. Use **File Sharing** to mount the ordinary scope drive. For an update, copy the ISO, eject the drive and power-cycle as usual.
 
 The prototype uses the shared private-test USB ID **1209:0001**. Other development devices may share that ID. The viewer also checks the interface and the firmware signature. Use this build on the development bench. A publicly distributed version needs an assigned device identity. [Test PID terms](https://pid.codes/1209/0001/)
 
-Bench ISO SHA-256: `3bbacb618d9e36f35feeb35b59ccfe155428cce83c8a1bfde15bb4354991588a`.
+Bench ISO SHA-256: `fba58585686690a4f5c26bbe40df159f276f616c8e3a0e08d142aec76fbe9e81`.
+
+## Compare raw and lossless Bulk on the instrument
+
+1. Stop acquisition on a screen with visible traces. In **Bulk IN · Raw**, click **Get frame**. Repeat in **Bulk IN · Lossless** with the same scope settings and cable. Compare the menu edges, text, trace colors and displayed payload bytes. Every raw frame carries 1,226,400 bytes.
+2. Resume acquisition. Start **Bulk IN · Raw** and drag the same trace for about 15 seconds. Stop the stream and record the average FPS and average bytes per frame. Run the same 15-second gesture sequence in **Bulk IN · Lossless**. Repeat with the order reversed if the results fluctuate.
+3. For each run, note any lag between the mouse and the trace on the instrument. The ratio compares the raw size with the actual USB pixel payload. Throughput and frame rate on the instrument also depend on encoding, screen capture, USB transfer and browser rendering.
+
+Lossless encoding groups consecutive identical RGB565 pixels. It keeps all original 16-bit pixel values, including the colors in Color temperature mode. If encoding would reach the raw frame size, the scope sends that frame raw. The next frame makes its own choice.
+
+![Viewer after stopping both streams with the last frame and separate raw and lossless averages below](evidence/v0.2.5/lossless-comparison.png)
+
+The two rows below the picture keep the most recent run for each mode until the next connection. The screenshot above uses a simulated USB controller, so use the FPS rows on your own scope for the speed comparison.
+
+### How many bytes does the scope send?
+
+The same v0.2.5 firmware and browser decoder replayed all 51 [archived scope screenshots](evidence/hardware/v0.1.17/) through raw and lossless Bulk in the simulator. Every RGB565 byte from both paths matched its source. Payloads ranged from **86,344 to 189,524 bytes**. The median was **109,281 bytes**, or **11.22× smaller** than a raw frame. These sizes describe this set of screens. The instrument test measures the time to display them.
+
+| Archived screen | Raw payload | Lossless payload |
+| --- | ---: | ---: |
+| [Three traces](evidence/hardware/v0.1.17/25.png) | 1,226,400 B | 130,785 B |
+| [Function and Math options](evidence/hardware/v0.1.17/55.png) | 1,226,400 B | 108,088 B |
+| [Zoom, cursors and all 36 measurements](evidence/hardware/v0.1.17/71.png) | 1,226,400 B | 183,684 B |
+
+An additional test supplied a pseudo-random RGB565 screen and an alternating two-color pattern. Both used the automatic raw fallback and arrived byte for byte intact.
 
 ## Control the scope with the mouse
 
@@ -25,7 +49,7 @@ After the first live frame, click or hold the left mouse button anywhere you wou
 | --- | --- |
 | ![Scope LCD with Function open and Math enabled from the viewer](evidence/v0.2.4/remote-function.png) | ![Scope LCD with the Math marker moved and M selected between the right-hand scale buttons](evidence/v0.2.4/remote-math-scale.png) |
 
-These are LCD frames received by the browser from the simulator. The test moved M by 64 pixels while the mouse was held, checked that both source markers stayed in place, then changed the Math scale. The physical-scope check tracks responsiveness and FPS during a drag. [Hardware checklist](https://github.com/ValitovTimur/FDPOS_Tedval/issues/15)
+These are LCD frames received by the browser from the simulator. The test moved M by 64 pixels while the mouse was held, checked that both source markers stayed in place, then changed the Math scale. On a physical DPOS350P the owner confirmed continuous drag through release, long-press selection and about 6–15 FPS on raw Bulk. [Hardware checklist](https://github.com/ValitovTimur/FDPOS_Tedval/issues/15)
 
 ## Continuous display in the simulator
 
@@ -55,7 +79,7 @@ The browser test compared all 613,200 rendered pixels against the simulated LCD 
 
 ## Implementation
 
-The [native selector](../src/usb_selector.c) starts either the factory mass-storage routine or the [snapshot service](../src/usb_snapshot.c). The firmware freezes one frame on request. The control endpoint handles setup, capture status and completion for both paths. EP0 mode reads the image in 300 sequential requests of up to 4,096 bytes. Bulk mode sends the pixel data through the dedicated IN endpoint. Both use the same [viewer](../web/) decoder. The viewer also supports the EP0-only v0.2.1 image. [Browser USB API](https://developer.chrome.com/docs/capabilities/usb) · [WinUSB binding](https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/automatic-installation-of-winusb)
+The [native selector](../src/usb_selector.c) starts either the factory mass-storage routine or the [snapshot service](../src/usb_snapshot.c). The firmware freezes one frame on request. The control endpoint handles setup, capture status and completion for both paths. EP0 mode reads the raw image in 300 sequential requests of up to 4,096 bytes. Both Bulk modes send their payload through the same IN endpoint. Protocol version 4 adds a lossless capture request and a reply with the encoding and byte length. Each encoded block holds 1–128 RGB565 pixels, either as individual values or as one value with a repeat count. Both use the same [viewer](../web/) decoder. The viewer also supports the EP0-only v0.2.1 image. [Browser USB API](https://developer.chrome.com/docs/capabilities/usb) · [WinUSB binding](https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/automatic-installation-of-winusb)
 
 The build recovers space in the existing application image by packing repeated rows of the stock GB2312 font. Each glyph has the original pixels. The packer verifies every reconstructed row and the [ARM font comparison](../tools/check-fonts.cjs) runs both painters for all 3,755 glyphs. [Font packer](../tools/gb_font.py)
 
@@ -72,6 +96,8 @@ Run these commands from the prepared project root.
 & .\local\tools\simulator\node\node.exe tools/test-usb-viewer.cjs
 & .\local\tools\simulator\node\node.exe tools/test-usb-snapshot-e2e.cjs
 & .\local\tools\simulator\node\node.exe tools/test-usb-touch.cjs
+& .\local\tools\simulator\node\node.exe tools/test-usb-touch.cjs build/checks/usb-touch-lossless lossless
+& .\local\tools\simulator\node\node.exe tools/compare-usb-screens.cjs
 ```
 
 The simulator can exercise the patched ARM firmware, the native menu and the browser decoder. Windows driver selection, the electrical USB connection, actual transfer time and the effect on live acquisition require the physical scope.

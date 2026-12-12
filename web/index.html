@@ -18,7 +18,8 @@
         <button id="connect" class="primary" type="button" disabled>Connect</button>
         <label for="transport">Transfer</label>
         <select id="transport" disabled>
-          <option value="bulk">Bulk IN</option>
+          <option value="bulk">Bulk IN · Raw</option>
+          <option value="lossless" disabled>Bulk IN · Lossless</option>
           <option value="ep0">EP0 (control)</option>
         </select>
         <button id="stream" type="button" disabled>Start stream</button>
@@ -35,9 +36,13 @@
       <span>1022 × 600 <span class="separator">/</span> RGB565</span>
       <span class="readouts">
         <span id="fps" title="Complete frames drawn per second" hidden></span>
-        <output id="metrics" aria-live="off" aria-label="Last capture details"></output>
+        <output id="metrics" aria-live="off" aria-label="Last capture details" title="RGB565 payload bytes, raw-to-payload ratio, elapsed capture time including decode, and payload MB/s"></output>
       </span>
     </footer>
+    <div id="summary" aria-live="off" aria-label="Average displayed FPS and USB payload per frame">
+      <output id="summary-bulk" aria-live="off" hidden></output>
+      <output id="summary-lossless" aria-live="off" hidden></output>
+    </div>
   </main>
   <script type="module" src="viewer.mjs"></script>
 </body>

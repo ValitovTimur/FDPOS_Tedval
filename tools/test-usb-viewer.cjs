@@ -25,6 +25,19 @@ function installTestDevice() {
     wrapped.set(bytes, 2);
     return { status: "ok", data: new DataView(wrapped.buffer, 2, bytes.length) };
   }
+  // A small reference producer for the four colored corners of the test LCD.
+  // Single pixels use literals, the black background contains long runs.
+  function packedFrame() {
+    const bytes = [];
+    for (let at = 0; at < pixels.length;) {
+      const color = pixels[at];
+      let count = 1;
+      while (count < 128 && at + count < pixels.length && pixels[at + count] === color) count++;
+      bytes.push((count === 1 ? 0 : 128) | (count - 1), color & 255, color >>> 8);
+      at += count;
+    }
+    return Uint8Array.from(bytes);
+  }
   const device = {
     vendorId: 0x1209, productId: 1, configurations: [config], opened: false,
     async open() { this.opened = true; },
@@ -45,7 +58,7 @@ function installTestDevice() {
         throw Error("Invalid control request");
       }
       test.requests.push(request);
-      if (request >= 0x80 && request < 0xc0 && test.version === 3 && length === 4) {
+      if (request >= 0x80 && request < 0xc0 && test.version >= 3 && length === 4) {
         const phase = (request >>> 4) - 8;
         const x = value & 1023;
         const y = ((request & 15) << 6) | (value >>> 10);
@@ -69,9 +82,11 @@ function installTestDevice() {
         view.setUint32(12, frameBytes, true);
         return ok(info);
       }
-      if (request === 0x41 && !value && length === 4) {
+      if ((request === 0x41 || (request === 0x46 && test.version === 4)) && !value && length === 4) {
         if (test.frameOpen) throw Error("Concurrent snapshot requests");
         test.frameOpen = true;
+        test.adaptive = request === 0x46;
+        test.payload = test.adaptive && test.mode !== "fallback" ? packedFrame() : new Uint8Array(pixels.buffer);
         return ok([7,1,3,0]);
       }
       if (request === 0x42 && value === 7 && length === 4) return ok([7,2,3,0]);
@@ -79,6 +94,17 @@ function installTestDevice() {
         test.armed = false;
         test.frameOpen = false;
         return ok([7,0,3,0]);
+      }
+      if (request === 0x47 && test.adaptive && value === 7 && length === 8) {
+        const bytes = new Uint8Array(8);
+        bytes[0] = 7;
+        bytes[1] = test.payload.length === frameBytes ? 0 : 1;
+        new DataView(bytes.buffer).setUint32(4, test.payload.length, true);
+        if (test.mode === "meta-token") bytes[0] = 2;
+        if (test.mode === "meta-codec") bytes[1] = 2;
+        if (test.mode === "meta-raw") bytes[1] = 0;
+        if (test.mode === "meta-length") bytes[7] = 255;
+        return ok(bytes);
       }
       if (request === 0x45 && test.version >= 2 && value === 7 && length === 4) {
         test.armed = true;
@@ -96,7 +122,7 @@ function installTestDevice() {
       throw Error("Unexpected request");
     },
     async transferIn(endpoint, length) {
-      if (!this.opened || !test.armed || endpoint !== 1 || length !== frameBytes) throw Error("Unexpected Bulk IN read");
+      if (!this.opened || !test.armed || endpoint !== 1 || length !== test.payload.length) throw Error("Unexpected Bulk IN read");
       test.bulkReads.push(length);
       if (test.mode === "gated") {
         // Only the test can complete this read. Each release changes a visible pixel.
@@ -106,7 +132,7 @@ function installTestDevice() {
             test.rejectPending = reject;
           });
           pixels[0] = ((++test.frameColor % 30) + 1) << 11;
-          return ok(new Uint8Array(pixels.buffer));
+          return ok(test.payload);
         } finally {
           test.deliverFrame = null;
           test.rejectPending = null;
@@ -114,7 +140,8 @@ function installTestDevice() {
       }
       if (test.mode === "stalled") return new Promise((_, reject) => { test.rejectPending = reject; });
       if (test.mode === "short") return ok([0,0]);
-      return ok(new Uint8Array(pixels.buffer));
+      if (test.mode === "bad-packet") test.payload[test.payload.length - 3] = 127;
+      return ok(test.payload);
     },
   };
   usb.requestDevice = async options => {
@@ -220,7 +247,7 @@ async function checkLiveStream(page) {
   assert.equal(await stream.isDisabled(),true);
 }
 
-async function checkTouch(page) {
+async function checkTouch(page, version = 3) {
   await page.setViewportSize({ width:960, height:920 });
   const screen = page.locator("#screen");
   const stream = page.locator("#stream");
@@ -228,11 +255,13 @@ async function checkTouch(page) {
   const contacts = () => page.evaluate(() => testUSB.contacts);
   const waitPhase = phase => page.waitForFunction(p => testUSB.contacts.at(-1)?.[0] === p,phase);
   const reset = () => page.evaluate(() => { testUSB.contacts = []; });
-  await page.evaluate(() => {
-    testUSB.version = 3; testUSB.mode = "gated"; testUSB.contacts = [];
-  });
+  await page.evaluate(v => {
+    testUSB.version = v; testUSB.mode = "gated"; testUSB.contacts = [];
+  }, version);
   await page.locator("#connect").click();
   await page.waitForFunction(() => !document.querySelector("#stream").disabled);
+  if (version === 4) await page.locator("#transport").selectOption("lossless");
+  else assert.equal(await page.locator('#transport option[value="lossless"]').isDisabled(), true);
   await screen.scrollIntoViewIfNeeded();
   let box = await screen.boundingBox();
   const x = v => box.x + (v + .5) * box.width / 1022;
@@ -327,7 +356,86 @@ async function checkTouch(page) {
   await page.locator("#disconnect").click();
 }
 
+async function checkDecoderBounds() {
+  const { decodeRle565, FRAME_BYTES } = await import("../web/lcd.mjs");
+  const pixelCount = FRAME_BYTES / 2;
+  const packets = [];
+  for (let count = 0; count < pixelCount; count += 128) {
+    const n = Math.min(128, pixelCount - count);
+    packets.push(128 | (n - 1), 0x34, 0x12);
+  }
+  const complete = Uint8Array.from(packets);
+  const raw = decodeRle565(complete);
+  assert.equal(raw.length, FRAME_BYTES);
+  for (let i = 0; i < raw.length; i += 2) {
+    if (raw[i] !== 0x34 || raw[i + 1] !== 0x12) assert.fail("RGB565 byte order at pixel " + i / 2);
+  }
+  const literal = Uint8Array.from({ length: 256 }, (_, i) => i);
+  const withLiteral = Uint8Array.from([127, ...literal, ...complete.subarray(3)]);
+  assert.deepEqual(decodeRle565(withLiteral).subarray(0, 256), literal);
+  assert.throws(() => decodeRle565(complete.subarray(3)), /Incomplete lossless/);
+  assert.throws(() => decodeRle565(complete.subarray(0, -1)), /Invalid lossless/);
+  assert.throws(() => decodeRle565(Uint8Array.from([127, 0, 0])), /Invalid lossless/);
+  assert.throws(() => decodeRle565(Uint8Array.from([...complete, 128, 0, 0])), /Invalid lossless/);
+}
+
+async function checkLossless(page) {
+  const metrics = page.locator("#metrics"), capture = page.locator("#capture");
+  const stream = page.locator("#stream"), transport = page.locator("#transport");
+  const snapshot = () => page.locator("#screen").evaluate(el => el.toDataURL());
+  const awaitCapture = () => page.waitForFunction(() => !document.querySelector("#capture").disabled);
+  const connect = async () => {
+    await page.locator("#connect").click();
+    await awaitCapture();
+  };
+  await page.evaluate(() => { testUSB.version = 4; testUSB.mode = "valid"; });
+  await connect();
+  assert.equal(await transport.inputValue(), "bulk");
+  await capture.click(); await awaitCapture();
+  const raw = await snapshot();
+  assert.match(await metrics.innerText(), /1,226,400 B · 1\.00×/);
+
+  await transport.selectOption("lossless");
+  await page.evaluate(() => { testUSB.requests = []; testUSB.bulkReads = []; });
+  await capture.click(); await awaitCapture();
+  assert.equal(await snapshot(), raw);
+  const lengths = await page.evaluate(() => testUSB.bulkReads);
+  assert.equal(lengths.length, 1);
+  assert.ok(lengths[0] < 16000);
+  assert.ok((await metrics.innerText()).includes(lengths[0].toLocaleString("en-US") + " B"));
+  assert.deepEqual(await page.evaluate(() => testUSB.requests), [0x46,0x42,0x47,0x45,0x44]);
+  await page.evaluate(() => { testUSB.mode = "fallback"; });
+  await capture.click(); await awaitCapture();
+  assert.equal(await snapshot(),raw);
+  assert.match(await metrics.innerText(), /raw fallback.*1,226,400 B · 1\.00×/);
+
+  await page.evaluate(() => { testUSB.mode = "valid"; });
+  for (const mode of ["bulk", "lossless"]) {
+    await transport.selectOption(mode);
+    await stream.click();
+    await page.waitForFunction(mode => /[1-9]\d* frames/.test(document.querySelector("#summary-" + mode).textContent), mode);
+    await stream.click(); await awaitCapture();
+  }
+  assert.match(await page.locator("#summary-bulk").innerText(), /FPS avg · 1,226,400 B\/frame avg/);
+  assert.ok((await page.locator("#summary-lossless").innerText()).includes(lengths[0].toLocaleString("en-US") + " B/frame avg"));
+
+  for (const [mode,message] of [["meta-token","metadata"],["meta-codec","metadata"],["meta-raw","metadata"],
+                                ["meta-length","metadata"],["short","Incomplete USB reply"],["bad-packet","Invalid lossless"]]) {
+    if (await capture.isDisabled()) await connect();
+    await transport.selectOption("lossless");
+    await page.evaluate(() => { testUSB.mode = "valid"; });
+    await capture.click(); await awaitCapture();
+    const before = await snapshot();
+    await page.evaluate(m => { testUSB.mode = m; }, mode);
+    await capture.click();
+    await page.waitForFunction(text => document.querySelector("#status").textContent.includes(text), message);
+    assert.equal(await snapshot(), before, "A rejected frame changed the displayed pixels");
+    assert.equal(await page.evaluate(() => testUSB.requests.at(-1)), 0x44);
+  }
+}
+
 async function main() {
+  await checkDecoderBounds();
   const browser = await chromium.launch({
     executablePath: path.join(runtime, "edge/msedge.exe"), headless: true,
     args: ["--disable-background-networking", "--no-first-run"]
@@ -408,8 +516,10 @@ async function main() {
     assert.match(await page.locator("#metrics").innerText(), /Frame 1.*Bulk IN/);
     await checkLiveStream(page);
     await checkTouch(page);
+    await checkLossless(page);
+    await checkTouch(page, 4);
     assert.deepEqual(errors, []);
-    console.log("WebUSB viewer passed - v1 EP0, v2 Bulk IN and EP0, identical RGB565, continuous frames, displayed FPS, v3 scaled pointer, hold, drag, stop and reconnect");
+    console.log("WebUSB viewer passed - v1 EP0, v2 Bulk IN and EP0, identical RGB565, continuous frames, displayed FPS, v3/v4 pointer, v4 lossless, raw fallback, byte counts, run averages and malformed frames");
   } finally { await browser.close(); }
 }
 module.exports = { loadViewer };

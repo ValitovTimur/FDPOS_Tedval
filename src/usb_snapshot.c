@@ -1,5 +1,5 @@
 /* LCD snapshots and touchscreen input over the private WebUSB bench interface.
- * USB IRQ handles setup and host-paced packets. Only the UI loop copies the LCD. */
+ * USB IRQ handles setup and host-paced packets. Only the UI loop reads the LCD. */
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -72,17 +72,19 @@ static const u8 bos[] ALIGNED = {
     0,0,3,6, MS_TOTAL & 255,MS_TOTAL >> 8,MS_VENDOR,0
 };
 struct Info { char signature[4]; u8 version,format; u16 width,height,chunk; u32 bytes; } PACKED;
-static const struct Info info ALIGNED = { {'F','D','S','S'},3,1,WIDTH,HEIGHT,CHUNK,FRAME_BYTES };
+static const struct Info info ALIGNED = { {'F','D','S','S'},4,1,WIDTH,HEIGHT,CHUNK,FRAME_BYTES };
 _Static_assert(sizeof(info)==16 && MS_TOTAL==162,"USB descriptor layout");
 
 /* State in initialized application-data region, independent of SD and profiles.
  * token/cursor may be read by both UI and IRQ, which execute on one core. */
-static volatile u8 token, configured;
+static volatile u8 token, configured, request_rle;
+static volatile u32 payload_bytes;  /* Published before completed_id. */
 static volatile u32 last_request, generation, request_id, completed_id, expired_id;
 /* Only the USB ISR and profile initialization/exit own the endpoint state. */
 static u32 bulk_offset;
 static u8 bulk_started, bulk_halted;
 static u8 reply[4] ALIGNED;
+static u32 meta[2];
 static const u8 zeros[4] ALIGNED = {0,0,0,0};
 
 unsigned usb_snapshot_active(void) { return USB_TYPE==USB_SNAPSHOT; }
@@ -199,7 +201,7 @@ void usb_snapshot_tx(unsigned ep) {
         FN(0x4006b0e0u,void,unsigned)(ep);
         return;
     }
-    if (ep!=BULK_EP || !bulk_started || bulk_halted || bulk_offset>=FRAME_BYTES) return;
+    if (ep!=BULK_EP || !bulk_started || bulk_halted || bulk_offset>=payload_bytes) return;
     if (frame_state()!=READY) {
         cancel_bulk();
         return;
@@ -207,13 +209,47 @@ void usb_snapshot_tx(unsigned ep) {
     unsigned previous=select_endpoint(ep);
     if (!FN(0x4006ccb4u,unsigned,unsigned)(TX)) {
         unsigned n=bulk_packet_size();
-        if (n>FRAME_BYTES-bulk_offset) n=FRAME_BYTES-bulk_offset;
+        if (n>payload_bytes-bulk_offset) n=payload_bytes-bulk_offset;
         FN(0x4006cd10u,u32,void *,u32,const void *)((void *)0x01c19004u,n,FROZEN+bulk_offset);
         FN(0x4006cc3cu,int,u32,u32)(TX,1);
         bulk_offset+=n;
         last_request=TIME_MS;
     }
     restore_endpoint(previous);
+}
+
+/* Pack up to 128 RGB565 pixels per record. The high bit selects a run
+ * (one pixel); literals carry all pixels. Runs may span rows. Write into
+ * the ordinary frozen slot, never beyond its raw size. A zero return asks
+ * the caller to overwrite it with an uncompressed snapshot. */
+u32 usb_snapshot_encode(u8 *out, const u16 *in, u32 count) {
+    u8 *const start = out;
+    u8 *const limit = out + count * 2;
+    const u16 *const end = in + count;
+    while (in < end) {
+        const u16 *block_end = end - in > 128 ? in + 128 : end;
+        const u16 *next = in + 1;
+        u16 pixel = *in;
+        if (next < block_end && *next == pixel) {
+            do { ++next; } while (next < block_end && *next == pixel);
+            if (limit - out <= 3) return 0;
+            *out++ = (u8)(0x80 | (next - in - 1));
+            *out++ = (u8)pixel;
+            *out++ = (u8)(pixel >> 8);
+        } else {
+            while (next < block_end && (next + 1 == end || next[0] != next[1])) ++next;
+            unsigned n = (unsigned)(next - in);
+            if ((unsigned)(limit - out) <= 1 + 2 * n) return 0;
+            *out++ = (u8)(n - 1);
+            while (in < next) {
+                pixel = *in++;
+                *out++ = (u8)pixel;
+                *out++ = (u8)(pixel >> 8);
+            }
+        }
+        in = next;
+    }
+    return (u32)(out - start);
 }
 
 void usb_snapshot_poll(void) {
@@ -227,7 +263,13 @@ void usb_snapshot_poll(void) {
      * at any instruction. Only publish the generation this copy began for.
      * READY requires an exact match, so an old completion cannot mark the
      * next request ready or revive an ended session. IRQs stay enabled. */
-    FN(0x40035724u,void *,void *,const void *,u32)(FROZEN,FRONT,FRAME_BYTES);
+    /* The main thread has finished painting FRONT and is its only writer.
+     * The display engine only scans it out. Encode this frame directly, so
+     * an incompressible frame can fall back without a second DDR allocation. */
+    u32 encoded = request_rle ? usb_snapshot_encode(FROZEN, FRONT, WIDTH * HEIGHT) : 0;
+    if (!encoded)
+        FN(0x40035724u,void *,void *,const void *,u32)(FROZEN,FRONT,FRAME_BYTES);
+    payload_bytes=encoded ? encoded : FRAME_BYTES;
     completed_id=held;
 }
 
@@ -351,11 +393,12 @@ void usb_snapshot_setup(const u8 *q,unsigned size) {
         case 0x40:
             if (!value && len==sizeof(info)) {send(&info,sizeof(info),len);return;}
             break;
-        case 0x41:
+        case 0x41: case 0x46: /* Begin a raw or adaptive Bulk frame. */
             if (!value && len==4) {
                 cancel_bulk();
                 token=token>=127?1:token+1;
                 if (!++generation) ++generation;
+                request_rle=(q[1]==0x46);
                 last_request=TIME_MS; request_id=generation;
                 status(len);return;
             }
@@ -365,6 +408,14 @@ void usb_snapshot_setup(const u8 *q,unsigned size) {
                 last_request=TIME_MS;
                 if(q[1]==0x44) { cancel_bulk(); request_id=0; }
                 status(len);return;
+            }
+            break;
+        case 0x47: /* Length and encoding of this frozen adaptive frame. */
+            if (request_rle && frame_state()==READY && value==token && len==sizeof(meta)) {
+                meta[0]=token | ((payload_bytes!=FRAME_BYTES) << 8);
+                meta[1]=payload_bytes;
+                last_request=TIME_MS;
+                send(meta,sizeof(meta),len);return;
             }
             break;
         case 0x45: /* Start one host-paced bulk read of this frozen generation. */
@@ -377,7 +428,7 @@ void usb_snapshot_setup(const u8 *q,unsigned size) {
             break;
         case 0x43: {
             u32 offset=(value&0x1ffu)*CHUNK;
-            if(frame_state()!=READY || (value>>9)!=token || offset>=FRAME_BYTES) break;
+            if(request_rle || frame_state()!=READY || (value>>9)!=token || offset>=FRAME_BYTES) break;
             unsigned n=FRAME_BYTES-offset;
             if(n>CHUNK) n=CHUNK;
             if(len!=n) break;

@@ -1,7 +1,8 @@
-import { FRAME_BYTES, HEIGHT, WIDTH } from "./lcd.mjs";
+import { FRAME_BYTES, HEIGHT, WIDTH, decodeRle565 } from "./lcd.mjs";
 
 const DEVICE = { vendorId: 0x1209, productId: 0x0001 };
 const INFO = 0x40, BEGIN = 0x41, STATUS = 0x42, READ = 0x43, END = 0x44, START_BULK = 0x45;
+const BEGIN_RLE = 0x46, META = 0x47;
 const CHUNK = 4096;
 
 export function chooseScope(usb) {
@@ -53,13 +54,14 @@ export async function openScope(device) {
   const link = { device, timedOut: false, cancelled: false };
   const info = await control(link, INFO, 0, 16);
   const version = info.getUint8(4);
-  if (info.getUint32(0, false) !== 0x46445353 || (version !== 1 && version !== 2 && version !== 3) ||
+  if (info.getUint32(0, false) !== 0x46445353 || (version < 1 || version > 4) ||
       info.getUint8(5) !== 1 || info.getUint16(6, true) !== WIDTH ||
       info.getUint16(8, true) !== HEIGHT || info.getUint16(10, true) !== CHUNK ||
       info.getUint32(12, true) !== FRAME_BYTES) {
     throw new Error("Unsupported scope display format. Use the viewer bundled with this firmware.");
   }
-  link.touch = version === 3;
+  link.touch = version >= 3;
+  link.lossless = version >= 4;
   if (version >= 2) {
     const ep = alt.endpoints?.find(e => e.direction === "in" && e.type === "bulk");
     if (!ep) throw new Error("The scope reported Bulk support but did not expose a Bulk IN endpoint. Reconnect the scope.");
@@ -91,11 +93,16 @@ function snapshotState(reply, token) {
   return { token: returnedToken, ready: state === 2, speed };
 }
 
-export async function readFrame(link, transport = link.bulkEndpoint ? "bulk" : "ep0") {
-  if (transport !== "ep0" && !(transport === "bulk" && link.bulkEndpoint)) {
+export async function readFrame(link, transport) {
+  return (await readFrameData(link, transport)).pixels;
+}
+
+export async function readFrameData(link, transport = link.bulkEndpoint ? "bulk" : "ep0") {
+  const adaptive = transport === "lossless";
+  if (transport !== "ep0" && !(link.bulkEndpoint && (transport === "bulk" || (adaptive && link.lossless)))) {
     throw new Error("This scope does not support the selected USB transfer.");
   }
-  const started = snapshotState(await control(link, BEGIN, 0, 4));
+  const started = snapshotState(await control(link, adaptive ? BEGIN_RLE : BEGIN, 0, 4));
   const { token } = started;
   try {
     let response = started;
@@ -106,12 +113,24 @@ export async function readFrame(link, transport = link.bulkEndpoint ? "bulk" : "
       response = snapshotState(await control(link, STATUS, token, 4), token);
     }
     link.speed = response.speed;
-    if (transport === "bulk") {
+    if (transport !== "ep0") {
+      let wireBytes = FRAME_BYTES, compressed = false;
+      if (adaptive) {
+        const meta = await control(link, META, token, 8);
+        const codec = meta.getUint8(1);
+        wireBytes = meta.getUint32(4, true);
+        if (meta.getUint8(0) !== token || meta.getUint16(2, true) !== 0 || codec > 1 ||
+            (codec === 0 ? wireBytes !== FRAME_BYTES : wireBytes === 0 || wireBytes >= FRAME_BYTES)) {
+          throw new Error("Invalid lossless frame metadata from the oscilloscope.");
+        }
+        compressed = codec === 1;
+      }
       const bulk = snapshotState(await control(link, START_BULK, token, 4), token);
       if (!bulk.ready) throw new Error("The scope could not start the Bulk IN transfer.");
-      const data = await receive(link, "Bulk IN", FRAME_BYTES,
-        () => link.device.transferIn(link.bulkEndpoint, FRAME_BYTES), 10000);
-      return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+      const data = await receive(link, "Bulk IN", wireBytes,
+        () => link.device.transferIn(link.bulkEndpoint, wireBytes), 10000);
+      const payload = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+      return { pixels: compressed ? decodeRle565(payload) : payload, wireBytes, compressed };
     }
     const pixels = new Uint8Array(FRAME_BYTES);
     for (let offset = 0; offset < pixels.length; offset += CHUNK) {
@@ -120,7 +139,7 @@ export async function readFrame(link, transport = link.bulkEndpoint ? "bulk" : "
       const reply = await control(link, READ, value, length);
       pixels.set(new Uint8Array(reply.buffer, reply.byteOffset, reply.byteLength), offset);
     }
-    return pixels;
+    return { pixels, wireBytes: pixels.length, compressed: false };
   } finally {
     // A timed-out WebUSB request can still be in flight. Closing the device
     // from the UI cancels it. Otherwise release even a partially read frame.

@@ -13,6 +13,8 @@ const {loadViewer} = require("./test-usb-viewer.cjs");
 const {modName} = require("../firmware.json");
 const root = path.resolve(__dirname,"..");
 const output = path.resolve(process.argv[2] || path.join(root,"build/checks/usb-touch"));
+const transport = process.argv[3] || "bulk";
+assert.ok(["bulk","lossless"].includes(transport),"Use bulk or lossless for the tested stream");
 const runtime = path.join(root,"local/tools/simulator");
 const {chromium} = require(path.join(runtime,"playwright-core"));
 const width = 1022, height = 600;
@@ -74,7 +76,7 @@ async function main() {
             return call;
         }
         await viewer.exposeFunction("armUsbIn",(setup,length)=>serial(async()=>{
-            if (setup.request===0x41) {
+            if (setup.request===0x41 || setup.request===0x46) {
                 await pollTouch();
                 if (dirty) {usb.setPixels(await pixels()); dirty=false;}
                 captures++;
@@ -91,6 +93,7 @@ async function main() {
         await viewer.addInitScript(installBridge,endpoint);
         await loadViewer(viewer);
         await viewer.locator("#connect").click();
+        await viewer.locator("#transport").selectOption(transport);
         await viewer.locator("#stream").click();
         await viewer.waitForSelector("#screen[data-touch=active]");
         const screen=viewer.locator("#screen"), box=await screen.boundingBox();
@@ -159,7 +162,7 @@ async function main() {
         await viewer.waitForFunction(()=>!document.querySelector("#capture").disabled);
         await viewer.locator("#disconnect").click();
         assert.ok(captures>1);
-        console.log("ISO "+crc+": browser mouse opened Function, enabled Math, stopped acquisition, dragged only M by 64 pixels and held CH for M scale. Two returned RGB565 scanouts matched all "+(width*height)+" pixels.");
+        console.log("ISO "+crc+" over "+transport+": browser mouse opened Function, enabled Math, stopped acquisition, dragged only M by 64 pixels and held CH for M scale. Two returned RGB565 scanouts matched all "+(width*height)+" pixels.");
     } finally { await browser.close(); }
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

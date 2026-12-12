@@ -1,4 +1,4 @@
-import { chooseScope, openScope, readFrame, sendTouch } from "./usb-display.mjs";
+import { chooseScope, openScope, readFrameData, sendTouch } from "./usb-display.mjs";
 import { ScopeTouch } from "./touch.mjs";
 import { toImageData } from "./lcd.mjs";
 
@@ -18,6 +18,9 @@ let current = null;
 let selecting = false;
 let closing = false;
 let frameNumber = 0;
+const labels = { bulk: "Bulk IN · Raw", lossless: "Bulk IN · Lossless", ep0: "EP0" };
+const formatBytes = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const summaries = { bulk: document.querySelector("#summary-bulk"), lossless: document.querySelector("#summary-lossless") };
 const setup = "On the scope, choose System → USB connect → Screen Mirroring and Control.";
 
 function message(text, error = false) {
@@ -31,7 +34,8 @@ function buttons() {
   disconnect.disabled = !current?.ready;
   transport.disabled = !current?.link?.bulkEndpoint || !current.ready || current.busy;
   stream.textContent = current?.stream ? "Stop stream" : "Start stream";
-  stream.disabled = !current?.ready || !current.link.bulkEndpoint || transport.value !== "bulk" ||
+  transport.querySelector('option[value="lossless"]').disabled = !current?.link?.lossless;
+  stream.disabled = !current?.ready || !current.link.bulkEndpoint || transport.value === "ep0" ||
     (current.busy && !current.stream);
 }
 
@@ -92,6 +96,7 @@ connect.addEventListener("click", async () => {
     transport.value = session.link.bulkEndpoint ? "bulk" : "ep0";
     frameNumber = 0;
     metrics.textContent = "";
+    for (const row of Object.values(summaries)) { row.hidden = true; row.textContent = ""; }
     ctx.clearRect(0, 0, screen.width, screen.height);
     placeholder.hidden = false;
     message(session.link.bulkEndpoint
@@ -106,10 +111,19 @@ connect.addEventListener("click", async () => {
   }
 });
 
+function showAverage(run, now) {
+  const row = summaries[run.path];
+  const elapsed = Math.max(.001, (now - run.started) / 1000);
+  const bytes = run.frames ? formatBytes.format(run.bytes / run.frames) : "—";
+  row.textContent = `${labels[run.path]} · ${run.frames} frames in ${elapsed.toFixed(1)} s · ${(run.frames / elapsed).toFixed(1)} FPS avg · ${bytes} B/frame avg`;
+  row.hidden = false;
+}
+
 function stopStream(session) {
   const run = session.stream;
   if (!run) return;
   session.stream = null;
+  showAverage(run, performance.now());
   session.touch?.setLive(false);
   clearInterval(run.fpsTimer);
   run.cancelPaint?.();
@@ -134,24 +148,27 @@ function nextPaint(run) {
 
 async function drawFrame(session, path, run) {
   const started = performance.now();
-  const frame = await readFrame(session.link, path);
+  const frame = await readFrameData(session.link, path);
   const seconds = Math.max(.001, (performance.now() - started) / 1000);
   if (current !== session || (run && session.stream !== run)) return;
-  toImageData(frame, pixels);
+  toImageData(frame.pixels, pixels);
   if (run) {
     await nextPaint(run);
     if (session.stream !== run) return;
   }
   ctx.putImageData(pixels, 0, 0);
   if (run) {
-    run.drawn++;
+    run.frames++;
+    run.bytes += frame.wireBytes;
     session.touch?.setLive(true);
   }
   placeholder.hidden = true;
   frameNumber++;
-  const rate = (frame.byteLength / seconds / 1e6).toFixed(2);
-  metrics.textContent = [`Frame ${frameNumber}`, session.link.speed, path === "bulk" ? "Bulk IN" : "EP0",
-    `${seconds.toFixed(2)} s`, `${rate} MB/s`].filter(Boolean).join(" · ");
+  const rate = (frame.wireBytes / seconds / 1e6).toFixed(2);
+  const encoding = path === "lossless" && !frame.compressed ? " (raw fallback)" : "";
+  const ratio = (frame.pixels.length / frame.wireBytes).toFixed(2);
+  metrics.textContent = [`Frame ${frameNumber}`, session.link.speed, labels[path] + encoding,
+    `${formatBytes.format(frame.wireBytes)} B`, `${ratio}×`, `${seconds.toFixed(2)} s`, `${rate} MB/s`].filter(Boolean).join(" · ");
 }
 
 async function captureFrames(session, path, run) {
@@ -184,21 +201,24 @@ stream.addEventListener("click", () => {
     message("Stream stopped.");
     return;
   }
-  if (session.busy || !session.link.bulkEndpoint || transport.value !== "bulk" || document.hidden) return;
-  const run = { drawn: 0, since: performance.now(), cancelPaint: null };
+  if (session.busy || !session.link.bulkEndpoint || transport.value === "ep0" || document.hidden) return;
+  const now = performance.now();
+  const run = { path: transport.value, started: now, since: now, frames: 0, previousFrames: 0, bytes: 0, cancelPaint: null };
   session.stream = run;
   fps.hidden = false;
   fps.textContent = "— FPS";
+  showAverage(run, now);
   // A slow read or stalled bus must count toward elapsed time, even with no new frames.
   run.fpsTimer = setInterval(() => {
     const now = performance.now();
-    fps.textContent = `${(run.drawn * 1000 / (now - run.since)).toFixed(1)} FPS`;
-    run.drawn = 0;
+    fps.textContent = `${((run.frames - run.previousFrames) * 1000 / (now - run.since)).toFixed(1)} FPS`;
+    showAverage(run, now);
+    run.previousFrames = run.frames;
     run.since = now;
   }, 1000);
-  message(session.touch ? "Streaming over Bulk IN. Click, drag or hold on the scope display."
-    : "Streaming over Bulk IN. Mouse control requires firmware v0.2.4 or later.");
-  void captureFrames(session, "bulk", run);
+  const hint = session.touch ? "Click, drag or hold on the scope display." : "Mouse control requires firmware v0.2.4 or later.";
+  message(`Streaming over ${labels[run.path]}. ${hint}`);
+  void captureFrames(session, run.path, run);
 });
 
 transport.addEventListener("change", buttons);
