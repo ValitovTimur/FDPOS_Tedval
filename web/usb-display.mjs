@@ -90,8 +90,8 @@ function snapshotState(reply, token) {
     throw new Error("The oscilloscope could not prepare this snapshot. Reconnect and try again.");
   }
   const speed = { 2: "USB Full Speed", 3: "USB High Speed" }[reply.getUint8(2)];
-  const hasTiming = (reply.getUint8(3) & 1) !== 0;
-  return { token: returnedToken, ready: state === 2, speed, hasTiming };
+  const flags = reply.getUint8(3);
+  return { token: returnedToken, ready: state === 2, speed, hasTiming: !!(flags & 1), idleCapture: !!(flags & 2) };
 }
 
 export async function readFrame(link, transport) {
@@ -138,22 +138,30 @@ async function readFrameTiming(link, token) {
   };
 }
 
-export async function readFrameData(link, transport = link.bulkEndpoint ? "bulk" : "ep0", {fast = false, timing, preparationOnly = false, signal} = {}) {
+export async function readFrameData(link, transport = link.bulkEndpoint ? "bulk" : "ep0", {
+  fast = false, timing, preparationOnly = false, nextUpdate = false, onWaiting, signal
+} = {}) {
   const adaptive = transport === "lossless";
   if (transport !== "ep0" && !(link.bulkEndpoint && (transport === "bulk" || (adaptive && link.lossless)))) {
     throw new Error("This scope does not support the selected USB transfer.");
   }
   signal?.throwIfAborted();
   const requestedAt = performance.now();
-  const started = snapshotState(await control(link, adaptive ? BEGIN_RLE : BEGIN, 0, 4));
+  const value = nextUpdate && link.idleCapture ? 1 : 0;
+  const started = snapshotState(await control(link, adaptive ? BEGIN_RLE : BEGIN, value, 4));
+  link.idleCapture = started.idleCapture;
   const { token } = started;
   try {
     let response = started;
-    const until = performance.now() + 5000;
     while (!response.ready) {
-      if (performance.now() > until) throw new Error("The scope did not finish preparing the snapshot.");
       const elapsed = performance.now() - requestedAt;
-      const delay = preparationOnly ? 4 : fast ? (elapsed < 32 ? 4 : elapsed < 120 ? 8 : 16) : 20;
+      if (elapsed >= 1000 && onWaiting) {
+        onWaiting();
+        onWaiting = undefined;
+      }
+      // STATUS renews the token lease. A live scope can wait indefinitely for
+      // a Normal trigger; each individual USB transfer still has a deadline.
+      const delay = preparationOnly ? 4 : elapsed >= 1000 ? 50 : fast ? (elapsed < 32 ? 4 : elapsed < 120 ? 8 : 16) : 20;
       await waitForPoll(delay, signal);
       signal?.throwIfAborted();
       response = snapshotState(await control(link, STATUS, token, 4), token);

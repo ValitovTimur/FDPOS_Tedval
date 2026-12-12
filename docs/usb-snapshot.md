@@ -1,12 +1,12 @@
 # USB display preview for the DPOS350P
 
-The viewer mirrors the scope’s 1022 × 600 RGB565 display and sends mouse clicks, drags and holds back as touches. It selects lossless Bulk automatically on v0.2.5 and v0.2.6. Older Bulk firmware uses raw frames, and EP0-only firmware supports individual snapshots through **Get frame**. On v0.2.6, **Debug** also shows how much time the scope spends waiting for a capture and preparing its pixels. [USB screen mirroring and control project](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
+The viewer mirrors the scope’s 1022 × 600 RGB565 display and sends mouse clicks, drags and holds back as touches. It selects lossless Bulk automatically on v0.2.5 and later. Older Bulk firmware uses raw frames, and EP0-only firmware supports individual snapshots through **Get frame**. From v0.2.6, **Debug** also shows how much time the scope spends waiting for a capture and preparing its pixels. [USB screen mirroring and control project](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
 
 On v0.2.0, Windows read the product name but could not find a compatible driver. v0.2.1 corrected the WinUSB descriptor. The owner then captured a complete frame in Opera on Windows: **USB High Speed, 0.66 s, 1.86 MB/s** over EP0 (frame 6). Windows used WinUSB through a libwdi INF on that PC. On the next Bulk build, individual hardware captures in RUN took 0.06 and 0.10 s over Bulk IN and 0.68 s over EP0. With the v0.2.3 viewer the owner observed **6–15 displayed FPS** during continuous transfer and confirmed that the instrument touchscreen remained responsive. On v0.2.4 the owner confirmed that a trace followed the mouse until release, holding CH worked and raw Bulk still delivered around **6–15 FPS**. Windows inbox-only driver installation is still pending. [Hardware review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/15)
 
 ## Connect the viewer
 
-1. For on-device timing, install the v0.2.6 bench ISO from `build/math/flash/FDPOS_Tedval_v0_2_6.iso` using the [usual update procedure](firmware.md#installation). Keep the underscores in the filename. The [v0.1.18 ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso) restores the previous release.
+1. Install the v0.2.7 bench ISO from `build/math/flash/FDPOS_Tedval_v0_2_7.iso` using the [usual update procedure](firmware.md#installation). Keep the underscores in the filename. The [v0.1.18 ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso) restores the previous release.
 2. From the project root, run `.\tools\serve-usb-viewer.ps1`. Open **http://127.0.0.1:8765/** in desktop Opera, Chrome or Edge. The launcher uses the project copy of Python, serves only the viewer directory and listens on the loopback interface. Stop the server with Ctrl+C.
 3. On the scope open **System → USB connect → Screen Mirroring and Control**. The instrument returns to its normal screen. Reopen the same menu to confirm the button now reads **Stop mirroring**, then tap **Return** to keep the session active. Plug it into the PC with a data-capable USB cable. If the viewer was already open, refresh it with **Ctrl+F5**. Click **Connect** and select the scope in the browser picker.
 4. Click **Start stream**. Once the first live frame appears, click **Function** inside the picture. Click the grid to close the menu and drag a channel marker on the left. To check a hold, turn Math on, then hold **CH1** or **CH2** between **+** and **−** on the right for one second to select **M**. Remote touch requires v0.2.4 or later.
@@ -25,7 +25,17 @@ The line under the picture shows resolution and pixel format, live FPS, frame nu
 
 The prototype uses the shared private-test USB ID **1209:0001**. Other development devices may share that ID. The viewer also checks the interface and the firmware signature. Use this build on the development bench. A publicly distributed version needs an assigned device identity. [Test PID terms](https://pid.codes/1209/0001/)
 
-Bench ISO SHA-256: `690d79b107484ab1f142ac2e9a8a3e5d3d0cf8fa28fbe9d27e9bb51cdf5bd57e`.
+Bench ISO SHA-256: `3a72a6f4633c13ab66fdba9527701fa61d072678b50d4a5cb2552483dee43839`.
+
+## Mirror a scope waiting for a trigger
+
+In **Normal**, move the trigger level outside the signal. Once the scope stops refreshing the LCD, the viewer keeps the last picture and the live rate settles to **0.0 FPS**. **Stop stream** and mouse control remain available. Change the trigger level or open a menu with the mouse to see the next screen update.
+
+With v0.2.7 you can also connect while the scope is already waiting. **Get frame** and the first frame after **Start stream** read the currently displayed LCD. You can disconnect and reconnect without touching the instrument. Older firmware needs a real UI refresh to supply its first frame.
+
+![The viewer holds the last LCD image at 0.0 FPS with Stop stream available](evidence/v0.2.7/idle-viewer.png)
+
+*Browser test in Edge. The simulated USB device keeps replying that the next frame is pending. The waveform shown here is a replayed LCD capture.*
 
 ## Measure frame preparation in Run and Stop
 
@@ -109,6 +119,8 @@ The browser test compared all 613,200 rendered pixels against the simulated LCD 
 ## Implementation
 
 The [native selector](../src/usb_selector.c) starts either the factory mass-storage routine or the [snapshot service](../src/usb_snapshot.c). The firmware freezes one frame on request. The control endpoint handles setup, capture status and completion for both paths. EP0 mode reads the raw image in 300 sequential requests of up to 4,096 bytes. Both Bulk modes send their payload through the same IN endpoint. Protocol version 4 adds a lossless capture request and a reply with the encoding and byte length. Each encoded block holds 1–128 RGB565 pixels, either as individual values or as one value with a repeat count. Both use the same [viewer](../web/) decoder. The viewer also supports the EP0-only v0.2.1 image. [Browser USB API](https://developer.chrome.com/docs/capabilities/usb) · [WinUSB binding](https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/automatic-installation-of-winusb)
+
+Beginning with v0.2.7, bit 1 of the capture status flags advertises support for reading the current LCD during a trigger wait. The first BEGIN or BEGIN_RLE uses wValue 0. Later requests in a stream on capable firmware use wValue 1 to wait for an updated display. The viewer keeps polling a responsive PENDING token until an update, Stop or Disconnect. Each unanswered USB transfer still has its own timeout. A stable first frame is copied from the front buffer in the foreground while acquisition continues waiting for the trigger.
 
 The build recovers space in the existing application image by packing repeated rows of the stock GB2312 font. Each glyph has the original pixels. The packer verifies every reconstructed row and the [ARM font comparison](../tools/check-fonts.cjs) runs both painters for all 3,755 glyphs. [Font packer](../tools/gb_font.py)
 

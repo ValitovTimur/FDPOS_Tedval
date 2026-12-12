@@ -85,14 +85,28 @@ function installTestDevice() {
         view.setUint32(12, frameBytes, true);
         return ok(info);
       }
-      if ((request === 0x41 || (request === 0x46 && test.version === 4)) && !value && length === 4) {
+      if ((request === 0x41 || (request === 0x46 && test.version === 4)) && length === 4) {
+        if (value !== 0 && !(value === 1 && test.canWaitForUpdate)) throw Error("Unsupported capture mode");
         if (test.frameOpen) throw Error("Concurrent snapshot requests");
         test.frameOpen = true;
+        test.beginValues?.push(value);
         test.adaptive = request === 0x46;
         test.payload = test.adaptive && test.mode !== "fallback" ? packedFrame() : new Uint8Array(pixels.buffer);
-        return ok([7,1,3,Number(!!test.deviceTiming)]);
+        return ok([7,1,3,Number(!!test.deviceTiming) | (test.canWaitForUpdate ? 2 : 0)]);
       }
-      if (request === 0x42 && value === 7 && length === 4) return ok([7,2,3,Number(!!test.deviceTiming)]);
+      if (request === 0x42 && value === 7 && length === 4) {
+        if (!test.frameOpen) throw Error("Status requested after END");
+        if (test.framesReady === 0) {
+          test.lastPending = performance.now();
+          return ok([7,1,3,Number(!!test.deviceTiming) | (test.canWaitForUpdate ? 2 : 0)]);
+        }
+        if (test.framesReady > 0) {
+          test.framesReady--;
+          pixels[0] = ((++test.frameColor % 30) + 1) << 11;
+          if (test.adaptive) test.payload = packedFrame();
+        }
+        return ok([7,2,3,Number(!!test.deviceTiming) | (test.canWaitForUpdate ? 2 : 0)]);
+      }
       if (test.deviceTiming && request === 0x48 && test.frameOpen && value === 7 && length === 16) {
         const reply = new DataView(new ArrayBuffer(16));
         reply.setUint8(0,test.mode === "bad-timing-token" ? 9 : 7);
@@ -294,7 +308,11 @@ async function checkNativePixels(browser, dpr) {
 // on pages which use route(), including the USB protocol tests below.
 async function checkCachedViewerUpgrade(browser) {
   const web = path.join(project, "web");
-  const legacy = { "viewer.css": ":root { --old-viewer: 1 }", "viewer.mjs": "window.oldViewer = true;" };
+  const legacy = {
+    "viewer.css": ":root { --old-viewer: 1 }",
+    "viewer.mjs": 'import { oldTransport } from "./usb-display.mjs"; window.oldViewer = oldTransport;',
+    "usb-display.mjs": "export const oldTransport = true;"
+  };
   const seen = [];
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://localhost");
@@ -417,6 +435,68 @@ async function checkLiveStream(page) {
   await page.waitForFunction(() => document.querySelector("#status").textContent.includes("Incomplete USB reply"));
   assert.equal((await counters()).paints,4,"Short transfer painted a partial frame");
   assert.equal(await stream.isDisabled(),true);
+}
+
+async function checkIdleTrigger(browser) {
+  const page = await browser.newPage();
+  try {
+    await page.addInitScript(installTestDevice);
+    await loadViewer(page);
+    const stream = page.locator("#stream");
+    const capture = page.locator("#capture");
+    const connect = page.locator("#connect");
+    const screen = page.locator("#screen");
+    const picture = () => screen.evaluate(canvas => canvas.toDataURL());
+    const pollAfter = time => page.waitForFunction(t => testUSB.lastPending > t, time, { timeout: 9000 });
+    const beginsAndEnds = () => page.evaluate(() => testUSB.requests.filter(n => n === 0x46 || n === 0x44));
+    await page.evaluate(() => {
+      Object.assign(testUSB, { version: 4, canWaitForUpdate: true, framesReady: 0, contacts: [], beginValues: [] });
+    });
+    await connect.click();
+    await stream.click();
+    await pollAfter(0);
+    const blank = await screen.boundingBox();
+    await page.mouse.click(blank.x + 250, blank.y + 120);
+    assert.deepEqual(await page.evaluate(() => testUSB.contacts), [], "Blank screen accepted blind input");
+    await page.evaluate(() => { testUSB.framesReady = 1; });
+    await page.waitForFunction(() => document.querySelector("#screen").dataset.touch === "active");
+    const frozen = await picture();
+    const metrics = await page.locator("#metrics").innerText();
+    const start = await page.evaluate(() => performance.now());
+    // The old viewer disconnected after five seconds even though every STATUS succeeded.
+    await pollAfter(start + 6100);
+    assert.equal(await stream.isEnabled(), true);
+    assert.equal(await capture.isDisabled(), true);
+    assert.deepEqual(await beginsAndEnds(), [0x46, 0x44, 0x46],
+      "A frozen screen must keep exactly one outstanding request");
+    assert.equal(await picture(), frozen);
+    assert.equal(await page.locator("#metrics").innerText(), metrics);
+    assert.match(await page.locator("#fps").innerText(), /^0(?:\.0+)? FPS$/);
+    await screen.click({ position: { x: 250, y: 120 } });
+    await page.waitForFunction(() => testUSB.contacts.at(-1)?.[0] === 2);
+    assert.deepEqual(await page.evaluate(() => testUSB.contacts.map(contact => contact[0])), [0, 2]);
+    await page.evaluate(() => { testUSB.framesReady = 1; });
+    await page.waitForFunction(last => document.querySelector("#metrics").textContent !== last, metrics);
+    assert.equal(await page.evaluate(() => testUSB.bulkReads.length), 2);
+    assert.notEqual(await picture(), frozen, "READY did not update the frozen canvas");
+    await pollAfter(await page.evaluate(() => performance.now()));
+    await stream.click();
+    await page.waitForFunction(() => !document.querySelector("#capture").disabled);
+    assert.deepEqual(await beginsAndEnds(), [0x46, 0x44, 0x46, 0x44, 0x46, 0x44]);
+
+    await capture.click();
+    await pollAfter(await page.evaluate(() => performance.now()));
+    await page.evaluate(() => { testUSB.framesReady = 1; });
+    await page.waitForFunction(() => testUSB.bulkReads.length === 3 && !document.querySelector("#capture").disabled);
+    await stream.click();
+    await pollAfter(await page.evaluate(() => performance.now()));
+    assert.deepEqual(await page.evaluate(() => testUSB.beginValues), [0, 1, 1, 0, 0],
+      "Live requests after the first frame wait for change; snapshots and restarts request the current LCD");
+    await page.evaluate(() => testUSB.unplug());
+    await page.waitForFunction(() => !document.querySelector("#connect").disabled);
+    assert.equal(await stream.isDisabled(), true);
+    assert.equal(await capture.isDisabled(), true);
+  } finally { await page.close(); }
 }
 
 async function checkTouch(page, version = 3) {
@@ -829,6 +909,7 @@ async function main() {
     await setMode("valid"); await connect.click(); await status("Connected."); await capture.click(); await status("Snapshot received");
     assert.match(await page.locator("#metrics").innerText(), /Frame 1.*Bulk IN/);
     await checkLiveStream(page);
+    await checkIdleTrigger(browser);
     await checkTouch(page);
     await checkLossless(page);
     await checkTouch(page, 4);

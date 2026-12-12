@@ -31,6 +31,26 @@ usb_touch_sample_hook:
     bl usb_snapshot_stall_check
 .section .usb_snapshot_frame,"ax",%progbits
     bl usb_snapshot_frame_complete
+.section .usb_snapshot_wait,"ax",%progbits
+    bl usb_snapshot_wait_service
+
+/* acq_wait_done calls the stock touch service while polling the FPGA. Only
+ * the mirroring profile also checks for a snapshot of the displayed LCD. */
+.section .text.usb_snapshot_wait_service,"ax",%progbits
+.global usb_snapshot_wait_service
+.type usb_snapshot_wait_service,%function
+usb_snapshot_wait_service:
+    ldr ip,=0x42e68d1f       /* current_usb_type */
+    ldrb ip,[ip]
+    cmp ip,#5
+    bne 0x40049b08           /* runtime_event_service */
+    push {r4,lr}
+    ldr r4,=0x40049b08
+    blx r4
+    pop {r4,lr}
+    b usb_snapshot_wait
+.size usb_snapshot_wait_service,.-usb_snapshot_wait_service
+.ltorg
 
 .section .text.usb_snapshot_frame_complete,"ax",%progbits
 .global usb_snapshot_frame_complete

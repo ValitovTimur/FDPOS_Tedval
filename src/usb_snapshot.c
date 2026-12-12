@@ -78,6 +78,7 @@ _Static_assert(sizeof(info)==16 && MS_TOTAL==162,"USB descriptor layout");
 /* State in initialized application-data region, independent of SD and profiles.
  * token/cursor may be read by both UI and IRQ, which execute on one core. */
 static volatile u8 token, configured, request_rle;
+static volatile u8 request_next_update;
 static volatile u32 payload_bytes;  /* Published before completed_id. */
 static volatile u32 last_request, generation, request_id, completed_id, expired_id;
 static volatile u32 begin_ms;       /* Set once by BEGIN; STATUS renews last_request. */
@@ -95,6 +96,9 @@ _Static_assert(sizeof(frame_timing)==16, "Frame timing reply layout");
 struct UiCadence { u32 last_tick_ms, count, session; };
 static volatile struct UiCadence cadence[2];
 static volatile u32 cadence_slot, cadence_session;
+static volatile u32 frozen_ui_count; /* Published before completed_id. */
+static u32 last_ui_count;            /* USB side's last completed generation. */
+static u8 have_last_ui;
 /* Only the USB ISR and profile initialization/exit own the endpoint state. */
 static u32 bulk_offset;
 static u8 bulk_started, bulk_halted;
@@ -108,6 +112,7 @@ static void invalidate(void) {
     usb_remote_cancel();
     request_id=0;
     configured=0;
+    have_last_ui=0;
     ++cadence_session;
     bulk_started=bulk_halted=0;
 }
@@ -271,6 +276,49 @@ u32 usb_snapshot_encode(u8 *out, const u16 *in, u32 count) {
     return (u32)(out - start);
 }
 
+static u32 current_ui_count(void) {
+    const volatile struct UiCadence *sample=&cadence[cadence_slot];
+    return sample->session==cadence_session ? sample->count : 0;
+}
+
+static void remember_completed_ui(void) {
+    if (request_id && request_id==completed_id) {
+        last_ui_count=frozen_ui_count;
+        have_last_ui=1;
+    }
+}
+
+static void capture_pending(u32 held,u32 session,unsigned have_previous,u32 interval) {
+    if (!held) return;
+    unsigned s=frame_state();
+    if (s==IDLE) {expired_id=held;return;}
+    if (s==READY) return;
+    /* Foreground between UI frames. USB IRQs may replace or cancel request_id
+     * at any instruction. Only publish the generation this copy began for.
+     * READY requires an exact match, so an old completion cannot mark the
+     * next request ready or revive an ended session. IRQs stay enabled. */
+    /* FRONT is stable at frame completion and during the foreground FPGA wait.
+     * The display engine only scans it out. Encode this frame directly, so
+     * an incompressible frame can fall back without a second DDR allocation. */
+    u32 began=begin_ms;
+    u8 capture_token=token, encode=request_rle;
+    u32 start=TIME_MS;
+    if (held!=request_id || session!=cadence_session) return;
+    u32 encoded = encode ? usb_snapshot_encode(FROZEN, FRONT, WIDTH * HEIGHT) : 0;
+    if (!encoded)
+        FN(0x40035724u,void *,void *,const void *,u32)(FROZEN,FRONT,FRAME_BYTES);
+    u32 finished=TIME_MS;
+    if (held!=request_id || session!=cadence_session) return;
+    frame_timing.token=capture_token;
+    frame_timing.flags=(u8)have_previous;
+    frame_timing.ui_interval_ms=interval;
+    frame_timing.waiting_ms=start-began;
+    frame_timing.preparation_ms=finished-start;
+    payload_bytes=encoded ? encoded : FRAME_BYTES;
+    frozen_ui_count=current_ui_count();
+    completed_id=held;
+}
+
 void usb_snapshot_poll(void) {
     if (!usb_snapshot_active()) return;
     u32 session=cadence_session;
@@ -283,34 +331,16 @@ void usb_snapshot_poll(void) {
     cadence[next].count=have_previous ? cadence[previous].count+1u : 1u;
     cadence[next].session=session;
     cadence_slot=next;
+    capture_pending(request_id,session,have_previous,interval);
+}
 
+void usb_snapshot_wait(void) {
     u32 held=request_id;
-    if (!held) return;
-    unsigned s=frame_state();
-    if (s==IDLE) {expired_id=held;return;}
-    if (s==READY) return;
-    /* Foreground between UI frames. USB IRQs may replace or cancel request_id
-     * at any instruction. Only publish the generation this copy began for.
-     * READY requires an exact match, so an old completion cannot mark the
-     * next request ready or revive an ended session. IRQs stay enabled. */
-    /* The main thread has finished painting FRONT and is its only writer.
-     * The display engine only scans it out. Encode this frame directly, so
-     * an incompressible frame can fall back without a second DDR allocation. */
-    u32 began=begin_ms;
-    u8 capture_token=token, encode=request_rle;
-    u32 start=TIME_MS;
-    if (held!=request_id || session!=cadence_session) return;
-    u32 encoded = encode ? usb_snapshot_encode(FROZEN, FRONT, WIDTH * HEIGHT) : 0;
-    if (!encoded)
-        FN(0x40035724u,void *,void *,const void *,u32)(FROZEN,FRONT,FRAME_BYTES);
-    u32 finished=TIME_MS;
-    frame_timing.token=capture_token;
-    frame_timing.flags=(u8)have_previous;
-    frame_timing.ui_interval_ms=interval;
-    frame_timing.waiting_ms=start-began;
-    frame_timing.preparation_ms=finished-start;
-    payload_bytes=encoded ? encoded : FRAME_BYTES;
-    completed_id=held;
+    if (!held || request_next_update || held==completed_id || held==expired_id) return;
+    /* Give a normal UI update the first opportunity to satisfy a snapshot.
+     * A touch that has already interrupted acquisition will return to that UI. */
+    if ((u32)(TIME_MS-begin_ms)<150u || W8(0x42e68bc5u)) return;
+    capture_pending(held,cadence_session,0,0);
 }
 
 static u16 le16(const u8 *p) {return (u16)(p[0]|((u16)p[1]<<8));}
@@ -434,20 +464,24 @@ void usb_snapshot_setup(const u8 *q,unsigned size) {
             if (!value && len==sizeof(info)) {send(&info,sizeof(info),len);return;}
             break;
         case 0x41: case 0x46: /* Begin a raw or adaptive Bulk frame. */
-            if (!value && len==4) {
+            if (value<=1u && len==4) {
+                remember_completed_ui();
                 cancel_bulk();
                 token=token>=127?1:token+1;
                 if (!++generation) ++generation;
                 request_rle=(q[1]==0x46);
+                /* The LCD may have changed during the preceding Bulk read,
+                 * before this request. That already-presented frame is new. */
+                request_next_update=value && (!have_last_ui || last_ui_count==current_ui_count());
                 begin_ms=TIME_MS; last_request=begin_ms; request_id=generation;
-                status(len,1);return;
+                status(len,3);return; /* Bit 0: timing, bit 1: accepts next-update BEGIN. */
             }
             break;
         case 0x42: case 0x44:
             if (frame_state()!=IDLE && value==token && len==4) {
                 last_request=TIME_MS;
-                if(q[1]==0x44) { cancel_bulk(); request_id=0; }
-                status(len,q[1]==0x42);return;
+                if(q[1]==0x44) { remember_completed_ui(); cancel_bulk(); request_id=0; }
+                status(len,q[1]==0x42 ? 3 : 0);return;
             }
             break;
         case 0x48: /* Millisecond timings for this completed capture. */

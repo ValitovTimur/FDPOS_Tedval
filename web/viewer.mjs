@@ -1,4 +1,4 @@
-import { chooseScope, openScope, readFrameData, measureIdleCadence, sendTouch } from "./usb-display.mjs";
+import { chooseScope, openScope, readFrameData, measureIdleCadence, sendTouch } from "./usb-display.mjs?v=9db25eeb2822";
 import { ScopeTouch } from "./touch.mjs";
 import { toImageData } from "./lcd.mjs";
 import { FunctionFeedback } from "./function-feedback.mjs";
@@ -95,6 +95,7 @@ function buttons() {
 async function endSession(session, reason, error = false) {
   if (current !== session) return;
   stopStream(session);
+  session.captureController?.abort();
   const preparation = session.preparation;
   preparation?.controller.abort();
   current = null;
@@ -218,6 +219,7 @@ function stopStream(session) {
   const run = session.stream;
   if (!run) return;
   session.stream = null;
+  session.captureController?.abort();
   endDiagnostics(run);
   session.touch?.setLive(false);
   clearInterval(run.fpsTimer);
@@ -241,12 +243,23 @@ function nextPaint(run) {
   });
 }
 
-async function drawFrame(session, path, run) {
+async function drawFrame(session, path, run, signal) {
   const started = performance.now();
   const stats = run?.stats;
   const timing = stats ? {} : undefined;
   const waitForPaint = !!(stats && baseline);
-  const frame = await readFrameData(session.link, path, { fast: !!run && !waitForPaint, timing });
+  const frame = await readFrameData(session.link, path, {
+    fast: !!run && !waitForPaint, timing, signal, nextUpdate: !!run?.frames,
+    onWaiting() {
+      if (current !== session || signal.aborted) return;
+      if (run) {
+        run.waiting = true;
+        showStreamStatus(session);
+      } else {
+        message("Connected. Waiting for the scope display to update…");
+      }
+    }
+  });
   const received = performance.now();
   const seconds = Math.max(.001, (received - started) / 1000);
   if (current !== session || (run && session.stream !== run)) return;
@@ -260,6 +273,10 @@ async function drawFrame(session, path, run) {
   ctx.putImageData(pixels, 0, 0);
   if (run) {
     run.frames++;
+    if (run.waiting) {
+      run.waiting = false;
+      showStreamStatus(session);
+    }
     if (stats && stats === run.stats) {
       const submitted = performance.now();
       feedback.afterPaint(frame.pixels);
@@ -283,16 +300,21 @@ async function drawFrame(session, path, run) {
 }
 
 async function captureFrames(session, path, run) {
+  const controller = new AbortController();
+  session.captureController = controller;
   session.busy = true;
   buttons();
   try {
     do {
-      await drawFrame(session, run ? transport.value : path, run);
+      await drawFrame(session, run ? transport.value : path, run, controller.signal);
     } while (run && session.stream === run);
     if (!run && current === session) message("Snapshot received. Choose Get frame to update the display.");
   } catch (error) {
-    await endSession(session, transferError(error), true);
+    if (!(controller.signal.aborted && error.name === "AbortError")) {
+      await endSession(session, transferError(error), true);
+    }
   } finally {
+    session.captureController = null;
     session.busy = false;
     buttons();
   }
@@ -430,6 +452,10 @@ stream.addEventListener("click", () => {
 });
 
 function showStreamStatus(session) {
+  if (session.stream?.waiting) {
+    message("Stream active. Waiting for the scope display to update…");
+    return;
+  }
   const hint = session.touch ? "Click, drag or hold on the scope display." : "Mouse control requires firmware v0.2.4 or later.";
   message(`Streaming over ${labels[transport.value]}. ${hint}`);
 }

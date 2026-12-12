@@ -31,6 +31,7 @@ USB_CODE = 0x40013000
 SLOTS = {
     ".usb_setup": (0x4006AF08, 4),
     ".usb_snapshot_frame": (0x40034780, 4),
+    ".usb_snapshot_wait": (0x4003FCF8, 4),
     ".usb_touch_sample": (0x40049954, 4),
     ".usb_snapshot_tx": (0x4006B498, 4),
     ".usb_snapshot_reset": (0x4006B2C4, 4),

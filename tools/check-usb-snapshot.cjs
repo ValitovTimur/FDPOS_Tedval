@@ -302,7 +302,7 @@ function verify() {
     for(const invalid of [()=>get(0x40,0,0xffff),()=>get(0x43,0,4096),()=>get(0x66,0,0)])
         stall(invalid);
     const id=get(0x41,0,4)[0];
-    assert.deepEqual([...get(0x42,id,4)],[id,2,3,1]);
+    assert.deepEqual([...get(0x42,id,4)],[id,2,3,3]);
     probe.setPixels(Buffer.alloc(bytes,0x55));
     const captured=[];
     for(let i=0;i<Math.ceil(bytes/chunk);i++)
@@ -357,8 +357,8 @@ function verify() {
     probe.memory.set([0xc1,0x42,replace,0,0,0,4,0],incomingSetup-base);
     probe.parts=[];
     irq.run(probe.symbols.get("usb_snapshot_setup"),[incomingSetup,8]);
-    assert.deepEqual([...Buffer.concat(probe.parts)],[replace,1,3,1]);
-    assert.deepEqual([...get(0x42,replace,4)],[replace,2,3,1]);
+    assert.deepEqual([...Buffer.concat(probe.parts)],[replace,1,3,3]);
+    assert.deepEqual([...get(0x42,replace,4)],[replace,2,3,3]);
     // A physical disconnect invalidates a frame even while GET_DESCRIPTOR
     // and automatic USB re-enumeration are pending.
     probe.call("usb_snapshot_misc",[0x20]);
@@ -371,7 +371,7 @@ function verify() {
     probe.transfer(standard(9,1),0,"out");
     assert.equal(probe.bulk.maxPacket,64);
     const fullSpeed=get(0x41,0,4);
-    assert.deepEqual([...fullSpeed].slice(1),[1,2,1]);
+    assert.deepEqual([...fullSpeed].slice(1),[1,2,3]);
     assert.equal(get(0x42,fullSpeed[0],4)[2],2);
     get(0x45,fullSpeed[0],4);
     assert.deepEqual(probe.transferBulk(1,bytes),Buffer.alloc(bytes,0x55));
@@ -652,7 +652,7 @@ function verifyTiming() {
     // Advance the clock during the copy to separate queue time and preparation.
     cpu.write(clock,0xfffffff0);
     const raw = get(0x41,0,4);
-    assert.deepEqual([...raw.subarray(1)],[1,3,1]);
+    assert.deepEqual([...raw.subarray(1)],[1,3,3]);
     const token = raw[0];
     stall(() => timing(token));
     cpu.write(clock,0xfffffff8);
@@ -704,5 +704,103 @@ function verifyTiming() {
     console.log("Compiled timing replies passed for Raw, Lossless, clock rollover, foreground-only cadence, stale tokens, END and reset.");
 }
 
+function verifyNormalWait() {
+    const first = Buffer.alloc(bytes,0x52), next = Buffer.from(first);
+    first.writeUInt16LE(0x07e0,0);
+    next.writeUInt16LE(0x001f,bytes-2);
+    const probe = new SnapshotProbe({pixels:first}), cpu = probe.cpu;
+    new TouchPoll(probe); // No physical contact throughout the entire test.
+    const clock = 0x42e68cd8, touch = 0x42e68bb0, acqReady = 0x40544e68 + 0x38;
+    const get = (request,value,length) => probe.transferWithoutFrame({...inInterface(request),value},length);
+    const advance = ms => cpu.write(clock,cpu.read(clock)+ms);
+    const uiCount = () => get(0x49,0,8).readUInt32LE(4);
+    function expectBulkPixels(id,expected) {
+        const meta = get(0x47,id,8);
+        assert.equal(meta[1],1,"The test pattern should use lossless RLE");
+        get(0x45,id,4);
+        assert.ok(unpackRle(probe.transferBulk(1,meta.readUInt32LE(4))).equals(expected),
+            "The host must receive the pixels on the LCD for this generation");
+        get(0x44,id,4);
+    }
+
+    // Run the stock acquisition wait itself, including its stock touch service.
+    // Stop the CPU at a test breakpoint if it keeps waiting after two service
+    // calls. A real FPGA edge and a real touch must still exit by themselves.
+    const breakpoint = new Error("acquisition still waiting");
+    let polls = 0, fpgaDone = false;
+    cpu.hooks.set(0x4003f9d0,() => {
+        if (++polls === 2502) throw breakpoint;
+        cpu.write(acqReady,Number(fpgaDone),1);
+    });
+    function idleSlice(ms) {
+        advance(ms);
+        polls = 0;
+        assert.throws(() => cpu.run(0x4003fcc0),error => error === breakpoint,
+            "A snapshot must not manufacture a trigger or touch to exit Normal wait");
+        assert.equal(cpu.read(touch+0x15,1),0);
+        assert.equal(cpu.read(acqReady,1),0);
+    }
+    probe.start();
+    cpu.write(touch+0x16,1,1); // Factory enables its foreground input service.
+    const initial = get(0x46,0,4);
+    idleSlice(700);
+    assert.equal(get(0x42,initial[0],4)[1],2,"The current FRONT must be ready before any redraw or touch");
+    assert.equal(initial[3]&2,2,"Firmware must advertise next-update capture");
+    assert.equal(uiCount(),0,"Reading an idle LCD must not count as a UI update");
+    expectBulkPixels(initial[0],first);
+
+    // Reconnect on the same static display; plain Raw/EP0 must also start.
+    probe.reset();
+    probe.transferWithoutFrame(standard(9,1),0,"out");
+    const raw = get(0x41,0,4)[0];
+    idleSlice(700);
+    assert.equal(get(0x42,raw,4)[1],2);
+    assert.ok(get(0x43,raw<<9,chunk).equals(first.subarray(0,chunk)));
+    get(0x44,raw,4);
+    assert.equal(uiCount(),0);
+
+    // A redraw can land while USB is between END and the next BEGIN. If the
+    // instrument immediately blocks in acquisition, this is its last new view.
+    let redraw = next;
+    cpu.hooks.set(0x4003cf58,() => probe.setPixels(redraw));
+    probe.call("usb_snapshot_frame_complete");
+    const missed = get(0x46,1,4)[0];
+    idleSlice(700);
+    assert.equal(get(0x42,missed,4)[1],2,"Deliver a genuine redraw that preceded BEGIN");
+    expectBulkPixels(missed,next);
+    assert.equal(uiCount(),1);
+
+    const follow = get(0x46,1,4)[0];
+    for (let n=0; n<6; ++n) {
+        idleSlice(2250);
+        assert.deepEqual([...get(0x42,follow,4).subarray(0,2)],[follow,1],
+            "The next-update token must stay pending through a long idle period");
+    }
+    assert.equal(uiCount(),1);
+    fpgaDone = true;
+    polls = 0;
+    cpu.run(0x4003fcc0);
+    assert.equal(polls,1,"FPGA-ready should immediately return to the original caller");
+    assert.equal(get(0x42,follow,4)[1],1,"Ready acquisition alone does not publish LCD pixels");
+    fpgaDone = false;
+
+    const x = 155, y = 93;
+    assert.equal(get(0x80+(y>>>6),((y&63)<<10)|x,4)[0],1);
+    advance(17); // Allow the stock GT911 polling interval to elapse.
+    polls = 0;
+    cpu.run(0x4003fcc0);
+    assert.equal(polls,2500,"The remote touch should wake the factory loop on its first event service");
+    assert.equal(cpu.read(acqReady,1),0);
+    assert.deepEqual([cpu.read(touch,2),cpu.read(touch+2,2),cpu.read(touch+0x15,1)],[x,y,1]);
+    assert.equal(get(0x42,follow,4)[1],1,"Touch alone must not publish the old LCD as a new frame");
+    redraw = first;
+    probe.call("usb_snapshot_frame_complete");
+    assert.equal(uiCount(),2);
+    assert.equal(get(0x42,follow,4)[1],2);
+    expectBulkPixels(follow,first);
+    probe.stop();
+    console.log("Normal wait passed for a frozen first frame, reconnect, long pending next update, FPGA-ready, remote touch, real redraw and UI cadence.");
+}
+
 module.exports={SnapshotProbe,TouchPoll};
-if(require.main===module) { verifyTiming(); verifyTouch(); verify(); verifyLossless(); }
+if(require.main===module) { verifyNormalWait(); verifyTiming(); verifyTouch(); verify(); verifyLossless(); }

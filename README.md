@@ -8,7 +8,7 @@
 
 ## Firmware and illustrated guides
 
-The USB viewer lets you operate the oscilloscope from a desktop browser. With v0.2.6 installed, click **Connect** and **Start stream** to see the live display over lossless Bulk. Click menus, drag a marker or hold the channel selector for the Math scale. The standard view shows all 1022 × 600 LCD pixels at 1:1. **Fit to window** scales the picture proportionally to the tab. Enable **Debug** to select a different transfer or measure the time the scope spends preparing a frame. [Viewer setup and controls](docs/usb-snapshot.md) · [USB screen mirroring](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
+The USB viewer lets you operate the oscilloscope from a desktop browser. With v0.2.7 installed, click **Connect** and **Start stream** to see the live display over lossless Bulk. If Normal is waiting for a trigger, the viewer can show the current LCD and resume as soon as the display updates. Click menus, drag a marker or hold the channel selector for the Math scale. The standard view shows all 1022 × 600 LCD pixels at 1:1. **Fit to window** scales the picture proportionally to the tab. Enable **Debug** to select a different transfer or measure the time the scope spends preparing a frame. [Viewer setup and controls](docs/usb-snapshot.md) · [USB screen mirroring](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
 
 | Version | Firmware | Illustrated guides |
 | --- | --- | --- |
