@@ -277,8 +277,10 @@ async function checkTouch(page, version = 3) {
   }, version);
   await page.locator("#connect").click();
   await page.waitForFunction(() => !document.querySelector("#stream").disabled);
-  if (version === 4) await page.locator("#transport").selectOption("lossless");
-  else assert.equal(await page.locator('#transport option[value="lossless"]').isDisabled(), true);
+  if (version === 4) {
+    await page.locator("#debug").uncheck();
+    assert.equal(await page.locator("#transport").inputValue(), "lossless");
+  } else assert.equal(await page.locator('#transport option[value="lossless"]').isDisabled(), true);
   await screen.scrollIntoViewIfNeeded();
   let box = await screen.boundingBox();
   const x = v => box.x + (v + .5) * box.width / 1022;
@@ -290,6 +292,32 @@ async function checkTouch(page, version = 3) {
   await page.evaluate(() => testUSB.deliverFrame());
   await page.waitForFunction(() => document.querySelector("#screen").dataset.touch === "active");
   await waitReads(); // Leave the next frame pending and still exercise control.
+  if (version === 4) {
+    const fit = page.locator("#fullscreen");
+    const normal = await screen.boundingBox();
+    await fit.click();
+    for (const viewport of [{ width:1440, height:640 }, { width:680, height:950 }]) {
+      await page.setViewportSize(viewport);
+      box = await screen.boundingBox();
+      assert.ok(Math.abs(box.width - box.height * 1022 / 600) < 2, JSON.stringify(box));
+      assert.ok(box.x >= -1 && box.y >= -1 && box.x + box.width <= viewport.width + 1 &&
+        box.y + box.height <= viewport.height + 1, JSON.stringify(box));
+      assert.ok(box.width > viewport.width * .94 || box.height > viewport.height * .85,
+        "Window-fit left excessive unused space");
+      assert.equal(await page.evaluate(() => document.fullscreenElement === null), true);
+      const pointerX = Math.round(x(720)), pointerY = Math.round(y(155));
+      const lcdX = Math.floor((pointerX - box.x) * 1022 / box.width);
+      const lcdY = Math.floor((pointerY - box.y) * 600 / box.height);
+      await page.mouse.click(pointerX,pointerY); await waitPhase(2);
+      assert.deepEqual(await contacts(),[[0,lcdX,lcdY,1],[2,lcdX,lcdY,1]]);
+      await reset();
+    }
+    await page.keyboard.press("Escape");
+    await page.setViewportSize({ width:960, height:920 });
+    const restored = await screen.boundingBox();
+    assert.ok(Math.abs(restored.width - normal.width) < 1 && Math.abs(restored.height - normal.height) < 1);
+    assert.equal(await screen.getAttribute("data-touch"), "active");
+  }
   box = await screen.boundingBox();
   assert.deepEqual(await contacts(),[]);
   await page.mouse.click(x(252),y(77));
@@ -407,7 +435,29 @@ async function checkLossless(page) {
   };
   await page.evaluate(() => { testUSB.version = 4; testUSB.mode = "valid"; });
   await connect();
-  assert.equal(await transport.inputValue(), "bulk");
+  assert.equal(await transport.inputValue(), "lossless");
+  await page.locator("#debug").uncheck();
+  await page.evaluate(() => { testUSB.requests = []; });
+  await capture.click(); await awaitCapture();
+  assert.deepEqual(await page.evaluate(() => testUSB.requests), [0x46,0x42,0x47,0x45,0x44]);
+  assert.match(await metrics.innerText(), /USB High Speed.*Bulk IN · Lossless.*MB\/s/);
+  await page.locator("#debug").check();
+  await transport.selectOption("bulk");
+  await page.evaluate(() => { testUSB.mode = "gated"; });
+  await stream.click();
+  await page.waitForFunction(() => !!testUSB.deliverFrame);
+  await page.locator("#debug").uncheck(); // One Raw request is already in flight.
+  await page.evaluate(() => testUSB.deliverFrame());
+  await page.waitForFunction(() => testUSB.adaptive && !!testUSB.deliverFrame);
+  assert.equal(await stream.innerText(), "Stop stream");
+  assert.equal(await transport.inputValue(), "lossless");
+  assert.equal(await capture.isDisabled(), true);
+  await stream.click();
+  await page.evaluate(() => testUSB.deliverFrame());
+  await awaitCapture();
+  await page.locator("#debug").check();
+  await transport.selectOption("bulk");
+  await page.evaluate(() => { testUSB.mode = "valid"; });
   await capture.click(); await awaitCapture();
   const raw = await snapshot();
   assert.match(await metrics.innerText(), /1,226,400 B · 1\.00×/);
@@ -452,6 +502,7 @@ async function checkLossless(page) {
 }
 
 async function checkPreparation(page) {
+  await page.locator("#debug").check();
   const prepare = page.locator("#prepare");
   const result = page.locator("#prep-result");
   const capture = page.locator("#capture");
@@ -499,12 +550,20 @@ async function checkPreparation(page) {
   await capture.click(); await waitFinished();
   let requests = await page.evaluate(() => testUSB.requests);
   assert.ok(!requests.includes(0x48) && !requests.includes(0x49),"Normal capture incurred diagnostic USB traffic");
-  await clearRequests();
-  await prepare.click();
-  await page.waitForFunction(() => testUSB.requests.includes(0x49));
-  await prepare.click(); await waitFinished();
-  assert.equal(await result.textContent(),"");
-  assert.equal(await page.evaluate(() => testUSB.frameOpen),false);
+  for (const hideDebug of [false,true]) {
+    await clearRequests();
+    await prepare.click();
+    await page.waitForFunction(() => testUSB.requests.includes(0x49));
+    if (hideDebug) await page.locator("#debug").uncheck();
+    else await prepare.click();
+    await waitFinished();
+    assert.equal(await result.textContent(),"");
+    assert.equal(await page.evaluate(() => testUSB.frameOpen),false);
+    assert.equal(await page.locator("#stream").isEnabled(),true);
+    assert.equal(await prepare.isDisabled(),hideDebug);
+    await page.locator("#debug").check();
+    assert.equal(await prepare.isEnabled(),true);
+  }
   // Reject a sample from the wrong frame without leaking the capture token.
   await clearRequests();
   await page.evaluate(() => { testUSB.mode = "bad-timing-token"; });
@@ -527,6 +586,12 @@ async function main() {
     page.on("pageerror", e => errors.push(e.message));
     await page.addInitScript(installTestDevice);
     await loadViewer(page);
+    const debug = page.locator("#debug");
+    assert.equal(await debug.isChecked(), false);
+    for (const id of ["#transport", "#prepare", "#summary", "#diagnostics"]) {
+      assert.equal(await page.locator(id).isVisible(), false, id);
+    }
+    assert.doesNotMatch(await page.locator("body").innerText(), /USB display · Fast/);
     const connect = page.locator("#connect");
     const capture = page.locator("#capture");
     const stream = page.locator("#stream");
@@ -570,13 +635,15 @@ async function main() {
     await setMode("missing-endpoint"); await connect.click(); await status("did not expose a Bulk IN endpoint");
     await setMode("valid"); await connect.click(); await status("Connected.");
     assert.equal(await transport.inputValue(), "bulk");
-    assert.equal(await transport.isEnabled(), true);
+    assert.equal(await transport.isDisabled(), true);
     await page.evaluate(() => { testUSB.requests = []; });
     await capture.click(); await status("Snapshot received");
     assert.deepEqual(await page.evaluate(() => testUSB.requests), [0x41,0x42,0x45,0x44]);
     assert.deepEqual(await page.evaluate(() => testUSB.bulkReads), [1226400]);
     assert.match(await page.locator("#metrics").innerText(), /Frame 1.*USB High Speed.*Bulk IN.*MB\/s/);
     const bulkPng = await page.locator("#screen").evaluate(el => el.toDataURL());
+    await debug.check();
+    assert.equal(await transport.isEnabled(), true);
     await transport.selectOption("ep0");
     assert.equal(await stream.isDisabled(), true);
     await capture.click(); await status("Snapshot received");
@@ -601,7 +668,7 @@ async function main() {
     await checkTouch(page, 4);
     await checkPreparation(page);
     assert.deepEqual(errors, []);
-    console.log("WebUSB viewer passed - v1 EP0, v2 Bulk IN and EP0, identical RGB565, continuous frames, displayed FPS, v3/v4 pointer, v4 lossless, raw fallback, byte counts, run averages and malformed frames");
+    console.log("WebUSB viewer passed: compact controls, in-tab fit and touch mapping, debug comparisons, legacy EP0 and Bulk, lossless streaming, FPS, fallback and malformed replies.");
   } finally { await browser.close(); }
 }
 module.exports = { loadViewer };

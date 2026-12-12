@@ -15,11 +15,12 @@ const status = document.querySelector("#status");
 const metrics = document.querySelector("#metrics");
 const placeholder = document.querySelector("#placeholder");
 const screen = document.querySelector("#screen");
+const debug = document.querySelector("#debug");
+const fit = document.querySelector("#fullscreen");
 const ctx = screen.getContext("2d", { alpha: false });
 const pixels = ctx.createImageData(screen.width, screen.height);
 const baseline = new URLSearchParams(location.search).get("baseline") === "1";
 const modeName = baseline ? "Baseline" : "Fast";
-document.querySelector("#mode-title").textContent = "USB display · " + modeName;
 const timingOutput = document.querySelector("#timing");
 const feedback = new FunctionFeedback(screen, document.querySelector("#feedback"));
 let current = null;
@@ -36,13 +37,32 @@ function message(text, error = false) {
   status.classList.toggle("error", error);
 }
 
+function defaultTransport(link) {
+  if (link.lossless) return "lossless";
+  return link.bulkEndpoint ? "bulk" : "ep0";
+}
+
+function setWindowFit(enabled) {
+  document.body.classList.toggle("window-fit", enabled);
+  fit.setAttribute("aria-pressed", String(enabled));
+  fit.textContent = enabled ? "Exit window fit" : "Fit to window";
+}
+
+fit.addEventListener("click", () => setWindowFit(!document.body.classList.contains("window-fit")));
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && document.body.classList.contains("window-fit")) {
+    setWindowFit(false);
+    fit.focus({preventScroll: true});
+  }
+});
+
 function buttons() {
   connect.disabled = !navigator.usb || !window.isSecureContext || selecting || closing || !!current;
   capture.disabled = !current?.ready || current.busy;
-  prepare.disabled = !current?.ready || !current.link.lossless || (current.busy && !current.preparation);
+  prepare.disabled = !debug.checked || !current?.ready || !current.link.lossless || (current.busy && !current.preparation);
   prepare.textContent = current?.preparation ? "Cancel comparison" : "Compare preparation";
   disconnect.disabled = !current?.ready;
-  transport.disabled = !current?.link?.bulkEndpoint || !current.ready || current.busy;
+  transport.disabled = !debug.checked || !current?.link?.bulkEndpoint || !current.ready || current.busy;
   stream.textContent = current?.stream ? "Stop stream" : "Start stream";
   transport.querySelector('option[value="lossless"]').disabled = !current?.link?.lossless;
   stream.disabled = !current?.ready || !current.link.bulkEndpoint || transport.value === "ep0" ||
@@ -105,7 +125,7 @@ connect.addEventListener("click", async () => {
         error => { void endSession(session, transferError(error), true); });
     }
     session.ready = true;
-    transport.value = session.link.bulkEndpoint ? "bulk" : "ep0";
+    transport.value = defaultTransport(session.link);
     frameNumber = 0;
     metrics.textContent = "";
     prepResult.textContent = "";
@@ -153,13 +173,29 @@ function showTiming(run) {
 Stage means (ms) · Ready ${stage("ready")} · Controls ${stage("controls")} · USB Bulk ${stage("bulk")} · RLE decode ${stage("decode")} · RGB conversion ${stage("rgb")} · Paint wait ${stage("wait")} · Canvas ${stage("canvas")}`;
 }
 
+function beginDiagnostics(run) {
+  run.stats = {
+    path: transport.value, started: performance.now(), frames: 0, bytes: 0, intervals: [],
+    stageTotals: {ready: 0, controls: 0, bulk: 0, decode: 0, rgb: 0, wait: 0, canvas: 0}
+  };
+  timingOutput.textContent = "";
+  feedback.setActive(true);
+  showAverage(run.stats, run.stats.started);
+}
+
+function endDiagnostics(run) {
+  if (!run.stats) return;
+  showAverage(run.stats, performance.now());
+  showTiming(run.stats);
+  run.stats = null;
+  feedback.setActive(false);
+}
+
 function stopStream(session) {
   const run = session.stream;
   if (!run) return;
   session.stream = null;
-  showAverage(run, performance.now());
-  showTiming(run);
-  feedback.setActive(false);
+  endDiagnostics(run);
   session.touch?.setLive(false);
   clearInterval(run.fpsTimer);
   run.cancelPaint?.();
@@ -184,29 +220,34 @@ function nextPaint(run) {
 
 async function drawFrame(session, path, run) {
   const started = performance.now();
-  const timing = {};
-  const frame = await readFrameData(session.link, path, { fast: !!run && !baseline, timing });
+  const stats = run?.stats;
+  const timing = stats ? {} : undefined;
+  const waitForPaint = !!(stats && baseline);
+  const frame = await readFrameData(session.link, path, { fast: !!run && !waitForPaint, timing });
   const received = performance.now();
   const seconds = Math.max(.001, (received - started) / 1000);
   if (current !== session || (run && session.stream !== run)) return;
   toImageData(frame.pixels, pixels);
-  const converted = performance.now();
-  if (run && baseline) {
+  const converted = stats && performance.now();
+  if (waitForPaint) {
     await nextPaint(run);
     if (session.stream !== run) return;
   }
-  const painting = performance.now();
+  const painting = stats && performance.now();
   ctx.putImageData(pixels, 0, 0);
-  const submitted = performance.now();
   if (run) {
-    feedback.afterPaint(frame.pixels);
     run.frames++;
-    timing.controls = Math.max(0, received - started - timing.ready - timing.bulk - timing.decode);
-    timing.rgb = converted - received;
-    timing.wait = painting - converted;
-    timing.canvas = submitted - painting;
-    recordTiming(run, timing, submitted);
-    run.bytes += frame.wireBytes;
+    if (stats && stats === run.stats) {
+      const submitted = performance.now();
+      feedback.afterPaint(frame.pixels);
+      stats.frames++;
+      stats.bytes += frame.wireBytes;
+      timing.controls = Math.max(0, received - started - timing.ready - timing.bulk - timing.decode);
+      timing.rgb = converted - received;
+      timing.wait = painting - converted;
+      timing.canvas = submitted - painting;
+      recordTiming(stats, timing, submitted);
+    }
     session.touch?.setLive(true);
   }
   placeholder.hidden = true;
@@ -223,7 +264,7 @@ async function captureFrames(session, path, run) {
   buttons();
   try {
     do {
-      await drawFrame(session, path, run);
+      await drawFrame(session, run ? transport.value : path, run);
     } while (run && session.stream === run);
     if (!run && current === session) message("Snapshot received. Choose Get frame to update the display.");
   } catch (error) {
@@ -297,7 +338,7 @@ async function comparePreparation(session, signal) {
 
 prepare.addEventListener("click", async () => {
   const session = current;
-  if (!session?.ready || !session.link.lossless) return;
+  if (!debug.checked || !session?.ready || !session.link.lossless) return;
   if (session.preparation) {
     session.preparation.controller.abort();
     return;
@@ -345,27 +386,45 @@ stream.addEventListener("click", () => {
   }
   if (session.busy || !session.link.bulkEndpoint || transport.value === "ep0" || document.hidden) return;
   const now = performance.now();
-  const run = { path: transport.value, started: now, since: now, frames: 0, previousFrames: 0, bytes: 0, cancelPaint: null };
-  run.intervals = [];
-  run.stageTotals = { ready:0, controls:0, bulk:0, decode:0, rgb:0, wait:0, canvas:0 };
+  const run = { since: now, frames: 0, previousFrames: 0, stats: null, cancelPaint: null };
   session.stream = run;
-  timingOutput.textContent = "";
-  feedback.setActive(true);
+  if (debug.checked) beginDiagnostics(run);
   fps.hidden = false;
   fps.textContent = "— FPS";
-  showAverage(run, now);
   // A slow read or stalled bus must count toward elapsed time, even with no new frames.
   run.fpsTimer = setInterval(() => {
     const now = performance.now();
     fps.textContent = `${((run.frames - run.previousFrames) * 1000 / (now - run.since)).toFixed(1)} FPS`;
-    showAverage(run, now);
-    showTiming(run);
+    if (run.stats) {
+      showAverage(run.stats, now);
+      showTiming(run.stats);
+    }
     run.previousFrames = run.frames;
     run.since = now;
   }, 1000);
+  showStreamStatus(session);
+  void captureFrames(session, transport.value, run);
+});
+
+function showStreamStatus(session) {
   const hint = session.touch ? "Click, drag or hold on the scope display." : "Mouse control requires firmware v0.2.4 or later.";
-  message(`Streaming over ${labels[run.path]}. ${hint}`);
-  void captureFrames(session, run.path, run);
+  message(`Streaming over ${labels[transport.value]}. ${hint}`);
+}
+
+debug.checked = false;
+debug.addEventListener("change", () => {
+  document.body.classList.toggle("debug-on", debug.checked);
+  const session = current;
+  if (!debug.checked) {
+    if (session?.link) transport.value = defaultTransport(session.link);
+    session?.preparation?.controller.abort();
+  }
+  if (session?.stream) {
+    if (debug.checked) beginDiagnostics(session.stream);
+    else endDiagnostics(session.stream);
+    showStreamStatus(session);
+  }
+  buttons();
 });
 
 transport.addEventListener("change", buttons);

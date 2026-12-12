@@ -4,34 +4,37 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>DPOS350P · USB latency comparison</title>
+  <title>FNIRSI DPOS350P · USB viewer</title>
   <link rel="stylesheet" href="viewer.css">
 </head>
 <body>
   <main>
     <header>
-      <div>
-        <p class="product">FNIRSI DPOS350P</p>
-        <h1 id="mode-title">USB display</h1>
-      </div>
+      <h1 class="product">FNIRSI DPOS350P</h1>
       <div class="actions">
         <button id="connect" class="primary" type="button" disabled>Connect</button>
-        <label for="transport">Transfer</label>
-        <select id="transport" disabled>
-          <option value="bulk">Bulk IN · Raw</option>
-          <option value="lossless" disabled>Bulk IN · Lossless</option>
-          <option value="ep0">EP0 (control)</option>
-        </select>
+        <div id="transport-settings" class="debug-only">
+          <label for="transport">Transfer</label>
+          <select id="transport" disabled>
+            <option value="bulk">Bulk IN · Raw</option>
+            <option value="lossless" selected disabled>Bulk IN · Lossless</option>
+            <option value="ep0">EP0 (control)</option>
+          </select>
+        </div>
         <button id="stream" type="button" disabled>Start stream</button>
         <button id="capture" type="button" disabled>Get frame</button>
-        <button id="prepare" type="button" disabled title="Measure Raw and Lossless preparation. Run once in ACQ Run and once in ACQ Stop.">Compare preparation</button>
+        <button id="prepare" class="debug-only" type="button" disabled title="Measure Raw and Lossless preparation. Run once in ACQ Run and once in ACQ Stop.">Compare preparation</button>
         <button id="disconnect" type="button" disabled>Disconnect</button>
+        <button id="fullscreen" type="button" aria-pressed="false" aria-controls="screen">Fit to window</button>
+        <label class="debug-switch"><input id="debug" type="checkbox" autocomplete="off" aria-controls="transport-settings prepare summary diagnostics">Debug</label>
       </div>
     </header>
     <p id="status" role="status">Checking WebUSB availability…</p>
-    <div class="display">
-      <canvas id="screen" width="1022" height="600" aria-label="Oscilloscope display"></canvas>
-      <div id="placeholder">Waiting for the first frame</div>
+    <div class="screen-area">
+      <div class="display">
+        <canvas id="screen" width="1022" height="600" aria-label="Oscilloscope display"></canvas>
+        <div id="placeholder">Waiting for the first frame</div>
+      </div>
     </div>
     <footer>
       <span>1022 × 600 <span class="separator">/</span> RGB565</span>
@@ -40,11 +43,11 @@
         <output id="metrics" aria-live="off" aria-label="Last capture details" title="RGB565 payload bytes, raw-to-payload ratio, elapsed capture time including decode, and payload MB/s"></output>
       </span>
     </footer>
-    <div id="summary" aria-live="off" aria-label="Average displayed FPS and USB payload per frame">
+    <div id="summary" class="debug-only" aria-live="off" aria-label="Average displayed FPS and USB payload per frame">
       <output id="summary-bulk" aria-live="off" hidden></output>
       <output id="summary-lossless" aria-live="off" hidden></output>
     </div>
-    <div id="diagnostics">
+    <div id="diagnostics" class="debug-only">
       <span>FPS and intervals count canvas submissions. One monitor refresh can combine several submissions.</span>
       <output id="timing" aria-live="off"></output>
       <output id="feedback" aria-live="off"></output>

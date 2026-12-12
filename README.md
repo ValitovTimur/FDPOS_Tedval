@@ -8,7 +8,7 @@
 
 ## Firmware and illustrated guides
 
-The [v0.2.6 USB viewer and bench firmware](docs/usb-snapshot.md) let you operate the oscilloscope from its live screen in a desktop browser. Click menus, drag a marker or hold the channel selector for the Math scale. Choose **Bulk IN · Raw** or **Bulk IN · Lossless** to compare the same RGB565 picture and mouse controls over USB. Choose **Compare preparation** to see how long the instrument waits for its UI and how long it spends copying or encoding the screen. The owner measured 6–15 FPS with raw Bulk and confirmed dragging and long presses on the instrument. [USB screen mirroring](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
+The USB viewer lets you operate the oscilloscope from a desktop browser. With v0.2.6 installed, click **Connect** and **Start stream** to see the live display over lossless Bulk. Click menus, drag a marker or hold the channel selector for the Math scale. **Fit to window** enlarges the scope display inside the browser tab. Enable **Debug** to select a different transfer or measure the time the scope spends preparing a frame. [Viewer setup and controls](docs/usb-snapshot.md) · [USB screen mirroring](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
 
 | Version | Firmware | Illustrated guides |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # USB display preview for the DPOS350P
 
-**v0.2.6** measures where each display request spends its time on the instrument. The viewer can compare the stock UI cadence with the time spent waiting for a capture and preparing its pixels. Lossless streaming was introduced in v0.2.5. Choose raw or compressed Bulk in the same browser session. Both modes show the current 1022 × 600 RGB565 screen and accept the same mouse gestures. Each frame decodes independently. **Get frame** captures a single screen. [USB screen mirroring and control project](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
+The viewer mirrors the scope’s 1022 × 600 RGB565 display and sends mouse clicks, drags and holds back as touches. It selects lossless Bulk automatically on v0.2.5 and v0.2.6. Older Bulk firmware uses raw frames, and EP0-only firmware supports individual snapshots through **Get frame**. On v0.2.6, **Debug** also shows how much time the scope spends waiting for a capture and preparing its pixels. [USB screen mirroring and control project](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
 
 On v0.2.0, Windows read the product name but could not find a compatible driver. v0.2.1 corrected the WinUSB descriptor. The owner then captured a complete frame in Opera on Windows: **USB High Speed, 0.66 s, 1.86 MB/s** over EP0 (frame 6). Windows used WinUSB through a libwdi INF on that PC. On the next Bulk build, individual hardware captures in RUN took 0.06 and 0.10 s over Bulk IN and 0.68 s over EP0. With the v0.2.3 viewer the owner observed **6–15 displayed FPS** during continuous transfer and confirmed that the instrument touchscreen remained responsive. On v0.2.4 the owner confirmed that a trace followed the mouse until release, holding CH worked and raw Bulk still delivered around **6–15 FPS**. Windows inbox-only driver installation is still pending. [Hardware review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/15)
 
@@ -9,9 +9,17 @@ On v0.2.0, Windows read the product name but could not find a compatible driver.
 1. For on-device timing, install the v0.2.6 bench ISO from `build/math/flash/FDPOS_Tedval_v0_2_6.iso` using the [usual update procedure](firmware.md#installation). Keep the underscores in the filename. The [v0.1.18 ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso) restores the previous release.
 2. From the project root, run `.\tools\serve-usb-viewer.ps1`. Open **http://127.0.0.1:8765/** in desktop Opera, Chrome or Edge. The launcher uses the project copy of Python, serves only the viewer directory and listens on the loopback interface. Stop the server with Ctrl+C.
 3. On the scope open **System → USB connect → Screen Mirroring and Control**. The instrument returns to its normal screen. Reopen the same menu to confirm the button now reads **Stop mirroring**, then tap **Return** to keep the session active. Plug it into the PC with a data-capable USB cable. If the viewer was already open, refresh it with **Ctrl+F5**. Click **Connect** and select the scope in the browser picker.
-4. Select **Bulk IN · Raw** or **Bulk IN · Lossless** and click **Start stream**. Once the first live frame appears, click **Function** inside the picture. Click the grid to close the menu and drag a channel marker on the left with the primary mouse button. To check a hold, turn Math on, then hold **CH1** or **CH2** between **+** and **−** on the right for one second to select **M**. Read the **FPS** below the picture while the marker moves. With v0.2.2 or v0.2.3 installed, the updated viewer can still stream the picture. Those firmware versions accept touches only on the instrument. The counter measures complete frames drawn to the browser canvas per elapsed second.
-5. Click **Stop stream** to keep the last picture on screen. Switching to another tab also stops the stream. Return to the viewer and use **Start stream** to resume. To compare individual transfers, freeze acquisition on the instrument and use **Get frame** with **Bulk IN** and **EP0 (control)** on the same screen. The time shown for one snapshot ends before canvas rendering.
+4. Click **Start stream**. Once the first live frame appears, click **Function** inside the picture. Click the grid to close the menu and drag a channel marker on the left. To check a hold, turn Math on, then hold **CH1** or **CH2** between **+** and **−** on the right for one second to select **M**. Remote touch requires v0.2.4 or later.
+5. Click **Stop stream** to keep the last picture on screen. **Get frame** updates the picture once. Switching to another tab also stops the stream. Return to the viewer and use **Start stream** to resume.
 6. To end the test, click **Disconnect** in the browser. On the instrument, reopen **System → USB connect** and tap **Stop mirroring**. Use **File Sharing** to mount the ordinary scope drive. For an update, copy the ISO, eject the drive and power-cycle as usual.
+
+![Compact viewer streaming the simulated oscilloscope with one line of telemetry](evidence/v0.2.6/viewer-compact.png)
+
+*The compact viewer on a simulated DPOS350P. [See the same screen fitted to the tab.](evidence/v0.2.6/viewer-window-fit.png)*
+
+**Fit to window** scales the picture to the tab while preserving its proportions and leaving the browser tabs and address bar visible. Press **Esc** or use the on-screen exit control to return to the usual size. Mouse control works at either size.
+
+The line under the picture shows resolution and pixel format, live FPS, frame number, USB speed and transfer type, payload size, compression ratio, elapsed capture time and payload throughput. FPS counts complete frames submitted to the browser canvas per elapsed second. Enable **Debug** for the transfer selector, preparation comparison and detailed stream statistics.
 
 The prototype uses the shared private-test USB ID **1209:0001**. Other development devices may share that ID. The viewer also checks the interface and the firmware signature. Use this build on the development bench. A publicly distributed version needs an assigned device identity. [Test PID terms](https://pid.codes/1209/0001/)
 
@@ -19,7 +27,7 @@ Bench ISO SHA-256: `690d79b107484ab1f142ac2e9a8a3e5d3d0cf8fa28fbe9d27e9bb51cdf5b
 
 ## Measure frame preparation in Run and Stop
 
-1. Open a waveform on the instrument and leave **ACQ Run** selected. Connect the viewer. If a stream is active, click **Stop stream**. Click **Compare preparation** and leave the tab visible until the results appear. Both transports run automatically.
+1. Open a waveform on the instrument and leave **ACQ Run** selected. Connect the viewer and enable **Debug**. If a stream is active, click **Stop stream**. Click **Compare preparation** and leave the tab visible until the results appear. Both transports run automatically.
 2. Save the result as **Run**. Switch the instrument to **ACQ Stop** on the same waveform. Click **Compare preparation** again and save the result as **Stop**.
 
 | Readout | What it measures |
@@ -34,11 +42,11 @@ On v0.2.5 hardware, both Run comparisons averaged 78.4 ms for Raw and 80.4 ms fo
 
 ![The viewer shows the host and scope timing rows below the last received waveform](evidence/v0.2.6/preparation.png)
 
-*Simulator example. The test clock advances 30 ms per UI pass. The hardware result comes from the same rows on a physical scope.*
+*Earlier viewer layout with the simulator clock advancing 30 ms per UI pass. Enable **Debug** in the current viewer to see these timing rows.*
 
 ## Compare raw and lossless Bulk on the instrument
 
-1. Stop acquisition on a screen with visible traces. In **Bulk IN · Raw**, click **Get frame**. Repeat in **Bulk IN · Lossless** with the same scope settings and cable. Compare the menu edges, text, trace colors and displayed payload bytes. Every raw frame carries 1,226,400 bytes.
+1. Stop acquisition on a screen with visible traces. Enable **Debug**, select **Bulk IN · Raw** and click **Get frame**. Repeat in **Bulk IN · Lossless** with the same scope settings and cable. Compare the menu edges, text, trace colors and displayed payload bytes. Every raw frame carries 1,226,400 bytes.
 2. Resume acquisition. Start **Bulk IN · Raw** and drag the same trace for about 15 seconds. Stop the stream and record the average FPS and average bytes per frame. Run the same 15-second gesture sequence in **Bulk IN · Lossless**. Repeat with the order reversed if the results fluctuate.
 3. For each run, note any lag between the mouse and the trace on the instrument. The ratio compares the raw size with the actual USB pixel payload. Throughput and frame rate on the instrument also depend on encoding, screen capture, USB transfer and browser rendering.
 
@@ -46,7 +54,7 @@ Lossless encoding groups consecutive identical RGB565 pixels. It keeps all origi
 
 ![Viewer after stopping both streams with the last frame and separate raw and lossless averages below](evidence/v0.2.5/lossless-comparison.png)
 
-The two rows below the picture keep the most recent run for each mode until the next connection. The screenshot above uses a simulated USB controller, so use the FPS rows on your own scope for the speed comparison.
+This earlier viewer screenshot uses a simulated USB controller. In the current viewer, enable **Debug** to see the average FPS and bytes per frame for each mode. Use the rows from your physical instrument for the speed comparison.
 
 ### How many bytes does the scope send?
 

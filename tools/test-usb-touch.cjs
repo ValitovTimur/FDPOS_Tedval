@@ -93,7 +93,10 @@ async function main() {
         await viewer.addInitScript(installBridge,endpoint);
         await loadViewer(viewer);
         await viewer.locator("#connect").click();
-        await viewer.locator("#transport").selectOption(transport);
+        if (transport === "bulk") {
+            await viewer.locator("#debug").check();
+            await viewer.locator("#transport").selectOption("bulk");
+        }
         await viewer.locator("#stream").click();
         await viewer.waitForSelector("#screen[data-touch=active]");
         const screen=viewer.locator("#screen"), box=await screen.boundingBox();

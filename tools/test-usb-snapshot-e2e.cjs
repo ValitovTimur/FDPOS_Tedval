@@ -187,7 +187,9 @@ async function main() {
       await loadViewer(viewer);
       await viewer.locator("#connect").click();
       const transport = viewer.locator("#transport");
-      assert.equal(await transport.inputValue(), "bulk");
+      assert.equal(await transport.inputValue(), "lossless");
+      const debug = viewer.locator("#debug");
+      await debug.check();
       const screen=viewer.locator("#screen"), stream=viewer.locator("#stream");
       const modes=[["bulk","Bulk IN · Raw"],["ep0","EP0"],["lossless","Bulk IN · Lossless"]];
       for (const [mode,label] of modes) {
@@ -261,6 +263,16 @@ async function main() {
         console.log(mode+" live: "+audit.count+" displayed frames matched in order. Payloads for the open menu, grid, dragged M and RUN: "+
           lengths.slice(0,liveFrames.length).join(", ")+" B.");
       }
+      // Capture the compact and fitted layouts with real frames from the compiled image.
+      await debug.uncheck();
+      await stream.click();
+      await viewer.waitForFunction(() => parseFloat(document.querySelector("#fps").textContent)>0);
+      await viewer.screenshot({path:path.join(output,"compact.png")});
+      await viewer.locator("#fullscreen").click();
+      await viewer.screenshot({path:path.join(output,"window-fit.png")});
+      await viewer.keyboard.press("Escape");
+      await stream.click();
+      await viewer.waitForFunction(()=>!document.querySelector("#capture").disabled);
       // Incompressible alternating pixels request lossless mode but travel as raw.
       const alternating=Buffer.alloc(front.length);
       for(let off=0;off<alternating.length;off+=4) alternating.writeUInt32LE(0x07e0f81f,off);
