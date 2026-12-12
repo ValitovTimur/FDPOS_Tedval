@@ -2,7 +2,7 @@ import { FRAME_BYTES, HEIGHT, WIDTH, decodeRle565 } from "./lcd.mjs";
 
 const DEVICE = { vendorId: 0x1209, productId: 0x0001 };
 const INFO = 0x40, BEGIN = 0x41, STATUS = 0x42, READ = 0x43, END = 0x44, START_BULK = 0x45;
-const BEGIN_RLE = 0x46, META = 0x47;
+const BEGIN_RLE = 0x46, META = 0x47, FRAME_TIMING = 0x48, UI_CLOCK = 0x49;
 const CHUNK = 4096;
 
 export function chooseScope(usb) {
@@ -90,18 +90,61 @@ function snapshotState(reply, token) {
     throw new Error("The oscilloscope could not prepare this snapshot. Reconnect and try again.");
   }
   const speed = { 2: "USB Full Speed", 3: "USB High Speed" }[reply.getUint8(2)];
-  return { token: returnedToken, ready: state === 2, speed };
+  const hasTiming = (reply.getUint8(3) & 1) !== 0;
+  return { token: returnedToken, ready: state === 2, speed, hasTiming };
 }
 
 export async function readFrame(link, transport) {
   return (await readFrameData(link, transport)).pixels;
 }
 
-export async function readFrameData(link, transport = link.bulkEndpoint ? "bulk" : "ep0") {
+function waitForPoll(delay, signal) {
+  if (!signal) return new Promise(resolve => setTimeout(resolve, delay));
+  signal.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    const cancel = () => { clearTimeout(timer); reject(signal.reason); };
+    const timer = setTimeout(() => { signal.removeEventListener("abort", cancel); resolve(); }, delay);
+    signal.addEventListener("abort", cancel, { once: true });
+  });
+}
+
+// Read two clock snapshots while the viewer holds no capture token. Differences
+// are unsigned because both counters can roll over during the measurement.
+export async function measureIdleCadence(link, signal) {
+  const readClock = async () => {
+    signal.throwIfAborted();
+    const data = await control(link, UI_CLOCK, 0, 8);
+    return { tick: data.getUint32(0, true), count: data.getUint32(4, true) };
+  };
+  // Let the UI finish the iteration containing the last warm-up capture.
+  await waitForPoll(250, signal);
+  const start = await readClock();
+  await waitForPoll(1500, signal);
+  const end = await readClock();
+  return { intervals: (end.count - start.count) >>> 0, elapsedMs: (end.tick - start.tick) >>> 0 };
+}
+
+async function readFrameTiming(link, token) {
+  const reply = await control(link, FRAME_TIMING, token, 16);
+  const intervalValid = (reply.getUint8(1) & 1) !== 0;
+  const interval = reply.getUint32(4, true);
+  if (reply.getUint8(0) !== token || reply.getUint16(2, true) !== 0 || (!intervalValid && interval !== 0)) {
+    throw new Error("Invalid oscilloscope frame timing reply.");
+  }
+  return {
+    uiIntervalMs: intervalValid ? interval : null,
+    waitMs: reply.getUint32(8, true),
+    prepareMs: reply.getUint32(12, true)
+  };
+}
+
+export async function readFrameData(link, transport = link.bulkEndpoint ? "bulk" : "ep0", {fast = false, timing, preparationOnly = false, signal} = {}) {
   const adaptive = transport === "lossless";
   if (transport !== "ep0" && !(link.bulkEndpoint && (transport === "bulk" || (adaptive && link.lossless)))) {
     throw new Error("This scope does not support the selected USB transfer.");
   }
+  signal?.throwIfAborted();
+  const requestedAt = performance.now();
   const started = snapshotState(await control(link, adaptive ? BEGIN_RLE : BEGIN, 0, 4));
   const { token } = started;
   try {
@@ -109,9 +152,19 @@ export async function readFrameData(link, transport = link.bulkEndpoint ? "bulk"
     const until = performance.now() + 5000;
     while (!response.ready) {
       if (performance.now() > until) throw new Error("The scope did not finish preparing the snapshot.");
-      await new Promise(resolve => setTimeout(resolve, 20));
+      const elapsed = performance.now() - requestedAt;
+      const delay = preparationOnly ? 4 : fast ? (elapsed < 32 ? 4 : elapsed < 120 ? 8 : 16) : 20;
+      await waitForPoll(delay, signal);
+      signal?.throwIfAborted();
       response = snapshotState(await control(link, STATUS, token, 4), token);
     }
+    const readyMs = performance.now() - requestedAt;
+    signal?.throwIfAborted();
+    if (preparationOnly) {
+      if (timing && response.hasTiming) timing.device = await readFrameTiming(link, token);
+      return readyMs;
+    }
+    if (timing) timing.ready = readyMs;
     link.speed = response.speed;
     if (transport !== "ep0") {
       let wireBytes = FRAME_BYTES, compressed = false;
@@ -127,10 +180,17 @@ export async function readFrameData(link, transport = link.bulkEndpoint ? "bulk"
       }
       const bulk = snapshotState(await control(link, START_BULK, token, 4), token);
       if (!bulk.ready) throw new Error("The scope could not start the Bulk IN transfer.");
+      const usbStarted = performance.now();
       const data = await receive(link, "Bulk IN", wireBytes,
         () => link.device.transferIn(link.bulkEndpoint, wireBytes), 10000);
+      const usbCompleted = performance.now();
       const payload = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
-      return { pixels: compressed ? decodeRle565(payload) : payload, wireBytes, compressed };
+      const pixels = compressed ? decodeRle565(payload) : payload;
+      if (timing) {
+        timing.bulk = usbCompleted - usbStarted;
+        timing.decode = performance.now() - usbCompleted;
+      }
+      return { pixels, wireBytes, compressed };
     }
     const pixels = new Uint8Array(FRAME_BYTES);
     for (let offset = 0; offset < pixels.length; offset += CHUNK) {

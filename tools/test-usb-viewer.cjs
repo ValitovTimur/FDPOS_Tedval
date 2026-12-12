@@ -87,9 +87,26 @@ function installTestDevice() {
         test.frameOpen = true;
         test.adaptive = request === 0x46;
         test.payload = test.adaptive && test.mode !== "fallback" ? packedFrame() : new Uint8Array(pixels.buffer);
-        return ok([7,1,3,0]);
+        return ok([7,1,3,Number(!!test.deviceTiming)]);
       }
-      if (request === 0x42 && value === 7 && length === 4) return ok([7,2,3,0]);
+      if (request === 0x42 && value === 7 && length === 4) return ok([7,2,3,Number(!!test.deviceTiming)]);
+      if (test.deviceTiming && request === 0x48 && test.frameOpen && value === 7 && length === 16) {
+        const reply = new DataView(new ArrayBuffer(16));
+        reply.setUint8(0,test.mode === "bad-timing-token" ? 9 : 7);
+        reply.setUint8(1,1);
+        reply.setUint32(4,66,true);
+        reply.setUint32(8,test.adaptive ? 33 : 44,true);
+        reply.setUint32(12,test.adaptive ? 8 : 3,true);
+        return ok(new Uint8Array(reply.buffer));
+      }
+      if (test.deviceTiming && request === 0x49 && !test.frameOpen && value === 0 && length === 8) {
+        const reply = new DataView(new ArrayBuffer(8));
+        // 30 intervals in 1.5 device seconds; both counters cross the u32 boundary.
+        const end = ++test.cadenceReads % 2 === 0;
+        reply.setUint32(0,end ? 1244 : 0xffffff00,true);
+        reply.setUint32(4,end ? 14 : 0xfffffff0,true);
+        return ok(new Uint8Array(reply.buffer));
+      }
       if (request === 0x44 && value === 7 && length === 4) {
         test.armed = false;
         test.frameOpen = false;
@@ -434,6 +451,70 @@ async function checkLossless(page) {
   }
 }
 
+async function checkPreparation(page) {
+  const prepare = page.locator("#prepare");
+  const result = page.locator("#prep-result");
+  const capture = page.locator("#capture");
+  await page.evaluate(() => {
+    Object.assign(testUSB,{version:4, mode:"valid", deviceTiming:false, cadenceReads:0});
+  });
+  await page.locator("#connect").click();
+  await page.waitForFunction(() => !document.querySelector("#prepare").disabled);
+  const clearRequests = () => page.evaluate(() => { testUSB.requests = []; testUSB.bulkReads = []; });
+  const waitFinished = () => page.waitForFunction(() => !document.querySelector("#capture").disabled);
+  // Both comparisons exercise identical capture ordering. Older v4 devices
+  // receive the existing host-only benchmark without any unsupported request.
+  for (const diagnostic of [false,true]) {
+    await page.evaluate(enabled => { testUSB.deviceTiming = enabled; },diagnostic);
+    await clearRequests();
+    await prepare.click();
+    await waitFinished();
+    const report = await result.innerText();
+    assert.match(report,/Raw · 20 samples/);
+    assert.match(report,/Lossless · 20 samples/);
+    const requests = await page.evaluate(() => testUSB.requests);
+    const begins = requests.filter(r => r === 0x41 || r === 0x46);
+    const abba = [0x41,0x46,0x46,0x41], baab = [0x46,0x41,0x41,0x46];
+    assert.deepEqual(begins,[...abba,...Array.from({length:5},() => [...baab,...abba]).flat()]);
+    assert.equal(requests.filter(r => r === 0x44).length,44);
+    assert.equal(requests.filter(r => r === 0x48).length,diagnostic ? 44 : 0);
+    assert.deepEqual(await page.evaluate(() => testUSB.bulkReads),[]);
+    if (diagnostic) {
+      assert.equal(requests.filter(r => r === 0x49).length,2);
+      const idle = requests.indexOf(0x49);
+      assert.equal(requests[idle + 1],0x49,"The idle cadence window contained a frame request");
+      assert.equal(requests.slice(0,idle).filter(r => r === 0x44).length,4);
+      assert.match(report,/Scope UI without captures[^\n]*50(?:\.0)? ms/i);
+      for (const [label,wait,cost] of [["Scope Raw",44,3],["Scope Lossless",33,8]]) {
+        const line = report.split("\n").find(s => s.includes(label));
+        assert.ok(line,label);
+        for (const ms of [66,wait,cost]) assert.match(line,new RegExp("\\b"+ms+"(?:\\.0)? ms"));
+      }
+    } else {
+      assert.ok(!requests.includes(0x49));
+      assert.doesNotMatch(report,/Scope Raw|Scope Lossless/);
+    }
+  }
+  await clearRequests();
+  await capture.click(); await waitFinished();
+  let requests = await page.evaluate(() => testUSB.requests);
+  assert.ok(!requests.includes(0x48) && !requests.includes(0x49),"Normal capture incurred diagnostic USB traffic");
+  await clearRequests();
+  await prepare.click();
+  await page.waitForFunction(() => testUSB.requests.includes(0x49));
+  await prepare.click(); await waitFinished();
+  assert.equal(await result.textContent(),"");
+  assert.equal(await page.evaluate(() => testUSB.frameOpen),false);
+  // Reject a sample from the wrong frame without leaking the capture token.
+  await clearRequests();
+  await page.evaluate(() => { testUSB.mode = "bad-timing-token"; });
+  await prepare.click();
+  await page.waitForFunction(() => !document.querySelector("#connect").disabled);
+  requests = await page.evaluate(() => testUSB.requests);
+  assert.equal(requests.at(-1),0x44);
+  assert.equal(await result.textContent(),"");
+}
+
 async function main() {
   await checkDecoderBounds();
   const browser = await chromium.launch({
@@ -518,6 +599,7 @@ async function main() {
     await checkTouch(page);
     await checkLossless(page);
     await checkTouch(page, 4);
+    await checkPreparation(page);
     assert.deepEqual(errors, []);
     console.log("WebUSB viewer passed - v1 EP0, v2 Bulk IN and EP0, identical RGB565, continuous frames, displayed FPS, v3/v4 pointer, v4 lossless, raw fallback, byte counts, run averages and malformed frames");
   } finally { await browser.close(); }

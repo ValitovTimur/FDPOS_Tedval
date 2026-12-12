@@ -1,12 +1,12 @@
 # USB display preview for the DPOS350P
 
-**v0.2.5** adds lossless compression to the live USB display. Choose raw or compressed Bulk in the same browser session. Both modes show the current 1022 × 600 RGB565 screen and accept the same mouse gestures. Each frame decodes independently. **Get frame** captures a single screen. [USB screen mirroring and control project](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
+**v0.2.6** measures where each display request spends its time on the instrument. The viewer can compare the stock UI cadence with the time spent waiting for a capture and preparing its pixels. Lossless streaming was introduced in v0.2.5. Choose raw or compressed Bulk in the same browser session. Both modes show the current 1022 × 600 RGB565 screen and accept the same mouse gestures. Each frame decodes independently. **Get frame** captures a single screen. [USB screen mirroring and control project](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
 
 On v0.2.0, Windows read the product name but could not find a compatible driver. v0.2.1 corrected the WinUSB descriptor. The owner then captured a complete frame in Opera on Windows: **USB High Speed, 0.66 s, 1.86 MB/s** over EP0 (frame 6). Windows used WinUSB through a libwdi INF on that PC. On the next Bulk build, individual hardware captures in RUN took 0.06 and 0.10 s over Bulk IN and 0.68 s over EP0. With the v0.2.3 viewer the owner observed **6–15 displayed FPS** during continuous transfer and confirmed that the instrument touchscreen remained responsive. On v0.2.4 the owner confirmed that a trace followed the mouse until release, holding CH worked and raw Bulk still delivered around **6–15 FPS**. Windows inbox-only driver installation is still pending. [Hardware review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/15)
 
 ## Connect the viewer
 
-1. For the lossless comparison, install the v0.2.5 bench ISO from `build/math/flash/FDPOS_Tedval_v0_2_5.iso` using the [usual update procedure](firmware.md#installation). Keep the underscores in the filename. The [v0.1.18 ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso) restores the previous release.
+1. For on-device timing, install the v0.2.6 bench ISO from `build/math/flash/FDPOS_Tedval_v0_2_6.iso` using the [usual update procedure](firmware.md#installation). Keep the underscores in the filename. The [v0.1.18 ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso) restores the previous release.
 2. From the project root, run `.\tools\serve-usb-viewer.ps1`. Open **http://127.0.0.1:8765/** in desktop Opera, Chrome or Edge. The launcher uses the project copy of Python, serves only the viewer directory and listens on the loopback interface. Stop the server with Ctrl+C.
 3. On the scope open **System → USB connect → Screen Mirroring and Control**. The instrument returns to its normal screen. Reopen the same menu to confirm the button now reads **Stop mirroring**, then tap **Return** to keep the session active. Plug it into the PC with a data-capable USB cable. If the viewer was already open, refresh it with **Ctrl+F5**. Click **Connect** and select the scope in the browser picker.
 4. Select **Bulk IN · Raw** or **Bulk IN · Lossless** and click **Start stream**. Once the first live frame appears, click **Function** inside the picture. Click the grid to close the menu and drag a channel marker on the left with the primary mouse button. To check a hold, turn Math on, then hold **CH1** or **CH2** between **+** and **−** on the right for one second to select **M**. Read the **FPS** below the picture while the marker moves. With v0.2.2 or v0.2.3 installed, the updated viewer can still stream the picture. Those firmware versions accept touches only on the instrument. The counter measures complete frames drawn to the browser canvas per elapsed second.
@@ -15,7 +15,26 @@ On v0.2.0, Windows read the product name but could not find a compatible driver.
 
 The prototype uses the shared private-test USB ID **1209:0001**. Other development devices may share that ID. The viewer also checks the interface and the firmware signature. Use this build on the development bench. A publicly distributed version needs an assigned device identity. [Test PID terms](https://pid.codes/1209/0001/)
 
-Bench ISO SHA-256: `fba58585686690a4f5c26bbe40df159f276f616c8e3a0e08d142aec76fbe9e81`.
+Bench ISO SHA-256: `690d79b107484ab1f142ac2e9a8a3e5d3d0cf8fa28fbe9d27e9bb51cdf5bd57e`.
+
+## Measure frame preparation in Run and Stop
+
+1. Open a waveform on the instrument and leave **ACQ Run** selected. Connect the viewer. If a stream is active, click **Stop stream**. Click **Compare preparation** and leave the tab visible until the results appear. Both transports run automatically.
+2. Save the result as **Run**. Switch the instrument to **ACQ Stop** on the same waveform. Click **Compare preparation** again and save the result as **Stop**.
+
+| Readout | What it measures |
+| --- | --- |
+| **Raw / Lossless** | Time on the PC from requesting a snapshot to observing READY. The viewer waits 4 ms between status polls. These runs omit the pixel transfer. |
+| **Scope UI without captures** | The scope counts completed passes through its normal UI update while the browser requests no frames. The rate counts UI passes even when the scope displays a stationary trace. |
+| **Scope Raw / Scope Lossless** | The scope records the wait from the USB request to the start of capture and the time spent copying or preparing pixels. Lossless preparation includes the raw copy if encoding falls back. The preceding UI interval is the time between the last two UI updates, with the benchmark running. |
+
+The scope uses its millisecond timer. Four warm-up requests precede the idle measurement and 20 measured requests per mode. Raw and Lossless alternate in blocks to balance their order. A displayed FPS or mouse-response measurement requires a live stream. During a stream, click **Function** on the closed scope grid to measure release to the first canvas frame showing the menu.
+
+On v0.2.5 hardware, both Run comparisons averaged 78.4 ms for Raw and 80.4 ms for Lossless at the PC. In Stop, the corresponding means ranged from 34.5 to 37.8 ms and 37.5 to 38.0 ms. The device-side breakdown begins with v0.2.6. [Hardware measurements](https://github.com/ValitovTimur/FDPOS_Tedval/issues/15#issuecomment-7658106963)
+
+![The viewer shows the host and scope timing rows below the last received waveform](evidence/v0.2.6/preparation.png)
+
+*Simulator example. The test clock advances 30 ms per UI pass. The hardware result comes from the same rows on a physical scope.*
 
 ## Compare raw and lossless Bulk on the instrument
 

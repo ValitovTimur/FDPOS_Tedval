@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>DPOS350P · USB display</title>
+  <title>DPOS350P · USB latency comparison</title>
   <link rel="stylesheet" href="viewer.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
     <header>
       <div>
         <p class="product">FNIRSI DPOS350P</p>
-        <h1>USB display</h1>
+        <h1 id="mode-title">USB display</h1>
       </div>
       <div class="actions">
         <button id="connect" class="primary" type="button" disabled>Connect</button>
@@ -24,6 +24,7 @@
         </select>
         <button id="stream" type="button" disabled>Start stream</button>
         <button id="capture" type="button" disabled>Get frame</button>
+        <button id="prepare" type="button" disabled title="Measure Raw and Lossless preparation. Run once in ACQ Run and once in ACQ Stop.">Compare preparation</button>
         <button id="disconnect" type="button" disabled>Disconnect</button>
       </div>
     </header>
@@ -35,13 +36,19 @@
     <footer>
       <span>1022 × 600 <span class="separator">/</span> RGB565</span>
       <span class="readouts">
-        <span id="fps" title="Complete frames drawn per second" hidden></span>
+        <span id="fps" title="Complete frames submitted to the browser canvas per second" hidden></span>
         <output id="metrics" aria-live="off" aria-label="Last capture details" title="RGB565 payload bytes, raw-to-payload ratio, elapsed capture time including decode, and payload MB/s"></output>
       </span>
     </footer>
     <div id="summary" aria-live="off" aria-label="Average displayed FPS and USB payload per frame">
       <output id="summary-bulk" aria-live="off" hidden></output>
       <output id="summary-lossless" aria-live="off" hidden></output>
+    </div>
+    <div id="diagnostics">
+      <span>FPS and intervals count canvas submissions. One monitor refresh can combine several submissions.</span>
+      <output id="timing" aria-live="off"></output>
+      <output id="feedback" aria-live="off"></output>
+      <output id="prep-result" aria-live="polite"></output>
     </div>
   </main>
   <script type="module" src="viewer.mjs"></script>

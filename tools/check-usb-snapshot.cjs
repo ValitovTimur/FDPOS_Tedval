@@ -199,6 +199,10 @@ class SnapshotProbe {
     }
     transfer(setup,length,dir="in") {
         this.call("usb_snapshot_poll");
+        return this.transferWithoutFrame(setup,length,dir);
+    }
+    // Let timing tests schedule USB interrupts and foreground frames independently.
+    transferWithoutFrame(setup,length,dir="in") {
         const type = {standard:0,class:0x20,vendor:0x40}[setup.requestType];
         const recipient = {device:0,interface:1,endpoint:2}[setup.recipient];
         assert.notEqual(type,undefined); assert.notEqual(recipient,undefined);
@@ -298,7 +302,7 @@ function verify() {
     for(const invalid of [()=>get(0x40,0,0xffff),()=>get(0x43,0,4096),()=>get(0x66,0,0)])
         stall(invalid);
     const id=get(0x41,0,4)[0];
-    assert.deepEqual([...get(0x42,id,4)],[id,2,3,0]);
+    assert.deepEqual([...get(0x42,id,4)],[id,2,3,1]);
     probe.setPixels(Buffer.alloc(bytes,0x55));
     const captured=[];
     for(let i=0;i<Math.ceil(bytes/chunk);i++)
@@ -353,8 +357,8 @@ function verify() {
     probe.memory.set([0xc1,0x42,replace,0,0,0,4,0],incomingSetup-base);
     probe.parts=[];
     irq.run(probe.symbols.get("usb_snapshot_setup"),[incomingSetup,8]);
-    assert.deepEqual([...Buffer.concat(probe.parts)],[replace,1,3,0]);
-    assert.deepEqual([...get(0x42,replace,4)],[replace,2,3,0]);
+    assert.deepEqual([...Buffer.concat(probe.parts)],[replace,1,3,1]);
+    assert.deepEqual([...get(0x42,replace,4)],[replace,2,3,1]);
     // A physical disconnect invalidates a frame even while GET_DESCRIPTOR
     // and automatic USB re-enumeration are pending.
     probe.call("usb_snapshot_misc",[0x20]);
@@ -367,7 +371,7 @@ function verify() {
     probe.transfer(standard(9,1),0,"out");
     assert.equal(probe.bulk.maxPacket,64);
     const fullSpeed=get(0x41,0,4);
-    assert.deepEqual([...fullSpeed].slice(1),[1,2,0]);
+    assert.deepEqual([...fullSpeed].slice(1),[1,2,1]);
     assert.equal(get(0x42,fullSpeed[0],4)[2],2);
     get(0x45,fullSpeed[0],4);
     assert.deepEqual(probe.transferBulk(1,bytes),Buffer.alloc(bytes,0x55));
@@ -623,5 +627,82 @@ function verifyLossless() {
     console.log("Compiled adaptive Bulk round trips: "+stats.join(", ")+". Bounds, snapshot isolation, replacement and reset passed.");
 }
 
+function verifyTiming() {
+    const probe = new SnapshotProbe();
+    const cpu = probe.cpu, clock = 0x42e68cd8;
+    const get = (request,value,length) => probe.transferWithoutFrame({...inInterface(request),value},length);
+    const stall = fn => assert.throws(fn,{name:"StallError"});
+    function cadence() {
+        const reply = get(0x49,0,8);
+        assert.equal(reply.length,8);
+        return [reply.readUInt32LE(0),reply.readUInt32LE(4)];
+    }
+    function timing(token) {
+        const reply = get(0x48,token,16);
+        assert.equal(reply.length,16);
+        assert.equal(reply[0],token);
+        assert.equal(reply.readUInt16LE(2),0);
+        return [reply[1],reply.readUInt32LE(4),reply.readUInt32LE(8),reply.readUInt32LE(12)];
+    }
+    probe.start();
+    assert.deepEqual(cadence(),[0,0]);
+    stall(() => get(0x49,1,8));
+    stall(() => get(0x49,0,7));
+    // Simulate timer ticks across a rollover without using wall-clock time.
+    // Advance the clock during the copy to separate queue time and preparation.
+    cpu.write(clock,0xfffffff0);
+    const raw = get(0x41,0,4);
+    assert.deepEqual([...raw.subarray(1)],[1,3,1]);
+    const token = raw[0];
+    stall(() => timing(token));
+    cpu.write(clock,0xfffffff8);
+    assert.equal(get(0x42,token,4)[1],1);
+    const memcpy = cpu.hooks.get(0x40035724);
+    cpu.hooks.set(0x40035724,c => {
+        memcpy(c);
+        if (c.r[2] === bytes) c.write(clock,c.read(clock) + 7);
+    });
+    probe.tick(12);
+    assert.deepEqual(timing(token),[0,0,20,7]);
+    assert.deepEqual(cadence(),[4,1]);
+    stall(() => get(0x48,token,15));
+    stall(() => timing(token + 1));
+    // The returned timing belongs to the ready generation even after more UI frames.
+    probe.tick(24);
+    assert.deepEqual(cadence(),[35,2]);
+    assert.deepEqual(timing(token),[0,0,20,7]);
+    get(0x44,token,4);
+    stall(() => timing(token));
+    probe.tick(15);
+    assert.deepEqual(cadence(),[50,3]);
+
+    cpu.write(clock,55);
+    const lossless = get(0x46,0,4)[0];
+    cpu.write(clock,60);
+    assert.equal(get(0x42,lossless,4)[1],1);
+    const read = cpu.read;
+    let sawSource = false;
+    cpu.read = function(address,size) {
+        if (!sawSource && address >= front && address < front + bytes) {
+            sawSource = true;
+            this.write(clock,80);
+        }
+        return read.call(this,address,size);
+    };
+    try { probe.tick(10); } finally { cpu.read = read; }
+    assert.ok(sawSource);
+    assert.deepEqual(timing(lossless),[1,20,15,10]);
+    assert.deepEqual(cadence(),[70,4]);
+
+    probe.reset();
+    stall(() => timing(lossless));
+    stall(() => cadence());
+    probe.transferWithoutFrame(standard(9,1),0,"out");
+    assert.deepEqual(cadence(),[0,0]);
+    stall(() => timing(lossless));
+    probe.stop();
+    console.log("Compiled timing replies passed for Raw, Lossless, clock rollover, foreground-only cadence, stale tokens, END and reset.");
+}
+
 module.exports={SnapshotProbe,TouchPoll};
-if(require.main===module) { verifyTouch(); verify(); verifyLossless(); }
+if(require.main===module) { verifyTiming(); verifyTouch(); verify(); verifyLossless(); }

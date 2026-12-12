@@ -80,12 +80,27 @@ _Static_assert(sizeof(info)==16 && MS_TOTAL==162,"USB descriptor layout");
 static volatile u8 token, configured, request_rle;
 static volatile u32 payload_bytes;  /* Published before completed_id. */
 static volatile u32 last_request, generation, request_id, completed_id, expired_id;
+static volatile u32 begin_ms;       /* Set once by BEGIN; STATUS renews last_request. */
+struct FrameTiming {
+    u8 token, flags;
+    u16 reserved;
+    u32 ui_interval_ms, waiting_ms, preparation_ms;
+};
+static volatile struct FrameTiming frame_timing;
+_Static_assert(sizeof(frame_timing)==16, "Frame timing reply layout");
+
+/* The foreground publishes both cadence fields by switching slots. A USB IRQ
+ * can read the previous complete pair even halfway through the next update.
+ * The session number invalidates a publication interrupted by a USB reset. */
+struct UiCadence { u32 last_tick_ms, count, session; };
+static volatile struct UiCadence cadence[2];
+static volatile u32 cadence_slot, cadence_session;
 /* Only the USB ISR and profile initialization/exit own the endpoint state. */
 static u32 bulk_offset;
 static u8 bulk_started, bulk_halted;
 static u8 reply[4] ALIGNED;
 static u32 meta[2];
-static const u8 zeros[4] ALIGNED = {0,0,0,0};
+static const u8 zeros[8] ALIGNED = {0};
 
 unsigned usb_snapshot_active(void) { return USB_TYPE==USB_SNAPSHOT; }
 
@@ -93,6 +108,7 @@ static void invalidate(void) {
     usb_remote_cancel();
     request_id=0;
     configured=0;
+    ++cadence_session;
     bulk_started=bulk_halted=0;
 }
 
@@ -189,7 +205,10 @@ unsigned usb_snapshot_stall_check(unsigned endpoint_type) {
 
 static unsigned frame_state(void) {
     u32 id=request_id;
-    if (!id || id==expired_id || !W32(0x42e68cf4u) || (u32)(TIME_MS-last_request)>10000u)
+    /* A STATUS interrupt can renew the lease while a foreground frame is
+     * being checked. Read the lease first so it cannot be newer than now. */
+    u32 renewed=last_request;
+    if (!id || id==expired_id || !W32(0x42e68cf4u) || (u32)(TIME_MS-renewed)>10000u)
         return IDLE;
     return id==completed_id?READY:PENDING;
 }
@@ -253,7 +272,18 @@ u32 usb_snapshot_encode(u8 *out, const u16 *in, u32 count) {
 }
 
 void usb_snapshot_poll(void) {
-    if (!usb_snapshot_active() || !configured) return;
+    if (!usb_snapshot_active()) return;
+    u32 session=cadence_session;
+    if (!configured) return;
+    u32 now=TIME_MS;
+    u32 previous=cadence_slot, next=previous ^ 1u;
+    unsigned have_previous=cadence[previous].session==session;
+    u32 interval=have_previous ? now-cadence[previous].last_tick_ms : 0;
+    cadence[next].last_tick_ms=now;
+    cadence[next].count=have_previous ? cadence[previous].count+1u : 1u;
+    cadence[next].session=session;
+    cadence_slot=next;
+
     u32 held=request_id;
     if (!held) return;
     unsigned s=frame_state();
@@ -266,9 +296,19 @@ void usb_snapshot_poll(void) {
     /* The main thread has finished painting FRONT and is its only writer.
      * The display engine only scans it out. Encode this frame directly, so
      * an incompressible frame can fall back without a second DDR allocation. */
-    u32 encoded = request_rle ? usb_snapshot_encode(FROZEN, FRONT, WIDTH * HEIGHT) : 0;
+    u32 began=begin_ms;
+    u8 capture_token=token, encode=request_rle;
+    u32 start=TIME_MS;
+    if (held!=request_id || session!=cadence_session) return;
+    u32 encoded = encode ? usb_snapshot_encode(FROZEN, FRONT, WIDTH * HEIGHT) : 0;
     if (!encoded)
         FN(0x40035724u,void *,void *,const void *,u32)(FROZEN,FRONT,FRAME_BYTES);
+    u32 finished=TIME_MS;
+    frame_timing.token=capture_token;
+    frame_timing.flags=(u8)have_previous;
+    frame_timing.ui_interval_ms=interval;
+    frame_timing.waiting_ms=start-began;
+    frame_timing.preparation_ms=finished-start;
     payload_bytes=encoded ? encoded : FRAME_BYTES;
     completed_id=held;
 }
@@ -302,8 +342,8 @@ static void ack(void) {
     EP0_STATE=0;
 }
 
-static void status(unsigned len) {
-    reply[0]=token; reply[1]=frame_state(); reply[2]=SPEED; reply[3]=0;
+static void status(unsigned len,u8 timing_available) {
+    reply[0]=token; reply[1]=frame_state(); reply[2]=SPEED; reply[3]=timing_available;
     send(reply,4,len);
 }
 
@@ -399,15 +439,28 @@ void usb_snapshot_setup(const u8 *q,unsigned size) {
                 token=token>=127?1:token+1;
                 if (!++generation) ++generation;
                 request_rle=(q[1]==0x46);
-                last_request=TIME_MS; request_id=generation;
-                status(len);return;
+                begin_ms=TIME_MS; last_request=begin_ms; request_id=generation;
+                status(len,1);return;
             }
             break;
         case 0x42: case 0x44:
             if (frame_state()!=IDLE && value==token && len==4) {
                 last_request=TIME_MS;
                 if(q[1]==0x44) { cancel_bulk(); request_id=0; }
-                status(len);return;
+                status(len,q[1]==0x42);return;
+            }
+            break;
+        case 0x48: /* Millisecond timings for this completed capture. */
+            if (value==token && len==sizeof(frame_timing) && frame_state()==READY) {
+                last_request=TIME_MS;
+                send((const void *)&frame_timing,sizeof(frame_timing),len);return;
+            }
+            break;
+        case 0x49: /* Post-UI clock tick and hook count, including idle frames. */
+            if (!value && len==8) {
+                const volatile struct UiCadence *sample=&cadence[cadence_slot];
+                send(sample->session==cadence_session ? (const void *)sample : zeros,8,len);
+                return;
             }
             break;
         case 0x47: /* Length and encoding of this frozen adaptive frame. */
@@ -423,7 +476,7 @@ void usb_snapshot_setup(const u8 *q,unsigned size) {
                 bulk_offset=0;
                 bulk_started=1;
                 usb_snapshot_tx(BULK_EP);
-                status(len);return;
+                status(len,0);return;
             }
             break;
         case 0x43: {

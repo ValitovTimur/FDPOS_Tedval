@@ -160,7 +160,7 @@ async function main() {
     try {
       const viewer = await browser.newPage({ viewport:{ width:1180, height:890 }, deviceScaleFactor:1 });
       let nReads = 0, liveBegins = 0;
-      let live = false, capturing = false;
+      let live = false, capturing = false, measuring = false;
       const bulkLengths = [];
       const config = probe.transfer({requestType:"standard", recipient:"device", request:6, value:0x0200, index:0}, 255);
       const endpoint = {endpointNumber:config[20] & 15, direction:(config[20] & 0x80) ? "in":"out",
@@ -175,7 +175,7 @@ async function main() {
           capturing = true;
           if (live) probe.setPixels(liveFrames[Math.min(liveBegins++, liveFrames.length - 1)]);
         }
-        const reply = await probe.transfer(setup, length);
+        const reply = measuring ? probe.transferWithoutFrame(setup, length) : probe.transfer(setup, length);
         if (setup.request === 0x44) {
           assert.equal(capturing,true,"END without an active generation");
           capturing = false;
@@ -211,6 +211,28 @@ async function main() {
         }
       }
       console.log("ISO "+expectedCRC+" matched all "+(WIDTH*HEIGHT)+" menu pixels via raw, lossless and EP0.");
+      // Run the real viewer comparison against the same compiled capture service.
+      // Advance the modeled UI independently of EP0, including the idle window.
+      const pixelsBefore = [nReads, bulkLengths.length];
+      measuring = true;
+      const clock = setInterval(() => probe.tick(30), 30);
+      try {
+        await viewer.locator("#prepare").click();
+        await viewer.waitForFunction(() => document.querySelector("#prep-result").textContent.includes("Scope Lossless")
+          || document.querySelector("#status").classList.contains("error"), null, {timeout:90000});
+        assert.match(await viewer.locator("#status").innerText(), /comparison complete/i);
+        const report = await viewer.locator("#prep-result").innerText();
+        assert.match(report, /Scope UI without captures[^\n]*mean 30\.0 ms/);
+        assert.match(report, /Scope Raw · 20 samples/);
+        assert.match(report, /Scope Lossless · 20 samples/);
+        assert.deepEqual([nReads, bulkLengths.length], pixelsBefore);
+        assert.equal(capturing,false);
+        await viewer.screenshot({path:path.join(output,"preparation.png"),fullPage:true});
+        console.log("Timing report matched the modeled 30 ms idle cadence and both 20-frame series without reading pixels.");
+      } finally {
+        clearInterval(clock);
+        measuring = false;
+      }
       for (const mode of ["bulk","lossless"]) {
         await transport.selectOption(mode);
         await viewer.evaluate(watchLiveDraws, liveFrames.map(frame => frame.toString("base64")));
