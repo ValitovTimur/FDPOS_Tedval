@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="211" height="46" viewBox="0 0 211 46" role="img" aria-label="Mirror &amp; Control">
+  <rect x=".5" y=".5" width="210" height="45" rx="8" fill="#142f50" stroke="#4075a2"/>
+  <g stroke="#8bd4ff" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8">
+    <path d="M23 29h-6q-3 0-3-3V15q0-3 3-3h18q3 0 3 3v5M23 29v4m-5 0h8"/>
+    <path d="M27 19l13 6-5 1 4 6-3 2-4-6-3 4z"/>
+  </g>
+  <text x="50" y="28.5" font-family="Segoe UI,Arial,sans-serif" font-weight="600" font-size="16" fill="#fff">Mirror &amp; Control</text>
+  <path d="M184 27l9-9m-8 0h8v8" fill="none" stroke="#8bd4ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

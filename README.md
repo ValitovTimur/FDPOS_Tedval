@@ -1,5 +1,11 @@
 # FDPOS_Tedval for the FNIRSI DPOS350P
 
+[![Open simulator](docs/art/simulator.svg)](https://valitovtimur.github.io/FDPOS_Tedval/simulator/) &nbsp; [![Mirror & Control](docs/art/mirror-control.svg)](https://valitovtimur.github.io/FDPOS_Tedval/) &nbsp; [Firmware and illustrated guides](#firmware-and-illustrated-guides)
+
+**Try it in your browser.** The simulator starts with **v0.1.18** and two virtual signals. Open **Function → Math** to add the third trace. Use the version menu to try [v0.1.11](https://valitovtimur.github.io/FDPOS_Tedval/simulator/?firmware=v0.1.11) or [v0.1.9](https://valitovtimur.github.io/FDPOS_Tedval/simulator/?firmware=v0.1.9). Each release keeps its own saved settings.
+
+**Mirror & Control** connects to a real scope over USB. It requires the **v0.2.7 test firmware** for the current hardware review. The published v0.1.x releases do not support mirroring.
+
 **Use the sum or difference of CH1 and CH2 like a third waveform on your DPOS350P.** Drag the brown **M** marker, adjust its volts per division, zoom in, measure a pulse or send a captured interval to the waveform generator. **M works inside the factory interface.** It uses the same FNIRSI menus, typefaces, colors and touch gestures as the input traces.
 
 ![DPOS350P showing the brown sum at the top, a cyan sine wave in the middle and a yellow square wave below](docs/evidence/hardware/v0.1.17/25.png)
