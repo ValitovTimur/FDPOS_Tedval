@@ -4,6 +4,8 @@
 
 .section .usb_setup,"ax",%progbits
     bl usb_snapshot_setup
+.section .usb_snapshot_tx,"ax",%progbits
+    bl usb_snapshot_tx
 .section .usb_snapshot_reset,"ax",%progbits
     bl usb_snapshot_misc
 .section .usb_snapshot_stall,"ax",%progbits

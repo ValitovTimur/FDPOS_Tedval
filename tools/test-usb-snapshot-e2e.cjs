@@ -65,8 +65,8 @@ async function readLcd(browser) {
   } finally { await page.close(); }
 }
 
-function installBridge() {
-  const alt = { alternateSetting:0, interfaceClass:255, interfaceSubclass:70, interfaceProtocol:1 };
+function installBridge(endpoint) {
+  const alt = { alternateSetting:0, interfaceClass:255, interfaceSubclass:70, interfaceProtocol:1, endpoints:[endpoint] };
   const config = { configurationValue:1, interfaces:[{ interfaceNumber:0, alternate:alt, alternates:[alt] }] };
   const device = {
     vendorId:0x1209, productId:1, opened:false, configurations:[config],
@@ -74,6 +74,10 @@ function installBridge() {
     async selectConfiguration(n) { if (n !== 1) throw Error("configuration"); this.configuration = config; },
     async claimInterface(n) { if (n !== 0) throw Error("interface"); },
     async close() { this.opened = false; },
+    async transferIn(number, length) {
+      const bytes = Uint8Array.fromBase64(await window.armUsbBulkIn(number, length));
+      return { status:"ok", data:new DataView(bytes.buffer) };
+    },
     async controlTransferIn(setup, length) {
       const bytes = Uint8Array.fromBase64(await window.armUsbIn(setup, length));
       return { status:"ok", data:new DataView(bytes.buffer) };
@@ -114,25 +118,40 @@ async function main() {
     try {
       const viewer = await browser.newPage({ viewport:{ width:1180, height:890 }, deviceScaleFactor:1 });
       let nReads = 0;
+      const bulkLengths = [];
+      const config = probe.transfer({requestType:"standard", recipient:"device", request:6, value:0x0200, index:0}, 255);
+      const endpoint = {endpointNumber:config[20] & 15, direction:(config[20] & 0x80) ? "in":"out",
+        type:["control","isochronous","bulk","interrupt"][config[21] & 3], packetSize:config.readUInt16LE(22)};
+      await viewer.exposeFunction("armUsbBulkIn", (number, length) => {
+        bulkLengths.push(length);
+        return probe.transferBulk(number, length).toString("base64");
+      });
       await viewer.exposeFunction("armUsbIn", async (setup, length) => {
         const reply = await probe.transfer(setup, length);
         if (setup.request === 0x43) nReads++;
         return Buffer.from(reply).toString("base64");
       });
-      await viewer.addInitScript(installBridge);
+      await viewer.addInitScript(installBridge,endpoint);
       await loadViewer(viewer);
       await viewer.locator("#connect").click();
-      await viewer.locator("#capture").click();
-      await viewer.waitForFunction(() => document.querySelector("#status").textContent.startsWith("Snapshot received") ||
-        document.querySelector("#status").classList.contains("error"), null, {timeout:90000});
-      assert.match(await viewer.locator("#status").innerText(), /^Snapshot received/);
-      const screen = viewer.locator("#screen");
-      const readback = await readCanvas565(screen);
-      assert.equal(nReads, 300);
-      assert.equal(readback.equals(front), true, "The viewer differs from the simulator RGB565 scanout");
-      await saveCanvas(screen, "received-lcd.png");
-      await viewer.screenshot({path:path.join(output, "browser-viewer.png")});
-      console.log(`Simulated end-to-end · ISO ${expectedCRC} · ${WIDTH*HEIGHT} RGB565 pixels identical · ${nReads} reads`);
+      const transport = viewer.locator("#transport");
+      assert.equal(await transport.inputValue(), "bulk");
+      for (const [mode, label] of [["bulk","Bulk IN"], ["ep0","EP0"]]) {
+        await transport.selectOption(mode);
+        await viewer.locator("#capture").click();
+        await viewer.waitForFunction(label => document.querySelector("#metrics").textContent.includes(label) ||
+          document.querySelector("#status").classList.contains("error"), label, {timeout:90000});
+        assert.match(await viewer.locator("#status").innerText(), /^Snapshot received/);
+        const screen = viewer.locator("#screen");
+        assert.ok((await readCanvas565(screen)).equals(front), label + " differs from the simulator RGB565 scanout");
+        assert.deepEqual(bulkLengths,[front.length]);
+        assert.equal(nReads, mode === "bulk" ? 0 : 300);
+        if (mode === "bulk") {
+          await saveCanvas(screen, "received-lcd.png");
+          await viewer.screenshot({path:path.join(output, "browser-viewer.png")});
+        }
+      }
+      console.log(`Simulated end-to-end: ISO ${expectedCRC}, ${WIDTH*HEIGHT} RGB565 pixels identical via one Bulk IN read and ${nReads} control reads`);
       await viewer.locator("#disconnect").click();
     } finally { probe.stop(); }
   } finally { await browser.close(); }

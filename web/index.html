@@ -16,6 +16,11 @@
       </div>
       <div class="actions">
         <button id="connect" class="primary" type="button" disabled>Connect</button>
+        <label for="transport">Transfer</label>
+        <select id="transport" disabled>
+          <option value="bulk">Bulk IN</option>
+          <option value="ep0">EP0 (control)</option>
+        </select>
         <button id="capture" type="button" disabled>Get frame</button>
         <button id="disconnect" type="button" disabled>Disconnect</button>
       </div>

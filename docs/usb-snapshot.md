@@ -1,20 +1,26 @@
 # USB display preview for the DPOS350P
 
-The v0.2.0 bench build adds **Get frame**. Press it to copy the current LCD to a desktop browser, including any open menus, Math, cursors and the bottom bar. The scope can continue drawing while USB transfers the saved frame. Operate the scope using its touchscreen for this first test. Continuous updates and mouse control are later stages of [issue #12](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12).
+**v0.3.0** adds a Bulk IN option to **Get frame**. Both transports copy the same LCD buffer, including menus, traces and the bottom bar. The full image is 1022 × 600 pixels, two bytes per pixel (RGB565), or **1,226,400 bytes** per request. Operate the scope using its touchscreen. [USB screen mirroring and control project](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
 
-On the first v0.2.0 hardware test, Windows read the product name **DPOS350P Screen Snapshot** but reported **0xE0000228** (no compatible driver). The Opera device picker was empty. **v0.2.1** advertises WinUSB for the entire single-interface device and raises the USB revision to **0101**. The descriptor tests pass on the new image. Automatic driver binding and the first frame still need confirmation on the instrument.
+On v0.2.0, Windows read the product name but could not find a compatible driver. v0.2.1 corrected the WinUSB descriptor. The owner then captured a complete frame in Opera on Windows: **USB High Speed, 0.66 s, 1.86 MB/s** over EP0 (frame 6). Windows used WinUSB through a libwdi INF on that PC. Installation with only the Windows inbox driver and physical Bulk performance are still open. [Hardware review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/15)
 
 ## Try a snapshot
 
-1. Install the bench ISO from `build/math/flash/FDPOS_Tedval_v0_2_1.iso` using the [usual update procedure](firmware.md#installation). Keep the underscores in the filename. The [v0.1.18 ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso) restores the previous release.
-2. From the project root, run `.\tools\serve-usb-viewer.ps1`. Open **http://127.0.0.1:8765/** in desktop Chrome or Edge. The launcher uses the project copy of Python, serves only the viewer directory and listens on the loopback interface. Stop the server with Ctrl+C.
+1. Install the bench ISO from `build/math/flash/FDPOS_Tedval_v0_3_0.iso` using the [usual update procedure](firmware.md#installation). Keep the underscores in the filename. The [v0.1.18 ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso) restores the previous release.
+2. From the project root, run `.\tools\serve-usb-viewer.ps1`. Open **http://127.0.0.1:8765/** in desktop Opera, Chrome or Edge. The launcher uses the project copy of Python, serves only the viewer directory and listens on the loopback interface. Stop the server with Ctrl+C.
 3. On the scope open **System → USB connect → Screen Mirroring and Control**. The instrument returns to its normal screen. Reopen the same menu to confirm the button now reads **Stop mirroring**, then tap **Return** to keep the session active. Plug it into the PC with a data-capable USB cable. Click **Connect** on the page and select the scope in the browser picker.
-4. Open **Function** with Math enabled on the instrument. Click **Get frame**. Compare the traces, colors, marker, menu edges and bottom bar with the LCD. Close Function or enter Zoom, then request a second frame. The status below the image reports the time and effective payload rate for that request.
+4. Freeze acquisition with **STOP** and leave one screen open. With the updated viewer, select **Bulk IN** and click **Get frame**. Select **EP0** and request the same screen. Alternate three times per transport on the same USB port. Record the link speed, seconds and decimal MB/s for each capture, and check that both pictures match. The viewer times the request, capture and transfer up to receipt of the complete frame. Canvas rendering happens after the timer stops.
 5. To end the test, click **Disconnect** in the browser. On the instrument, reopen **System → USB connect** and tap **Stop mirroring**. Use **File Sharing** to mount the ordinary scope drive. For an update, copy the ISO, eject the drive and power-cycle as usual.
 
 The prototype uses the shared private-test USB ID **1209:0001**. Other development devices may share that ID. The viewer also checks the interface and the firmware signature. Use this build on the development bench. A publicly distributed version needs an assigned device identity. [Test PID terms](https://pid.codes/1209/0001/)
 
-Bench ISO SHA-256: `d6f1efcffaa12603c8ec543b12d7edd112b1f933d7558d8aa2a9da407dde2624`.
+Bench ISO SHA-256: `865aa99608de5aba7c1713db852059574f40925767bc120cfc6ac5f994bc91ed`.
+
+## Bulk and EP0 comparison in the simulator
+
+![Simulator viewer with Bulk IN selected above the captured scope screen](evidence/v0.3.0/bulk-viewer.png)
+
+The browser test compared all 613,200 rendered pixels against the simulated LCD after one Bulk IN read and after 300 EP0 reads. Both images matched. The transfer time shown in this screenshot includes the emulated controller. [Physical timing checklist](https://github.com/ValitovTimur/FDPOS_Tedval/issues/15)
 
 ## Simulator example from v0.2.0
 
@@ -32,7 +38,7 @@ Bench ISO SHA-256: `d6f1efcffaa12603c8ec543b12d7edd112b1f933d7558d8aa2a9da407dde
 
 ## Implementation
 
-The [native selector](../src/usb_selector.c) starts either the factory mass-storage routine or the [snapshot service](../src/usb_snapshot.c). The browser reads one 1022 × 600 RGB565 image, 1,226,400 bytes. A capture token identifies a fixed frame. Control reads carry up to 4,096 bytes each, with 1,696 bytes in the last read. A new capture requires a new request. The [viewer](../web/) validates geometry and transfer lengths before displaying the complete image. [Browser USB API](https://developer.chrome.com/docs/capabilities/usb) · [WinUSB binding](https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/automatic-installation-of-winusb)
+The [native selector](../src/usb_selector.c) starts either the factory mass-storage routine or the [snapshot service](../src/usb_snapshot.c). The firmware freezes one frame on request. The control endpoint handles setup, capture status and completion for both paths. EP0 mode reads the image in 300 sequential requests of up to 4,096 bytes. Bulk mode sends the pixel data through the dedicated IN endpoint. Both use the same [viewer](../web/) decoder. The viewer also supports the EP0-only v0.2.1 image. [Browser USB API](https://developer.chrome.com/docs/capabilities/usb) · [WinUSB binding](https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/automatic-installation-of-winusb)
 
 The build recovers space in the existing application image by packing repeated rows of the stock GB2312 font. Each glyph has the original pixels. The packer verifies every reconstructed row and the [ARM font comparison](../tools/check-fonts.cjs) runs both painters for all 3,755 glyphs. [Font packer](../tools/gb_font.py)
 

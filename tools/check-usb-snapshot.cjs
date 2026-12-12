@@ -37,6 +37,53 @@ function imageAndCpu() {
     return cached;
 }
 
+// Hardware behavior of the indexed bulk TX registers used by the SDK.
+// Software in the ISO still sets the max packet, fills the FIFO, commits each
+// packet and handles the real interrupt at 0x4006b290 after the host consumes it.
+class BulkInEndpoint {
+    constructor(cpu) {
+        this.registers=new Map();
+        this.txInterrupts=0;
+        this.packet=null;
+        const read=cpu.read.bind(cpu), write=cpu.write.bind(cpu);
+        const indexed=address=>address>=0x01c19080 && address<=0x01c19096 &&
+            read(0x01c19042,1)===1;
+        cpu.read=(address,size=4)=>{
+            if (address===0x01c19044) return this.txInterrupts;
+            if (indexed(address)) return this.registers.get(address)||0;
+            return read(address,size);
+        };
+        cpu.write=(address,value,size=4)=>{
+            if (address===0x01c19044) { this.txInterrupts&=~value; return; }
+            if (!indexed(address)) { write(address,value,size); return; }
+            if (address===0x01c19082 && size>=1) {
+                if (value&8) {
+                    this.packet=null;
+                    value&=~3;
+                }
+                // FLUSHFIFO and CLRDATATOG complete within this bus cycle.
+                value&=~0x48;
+            }
+            this.registers.set(address,value);
+        };
+    }
+    get maxPacket() { return this.registers.get(0x01c19080)&0x7ff; }
+    writePacket(data) {
+        assert.ok(!this.packet,"Bulk FIFO already contains a packet");
+        assert.ok(data.length>0 && data.length<=this.maxPacket,"Packet exceeds configured EP1 maximum");
+        this.packet=Buffer.from(data);
+    }
+    receivePacket() {
+        const csr=this.registers.get(0x01c19082);
+        assert.ok(this.packet && (csr&1),"No committed packet on EP1 IN");
+        this.registers.set(0x01c19082,csr&~3);
+        this.txInterrupts|=2;
+        const packet=this.packet;
+        this.packet=null;
+        return packet;
+    }
+}
+
 class SnapshotProbe {
     constructor({pixels=new Uint8Array(bytes)}={}) {
         assert.equal(pixels.byteLength,bytes);
@@ -48,6 +95,7 @@ class SnapshotProbe {
         this.setPixels(pixels);
         const hooks=new Map();
         const cpu=this.cpu=new Cpu(new DataView(ram),hooks);
+        this.bulk=new BulkInEndpoint(cpu);
         // Model PHY init/exit and the host's RESET/HS negotiation.
         hooks.set(0x4006b6a4,c=>{
             c.write(0x42e68d1f,c.r[0],1); c.r[0]=0;
@@ -64,6 +112,16 @@ class SnapshotProbe {
             c.r[0]=0;
         });
         hooks.set(0x4006cd10,c=>{
+            // The real ARM926 SDK writer loads a word whenever four bytes remain.
+            if (c.r[1]>=4) assert.equal(c.r[2]&3,0,"USB FIFO source must be word-aligned");
+            if (c.r[0]===0x01c19004) {
+                const addr=c.r[2], len=c.r[1];
+                assert.equal(c.read(0x01c19042,1),1,"Bulk IN write must select EP1");
+                assert.ok(addr>=frozen && addr+len<=frozen+bytes,"Bulk must use the frozen frame");
+                this.bulk.writePacket(this.memory.subarray(addr-base,addr-base+len));
+                c.r[0]=len;
+                return;
+            }
             assert.equal(c.r[0],0x01c19000); assert.ok(c.r[1]<=64);
             const addr=c.r[2]-base, len=c.r[1];
             if (len) {
@@ -73,6 +131,11 @@ class SnapshotProbe {
             c.r[0]=len;
         });
         hooks.set(0x4006cc3c,c=>{
+            if (c.r[0]===2) {
+                // Execute the stock TXPKTRDY write for EP1.
+                c.resumeAt=c.r[1] ? 0x4006cb28 : 0x4006cadc;
+                return;
+            }
             assert.equal(c.r[0],1); this.more=!c.r[1]; c.r[0]=0;
         });
         hooks.set(0x4006cc48,c=>{c.r[0]=0;});
@@ -118,6 +181,22 @@ class SnapshotProbe {
         this.cpu.write(0x42e68cd8,this.cpu.read(0x42e68cd8)+millis);
         this.call("usb_snapshot_poll");
     }
+    transferBulk(endpoint,length) {
+        assert.equal(endpoint,1);
+        assert.ok(this.cpu.read(0x01c19048,2)&2,"EP1 TX interrupt is disabled");
+        const parts=[];
+        let received=0;
+        while (received<length) {
+            const packet=this.bulk.receivePacket();
+            assert.ok(packet.length<=length-received);
+            parts.push(packet);
+            received+=packet.length;
+            this.cpu.run(0x4006b290);
+            assert.equal(this.bulk.txInterrupts,0,"USB IRQ handler did not acknowledge EP1");
+            if (packet.length<this.bulk.maxPacket) break;
+        }
+        return Buffer.concat(parts);
+    }
     transfer(setup,length,dir="in") {
         this.call("usb_snapshot_poll");
         const type = {standard:0,class:0x20,vendor:0x40}[setup.requestType];
@@ -156,13 +235,19 @@ function verify() {
     assert.equal(probe.cpu.read(0x42e68d21,1),37);
     assert.equal(probe.cpu.read(0x01c19098,1),37);
     const cfg=probe.transfer(standard(6,0x0200),255);
-    assert.deepEqual([...cfg.subarray(13,17)],[0,255,0x46,1]);
+    function expectBulkConfig(config,type,maxPacket) {
+        assert.deepEqual([...config.subarray(0,5)],[9,type,25,0,1]);
+        assert.equal(config.length,25);
+        assert.deepEqual([...config.subarray(13,17)],[1,255,0x46,1]);
+        assert.deepEqual([...config.subarray(18,22)],[7,5,0x81,2]);
+        assert.equal(config.readUInt16LE(22),maxPacket);
+    }
+    expectBulkConfig(cfg,2,512);
     assert.deepEqual(probe.transfer(standard(6,0x0200),9),cfg.subarray(0,9));
     const qualifier=probe.transfer(standard(6,0x0600),10);
     assert.equal(qualifier.length,10);
     const other=probe.transfer(standard(6,0x0700),255);
-    assert.equal(other[1],7);
-    assert.deepEqual(other.subarray(2),cfg.subarray(2));
+    expectBulkConfig(other,7,64);
     const product=probe.transfer(standard(6,0x0302,0x0409),255);
     assert.equal(product[0],product.length);
     assert.equal(product.subarray(2).toString("utf16le"),"DPOS350P Screen Snapshot");
@@ -204,11 +289,11 @@ function verify() {
     assert.equal(guid.toString("utf16le"),"{3D5ACF8A-595D-48BF-95B0-BD528DC3F14F}\0\0");
 
     // v0.2.0 used bcdDevice 0x0100. Windows caches OS descriptor support by revision.
-    assert.equal(d.readUInt16LE(12),0x0101);
+    assert.equal(d.readUInt16LE(12),0x0102);
     probe.transfer(standard(9,1),0,"out");
     const info=get(0x40,0,16);
     assert.equal(info.toString("ascii",0,4),"FDSS");
-    assert.deepEqual([...info.subarray(4,6)],[1,1]);
+    assert.deepEqual([...info.subarray(4,6)],[2,1]);
     assert.deepEqual([info.readUInt16LE(6),info.readUInt16LE(8),info.readUInt16LE(10),info.readUInt32LE(12)],[1022,600,chunk,bytes]);
     for(const invalid of [()=>get(0x40,0,0xffff),()=>get(0x43,0,4096),()=>get(0x66,0,0)])
         stall(invalid);
@@ -219,6 +304,20 @@ function verify() {
     for(let i=0;i<Math.ceil(bytes/chunk);i++)
         captured.push(get(0x43,(id<<9)|i,Math.min(chunk,bytes-i*chunk)));
     assert.deepEqual(Buffer.concat(captured),pixels);
+    assert.equal(probe.bulk.maxPacket,512);
+    assert.ok(probe.bulk.registers.get(0x01c19092)>0,"EP1 FIFO must not overlap EP0");
+    stall(()=>get(0x45,id+1,4));
+    assert.deepEqual([...get(0x45,id,4)],[id,2,3,0]);
+    stall(()=>get(0x45,id,4));
+    // A delayed interrupt while TXPKTRDY is set must leave the queued packet intact.
+    const queued=probe.bulk.packet;
+    probe.bulk.txInterrupts=2;
+    probe.cpu.run(0x4006b290);
+    assert.equal(probe.bulk.packet,queued);
+    const hsPackets=Math.floor(bytes/512)*512;
+    assert.deepEqual(probe.transferBulk(1,hsPackets),pixels.subarray(0,hsPackets));
+    assert.deepEqual(probe.transferBulk(1,bytes-hsPackets),pixels.subarray(hsPackets));
+    assert.equal(probe.bulk.packet,null,"Unexpected packet after short HS tail");
     stall(()=>get(0x43,(id<<9)|300,chunk));
     stall(()=>get(0x43,id<<9,1));
     assert.deepEqual([...get(0x44,id,4)],[id,0,3,0]);
@@ -227,6 +326,8 @@ function verify() {
     assert.notEqual(next,id);
     get(0x42,next,4);
     assert.equal(get(0x43,next<<9,chunk)[0],0x55);
+    get(0x45,next,4);
+    assert.ok(probe.bulk.packet,"First packet must be queued before timeout");
     probe.tick(10001);
     stall(()=>get(0x43,next<<9,chunk));
     // A replacement BEGIN may interrupt a foreground copy. Run its compiled
@@ -260,13 +361,38 @@ function verify() {
     stall(()=>get(0x42,replace,4));
     probe.reset();
     stall(()=>get(0x40,0,16));
-    probe.transfer(standard(9,1),0,"out");
     probe.cpu.write(0x42e68d20,2,1);
+    expectBulkConfig(probe.transfer(standard(6,0x0200),255),2,64);
+    expectBulkConfig(probe.transfer(standard(6,0x0700),255),7,512);
+    probe.transfer(standard(9,1),0,"out");
+    assert.equal(probe.bulk.maxPacket,64);
     const fullSpeed=get(0x41,0,4);
     assert.deepEqual([...fullSpeed].slice(1),[1,2,0]);
     assert.equal(get(0x42,fullSpeed[0],4)[2],2);
+    get(0x45,fullSpeed[0],4);
+    assert.deepEqual(probe.transferBulk(1,bytes),Buffer.alloc(bytes,0x55));
+    assert.equal(probe.bulk.packet,null,"Unexpected packet after short FS tail");
+    // End midway through a second frame, then verify the next starts at byte zero.
+    const halt=(request,length,dir)=>probe.transfer({...standard(request,0,0x81),recipient:"endpoint"},length,dir);
+    halt(3,0,"out");
+    assert.deepEqual([...halt(0,2,"in")],[1,0]);
+    const halted=get(0x41,0,4)[0];
+    get(0x42,halted,4);
+    stall(()=>get(0x45,halted,4));
+    halt(1,0,"out");
+    assert.deepEqual([...halt(0,2,"in")],[0,0]);
+    const partial=get(0x41,0,4)[0];
+    get(0x42,partial,4); get(0x45,partial,4);
+    probe.transferBulk(1,64);
+    get(0x44,partial,4);
+    assert.equal(probe.bulk.packet,null,"END left a stale packet in flight");
+    probe.setPixels(pixels);
+    const fresh=get(0x41,0,4)[0];
+    get(0x42,fresh,4); get(0x45,fresh,4);
+    assert.deepEqual(probe.transferBulk(1,64),pixels.subarray(0,64));
     probe.transfer(standard(9,0),0,"out");
     assert.equal(probe.transfer(standard(8),1)[0],0);
+    assert.equal(probe.bulk.packet,null,"Unconfigure left a stale packet in flight");
     stall(()=>get(0x40,0,16));
     probe.transfer(standard(9,1),0,"out");
     stall(()=>get(0x43,next<<9,chunk));
@@ -276,7 +402,7 @@ function verify() {
     probe.cpu.write(0x42e68d1f,4,1);
     const disk=probe.transfer(standard(6,0x0100),18);
     assert.deepEqual([disk.readUInt16LE(8),disk.readUInt16LE(10)],[0x0483,0x5720]);
-    console.log("Verified private WinUSB descriptors, ordered EP0 packets, "+bytes+" frozen RGB565 bytes, SET_ADDRESS, FS/HS reporting, interrupted snapshot, timeout, unplug/reset and stock disk descriptor from the compiled image.");
+    console.log("Verified private WinUSB descriptors, ordered EP0 packets, IRQ-driven bulk HS/FS packets with short tails, "+bytes+" identical frozen RGB565 bytes, SET_ADDRESS, FS/HS reporting, interrupted snapshot, timeout, unplug/reset and stock disk descriptor from the compiled image.");
 }
 module.exports={SnapshotProbe};
 if(require.main===module) verify();

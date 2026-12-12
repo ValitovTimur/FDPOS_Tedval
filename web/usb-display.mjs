@@ -1,34 +1,38 @@
 import { FRAME_BYTES, HEIGHT, WIDTH } from "./lcd.mjs";
 
 const DEVICE = { vendorId: 0x1209, productId: 0x0001 };
-const INFO = 0x40, BEGIN = 0x41, STATUS = 0x42, READ = 0x43, END = 0x44;
+const INFO = 0x40, BEGIN = 0x41, STATUS = 0x42, READ = 0x43, END = 0x44, START_BULK = 0x45;
 const CHUNK = 4096;
 
 export function chooseScope(usb) {
   return usb.requestDevice({ filters: [DEVICE] });
 }
 
-async function control(link, request, value, length) {
+async function receive(link, description, length, transfer, timeoutMs = 5000) {
   if (link.cancelled) throw new DOMException("Display session closed", "AbortError");
-  const setup = { requestType: "vendor", recipient: "interface", index: 0, request, value };
   let timer;
   try {
     const result = await Promise.race([
-      link.device.controlTransferIn(setup, length),
+      transfer(),
       new Promise((_, reject) => {
         timer = setTimeout(() => {
           link.timedOut = true;
           reject(new Error("USB transfer timed out. Reconnect and request a new frame."));
-        }, 5000);
+        }, timeoutMs);
       })
     ]);
     if (result.status !== "ok" || result.data?.byteLength !== length) {
-      throw new Error(`Incomplete USB reply (request 0x${request.toString(16)}, ${result.status}). Reconnect and try again.`);
+      throw new Error(`Incomplete USB reply (${description}, ${result.status}, ${result.data?.byteLength ?? 0}/${length} bytes). Reconnect and try again.`);
     }
     return result.data;
   } finally {
     clearTimeout(timer);
   }
+}
+
+function control(link, request, value, length) {
+  const setup = { requestType: "vendor", recipient: "interface", index: 0, request, value };
+  return receive(link, `request 0x${request.toString(16)}`, length, () => link.device.controlTransferIn(setup, length));
 }
 
 export async function openScope(device) {
@@ -48,11 +52,17 @@ export async function openScope(device) {
   }
   const link = { device, timedOut: false, cancelled: false };
   const info = await control(link, INFO, 0, 16);
-  if (info.getUint32(0, false) !== 0x46445353 || info.getUint8(4) !== 1 ||
+  const version = info.getUint8(4);
+  if (info.getUint32(0, false) !== 0x46445353 || (version !== 1 && version !== 2) ||
       info.getUint8(5) !== 1 || info.getUint16(6, true) !== WIDTH ||
       info.getUint16(8, true) !== HEIGHT || info.getUint16(10, true) !== CHUNK ||
       info.getUint32(12, true) !== FRAME_BYTES) {
     throw new Error("Unsupported scope display format. Use the viewer bundled with this firmware.");
+  }
+  if (version === 2) {
+    const ep = alt.endpoints?.find(e => e.direction === "in" && e.type === "bulk");
+    if (!ep) throw new Error("The scope reported Bulk support but did not expose a Bulk IN endpoint. Reconnect the scope.");
+    link.bulkEndpoint = ep.endpointNumber;
   }
   return link;
 }
@@ -68,7 +78,10 @@ function snapshotState(reply, token) {
   return { token: returnedToken, ready: state === 2, speed };
 }
 
-export async function readFrame(link) {
+export async function readFrame(link, transport = link.bulkEndpoint ? "bulk" : "ep0") {
+  if (transport !== "ep0" && !(transport === "bulk" && link.bulkEndpoint)) {
+    throw new Error("This scope does not support the selected USB transfer.");
+  }
   const started = snapshotState(await control(link, BEGIN, 0, 4));
   const { token } = started;
   try {
@@ -80,6 +93,13 @@ export async function readFrame(link) {
       response = snapshotState(await control(link, STATUS, token, 4), token);
     }
     link.speed = response.speed;
+    if (transport === "bulk") {
+      const bulk = snapshotState(await control(link, START_BULK, token, 4), token);
+      if (!bulk.ready) throw new Error("The scope could not start the Bulk IN transfer.");
+      const data = await receive(link, "Bulk IN", FRAME_BYTES,
+        () => link.device.transferIn(link.bulkEndpoint, FRAME_BYTES), 10000);
+      return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+    }
     const pixels = new Uint8Array(FRAME_BYTES);
     for (let offset = 0; offset < pixels.length; offset += CHUNK) {
       const length = Math.min(CHUNK, pixels.length - offset);

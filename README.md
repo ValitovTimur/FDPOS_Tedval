@@ -8,7 +8,7 @@
 
 ## Firmware and illustrated guides
 
-The [v0.2.1 USB display bench preview](docs/usb-snapshot.md) captures one complete instrument screen in desktop Chrome or Edge. This build corrects Windows driver detection for the first stage of [USB screen mirroring](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12).
+The [v0.3.0 USB display bench preview](docs/usb-snapshot.md) lets you compare Bulk IN and control transfers for the same uncompressed screen in a desktop browser. On the instrument, Opera received a full frame over the earlier control path in 0.66 s. [USB screen mirroring](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
 
 | Version | Firmware | Illustrated guides |
 | --- | --- | --- |

@@ -5,6 +5,7 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 
 #define W8(addr) (*(volatile u8 *)(addr))
+#define W16(addr) (*(volatile u16 *)(addr))
 #define W32(addr) (*(volatile u32 *)(addr))
 #define FN(addr, result, ...) ((result (*)(__VA_ARGS__))(addr))
 
@@ -30,11 +31,16 @@ enum { USB_SNAPSHOT = 5, WIDTH = 1022, HEIGHT = 600, FRAME_BYTES = WIDTH * HEIGH
 /* 1209:0001 is pid.codes' shared, private-test PID. It is not unique and
  * is not a distributable product identity. Class/subclass/protocol and the
  * FDSS handshake distinguish the bench protocol from other test devices. */
-static const u8 device[] ALIGNED = {18,1,0x10,0x02, 0,0,0,64, 0x09,0x12,1,0, 0x01,0x01,1,2,0,1};
+static const u8 device[] ALIGNED = {18,1,0x10,0x02, 0,0,0,64, 0x09,0x12,1,0, 0x02,0x01,1,2,0,1};
 static const u8 qualifier[] ALIGNED = {10,6,0x10,0x02,0,0,0,64,1,0};
-#define CONFIG(type) {9,type,18,0,1,1,0,0x80,50, 9,4,INTF,0,0,0xff,0x46,1,0}
-static const u8 configuration[] ALIGNED = CONFIG(2);
-static const u8 other_speed[] ALIGNED = CONFIG(7);
+/* Endpoint 1 IN carries pixel bytes. All commands stay on EP0. */
+enum { BULK_EP=1, TX=2, CONFIG_BYTES=25 };
+#define CONFIG(type, pkt) {9,type,CONFIG_BYTES,0,1,1,0,0x80,50, 9,4,INTF,0,1,0xff,0x46,1,0, \
+                           7,5,0x80|BULK_EP,2,(pkt)&255,(pkt)>>8,0}
+/* The stock writer uses word loads, including for the second descriptor. */
+#define CONFIG_STRIDE ((CONFIG_BYTES+3u)&~3u)
+static const u8 configuration[2][CONFIG_STRIDE] ALIGNED = {CONFIG(2,64),CONFIG(2,512)};
+static const u8 other_speed[2][CONFIG_STRIDE] ALIGNED = {CONFIG(7,512),CONFIG(7,64)};
 static const u8 language[] ALIGNED = {4,3,9,4};
 #define USB_STRING(name, literal) static const struct PACKED { u8 bytes, type; u16 text[sizeof(u##literal)/2]; } name ALIGNED = {sizeof(u##literal),3,u##literal}
 USB_STRING(manufacturer, "FDPOS_Tedval");
@@ -63,13 +69,16 @@ static const u8 bos[] ALIGNED = {
     0,0,3,6, MS_TOTAL & 255,MS_TOTAL >> 8,MS_VENDOR,0
 };
 struct Info { char signature[4]; u8 version,format; u16 width,height,chunk; u32 bytes; } PACKED;
-static const struct Info info ALIGNED = { {'F','D','S','S'},1,1,WIDTH,HEIGHT,CHUNK,FRAME_BYTES };
+static const struct Info info ALIGNED = { {'F','D','S','S'},2,1,WIDTH,HEIGHT,CHUNK,FRAME_BYTES };
 _Static_assert(sizeof(info)==16 && MS_TOTAL==162,"USB descriptor layout");
 
 /* State in initialized application-data region, independent of SD and profiles.
  * token/cursor may be read by both UI and IRQ, which execute on one core. */
 static volatile u8 token, configured;
 static volatile u32 last_request, generation, request_id, completed_id, expired_id;
+/* Only the USB ISR and profile initialization/exit own the endpoint state. */
+static u32 bulk_offset;
+static u8 bulk_started, bulk_halted;
 static u8 reply[4] ALIGNED;
 static const u8 zeros[4] ALIGNED = {0,0,0,0};
 
@@ -78,6 +87,59 @@ unsigned usb_snapshot_active(void) { return USB_TYPE==USB_SNAPSHOT; }
 static void invalidate(void) {
     request_id=0;
     configured=0;
+    bulk_started=bulk_halted=0;
+}
+
+/* Banked controller registers: restore the EP index before returning to EP0.
+ * Stock usb_config_ep_in configures a double FIFO and enables this IRQ.
+ * Keep the 0..63 byte EP0 FIFO separate. The stock allocator increments on
+ * every SET_CONFIGURATION; the mirror profile owns the fixed 1 KiB offset. */
+#define FIFO_OFFSET W32(0x42e68cf0u)
+#define TX_IRQ_ENABLE W16(0x01c19048u)
+#define EP_TX_MAX W16(0x01c19080u)
+#define EP_TX_CSR W16(0x01c19082u)
+enum { TX_MODE=0x2000, TX_FLUSH=0x08, TX_CLEAR_TOGGLE=0x40, TX_SEND_STALL=0x10 };
+
+static unsigned select_endpoint(unsigned ep) {
+    unsigned previous=FN(0x4006c5c0u,unsigned,void)();
+    FN(0x4006c5ccu,void,unsigned)(ep);
+    return previous;
+}
+static void restore_endpoint(unsigned previous) {
+    FN(0x4006c5ccu,void,unsigned)(previous);
+}
+static unsigned bulk_packet_size(void) { return SPEED==3 ? 512u : 64u; }
+
+static void configure_bulk(void) {
+    unsigned previous=select_endpoint(BULK_EP);
+    u32 saved_offset=FIFO_OFFSET;
+    FIFO_OFFSET=1024;
+    /* The stock HAL ORs the new maximum into TXMAXP. Clear the old speed. */
+    EP_TX_MAX=0;
+    FN(0x4006b4b8u,void,unsigned,unsigned,unsigned)(BULK_EP,bulk_packet_size(),4);
+    FIFO_OFFSET=saved_offset;
+    restore_endpoint(previous);
+}
+
+/* Both banks must be flushed. Normal frame cancellation preserves the USB
+ * data toggle. Only an endpoint halt reset or a new configuration resets it. */
+static void flush_bulk(unsigned flags) {
+    unsigned previous=select_endpoint(BULK_EP);
+    EP_TX_CSR=TX_MODE|TX_FLUSH|flags;
+    EP_TX_CSR=TX_MODE|TX_FLUSH|flags;
+    FN(0x4006c510u,void,unsigned,unsigned)(TX,BULK_EP);
+    restore_endpoint(previous);
+    bulk_started=0;
+}
+
+static void cancel_bulk(void) {
+    if (bulk_started) flush_bulk(bulk_halted ? TX_SEND_STALL : 0);
+}
+
+static void disable_bulk(void) {
+    TX_IRQ_ENABLE &= ~(1u<<BULK_EP);
+    flush_bulk(TX_CLEAR_TOGGLE);
+    bulk_halted=0;
 }
 
 int usb_snapshot_start(void) {
@@ -103,6 +165,7 @@ void usb_snapshot_stop(void) {
 
 unsigned usb_snapshot_misc(unsigned misc) {
     if (usb_snapshot_active() && (misc & (4u|32u))) {
+        if (configured) disable_bulk();
         invalidate();
         SPEED=0;
     }
@@ -122,6 +185,30 @@ static unsigned frame_state(void) {
     if (!id || id==expired_id || !W32(0x42e68cf4u) || (u32)(TIME_MS-last_request)>10000u)
         return IDLE;
     return id==completed_id?READY:PENDING;
+}
+
+/* One packet per TX completion, never spin waiting for the host. This shares
+ * the stock TX IRQ entry with File Sharing, whose handler is left intact. */
+void usb_snapshot_tx(unsigned ep) {
+    if (!usb_snapshot_active()) {
+        FN(0x4006b0e0u,void,unsigned)(ep);
+        return;
+    }
+    if (ep!=BULK_EP || !bulk_started || bulk_halted || bulk_offset>=FRAME_BYTES) return;
+    if (frame_state()!=READY) {
+        cancel_bulk();
+        return;
+    }
+    unsigned previous=select_endpoint(ep);
+    if (!FN(0x4006ccb4u,unsigned,unsigned)(TX)) {
+        unsigned n=bulk_packet_size();
+        if (n>FRAME_BYTES-bulk_offset) n=FRAME_BYTES-bulk_offset;
+        FN(0x4006cd10u,u32,void *,u32,const void *)((void *)0x01c19004u,n,FROZEN+bulk_offset);
+        FN(0x4006cc3cu,int,u32,u32)(TX,1);
+        bulk_offset+=n;
+        last_request=TIME_MS;
+    }
+    restore_endpoint(previous);
 }
 
 void usb_snapshot_poll(void) {
@@ -177,18 +264,18 @@ static void descriptor(u16 value,u16 index,u16 len) {
     if (index && (value>>8)!=3) {stall();return;}
     switch(value) {
     case 0x0100: send(device,sizeof(device),len);return;
-    case 0x0200: send(configuration,sizeof(configuration),len);return;
+    case 0x0200: send(configuration[SPEED==3],CONFIG_BYTES,len);return;
     case 0x0300: send(language,sizeof(language),len);return;
     case 0x0301: send(&manufacturer,manufacturer.bytes,len);return;
     case 0x0302: send(&product,product.bytes,len);return;
     case 0x0600: send(qualifier,sizeof(qualifier),len);return;
-    case 0x0700: send(other_speed,sizeof(other_speed),len);return;
+    case 0x0700: send(other_speed[SPEED==3],CONFIG_BYTES,len);return;
     case 0x0f00: send(bos,sizeof(bos),len);return;
     default: stall();return;
     }
 }
 
-/* Called only on the bench USB profile. Its single interface needs EP0 only.
+/* The bench profile dispatches EP0 commands and endpoint-halt requests.
  * Every unrecognized control request stalls before handing any data to EP0. */
 void usb_snapshot_setup(const u8 *q,unsigned size) {
     if (!usb_snapshot_active()) {FN(0x4006d5e8u,void,const u8 *,unsigned)(q,size);return;}
@@ -205,7 +292,10 @@ void usb_snapshot_setup(const u8 *q,unsigned size) {
         break;
     case 0x0009:
         if (value<=1 && !index && !len) {
-            request_id=0; configured=(u8)value;
+            if (configured) disable_bulk();
+            invalidate();
+            configured=(u8)value;
+            if (configured) configure_bulk();
             FN(0x4006d2d8u,void,void)();
             return;
         }
@@ -213,14 +303,29 @@ void usb_snapshot_setup(const u8 *q,unsigned size) {
     case 0x8008:
         if (!value && !index && len==1) {reply[0]=configured;send(reply,1,len);return;}
         break;
+    case 0x0201: case 0x0203:
+        if (configured && !value && index==(0x80|BULK_EP) && !len) {
+            bulk_halted=q[1]==3;
+            flush_bulk(bulk_halted ? TX_SEND_STALL : TX_CLEAR_TOGGLE);
+            request_id=0;
+            ack();return;
+        }
+        break;
     case 0x8000: case 0x8100: case 0x8200:
+        if (q[0]==0x82 && configured && !value && index==(0x80|BULK_EP) && len==2) {
+            reply[0]=bulk_halted;reply[1]=0;send(reply,2,len);return;
+        }
         if (!value && (index==0 || (q[0]==0x82 && index==0x80)) && len==2) {send(zeros,2,len);return;}
         break;
     case 0x810a:
         if (configured && !value && !index && len==1) {send(zeros,1,len);return;}
         break;
     case 0x010b:
-        if (configured && !value && !index && !len) {ack();return;}
+        if (configured && !value && !index && !len) {
+            request_id=0; bulk_halted=0;
+            flush_bulk(TX_CLEAR_TOGGLE);
+            ack();return;
+        }
         break;
     default:
         if (q[0]!=0xc1 || index!=INTF || !configured) break;
@@ -230,6 +335,7 @@ void usb_snapshot_setup(const u8 *q,unsigned size) {
             break;
         case 0x41:
             if (!value && len==4) {
+                cancel_bulk();
                 token=token>=127?1:token+1;
                 if (!++generation) ++generation;
                 last_request=TIME_MS; request_id=generation;
@@ -239,7 +345,15 @@ void usb_snapshot_setup(const u8 *q,unsigned size) {
         case 0x42: case 0x44:
             if (frame_state()!=IDLE && value==token && len==4) {
                 last_request=TIME_MS;
-                if(q[1]==0x44) request_id=0;
+                if(q[1]==0x44) { cancel_bulk(); request_id=0; }
+                status(len);return;
+            }
+            break;
+        case 0x45: /* Start one host-paced bulk read of this frozen generation. */
+            if (frame_state()==READY && value==token && len==4 && !bulk_started && !bulk_halted) {
+                bulk_offset=0;
+                bulk_started=1;
+                usb_snapshot_tx(BULK_EP);
                 status(len);return;
             }
             break;

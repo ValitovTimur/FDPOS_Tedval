@@ -11,15 +11,16 @@ header, footer, .actions { display: flex; align-items: center; flex-wrap: wrap; 
 header, footer { justify-content: space-between; }
 .product { color: #8db4c5; font-size: .75rem; letter-spacing: .12em; margin: 0 0 4px; }
 h1 { margin: 0; font-size: clamp(1.7rem, 3vw, 2.4rem); line-height: 1.2; font-weight: 600; }
-button {
+button, select {
   border: 1px solid #495961; background: #273238; color: #edf4f6;
   border-radius: 6px; padding: 9px 16px; font-family: inherit;
   font-size: .91rem; line-height: 1.3; font-weight: 600; cursor: pointer;
 }
+.actions label { margin-left: 4px; font-size: .85rem; color: #b7c8ce; }
 button.primary { background: #88cced; color: #102731; border-color: #88cced; }
-button:hover:enabled { filter: brightness(1.14); }
-button:focus-visible { outline: 2px solid #d5f3ff; outline-offset: 3px; }
-button:disabled { opacity: .43; cursor: default; }
+button:hover:enabled, select:hover:enabled { filter: brightness(1.14); }
+button:focus-visible, select:focus-visible { outline: 2px solid #d5f3ff; outline-offset: 3px; }
+button:disabled, select:disabled { opacity: .43; cursor: default; }
 #status { margin: 18px 0 11px; font-size: .91rem; line-height: 1.5; color: #b7c8ce; }
 #status.error { color: #ffc0a8; }
 .display {

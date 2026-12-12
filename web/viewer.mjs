@@ -2,6 +2,7 @@ import { chooseScope, openScope, readFrame } from "./usb-display.mjs";
 import { toImageData } from "./lcd.mjs";
 
 const connect = document.querySelector("#connect");
+const transport = document.querySelector("#transport");
 const capture = document.querySelector("#capture");
 const disconnect = document.querySelector("#disconnect");
 const status = document.querySelector("#status");
@@ -24,6 +25,7 @@ function buttons() {
   connect.disabled = !navigator.usb || !window.isSecureContext || selecting || closing || !!current;
   capture.disabled = !current?.ready || current.busy;
   disconnect.disabled = !current?.ready;
+  transport.disabled = !current?.link?.bulkEndpoint || !current.ready || current.busy;
 }
 
 async function endSession(session, reason, error = false) {
@@ -66,6 +68,7 @@ connect.addEventListener("click", async () => {
     session.link = await openScope(device);
     if (current !== session) return;
     session.ready = true;
+    transport.value = session.link.bulkEndpoint ? "bulk" : "ep0";
     frameNumber = 0;
     metrics.textContent = "";
     ctx.clearRect(0, 0, screen.width, screen.height);
@@ -86,16 +89,18 @@ capture.addEventListener("click", async () => {
   session.busy = true;
   buttons();
   message("Receiving a snapshot…");
+  const path = transport.value;
   const started = performance.now();
   try {
-    const frame = await readFrame(session.link);
+    const frame = await readFrame(session.link, path);
     if (current !== session) return;
     const seconds = Math.max(.001, (performance.now() - started) / 1000);
     ctx.putImageData(toImageData(frame), 0, 0);
     placeholder.hidden = true;
     frameNumber++;
     const rate = (frame.byteLength / seconds / 1e6).toFixed(2);
-    metrics.textContent = [`Frame ${frameNumber}`, session.link.speed, `${seconds.toFixed(2)} s`, `${rate} MB/s`].filter(Boolean).join(" · ");
+    metrics.textContent = [`Frame ${frameNumber}`, session.link.speed, path === "bulk" ? "Bulk IN" : "EP0",
+      `${seconds.toFixed(2)} s`, `${rate} MB/s`].filter(Boolean).join(" · ");
     message("Snapshot received. Choose Get frame to update the display.");
   } catch (error) {
     await endSession(session, transferError(error), true);
