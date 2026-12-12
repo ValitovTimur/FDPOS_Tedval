@@ -1,4 +1,4 @@
-name: Publish USB viewer
+name: Publish simulator and USB viewer
 
 on:
   push:
@@ -6,6 +6,8 @@ on:
     paths:
       - 'web/**'
       - 'tools/build-usb-viewer.py'
+      - 'tools/build-simulator.py'
+      - 'tools/simulator*'
       - '.github/workflows/usb-viewer.yml'
   workflow_dispatch:
 
@@ -24,11 +26,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Build the page and offline HTML
-        run: python3 tools/build-usb-viewer.py --pages
+      - name: Build the online and offline viewer and the released firmware simulator
+        run: |
+          python3 tools/build-usb-viewer.py --pages
+          python3 tools/build-simulator.py --pages
+          mkdir build/pages
+          cp build/usb-viewer/{index.html,FDPOS_Tedval_USB_Viewer.html} build/pages/
+          cp -R build/usb-viewer/simulator build/pages/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: build/usb-viewer
+          path: build/pages
 
   deploy:
     needs: build

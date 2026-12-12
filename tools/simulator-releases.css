@@ -1,0 +1,32 @@
+/* Keep the R21 instrument front and centre, with a separate firmware row. */
+main { max-width: 1240px; padding-top: 12px }
+.bar { gap: 8px 18px; margin-bottom: 10px }
+.bar .name { align-items: baseline }
+.bar .name small { font-size: 12px; color: #97a8b2 }
+.bar a.project { color: #b7c8d1; font-size: 14px; padding: 5px 8px; text-decoration: none }
+.bar a.project:hover, .bar a.project:focus-visible { color: #d5e760; text-decoration: underline }
+.bar button, .bar select { font-size: 14px; padding: 5px 10px }
+.releases { border-top: 1px solid #354048; padding-top: 10px; margin-bottom: 12px }
+.releases label { font-weight: 600; padding-right: 2px }
+#version { font-variant-numeric: tabular-nums; background: #222f33; border-color: #60787a; cursor: pointer }
+#releaseState { display: inline-flex; align-items: center; gap: 6px; color: #b4c3cb; font-size: 13px; padding: 0 4px }
+#releaseState::before { content: ''; width: 7px; height: 7px; border-radius: 100%; background: #8ca4b2 }
+#releaseState[data-state="running"]::before { background: #bdd94f }
+#releaseState[data-state="brokenRelease"]::before { background: #ff9a6f }
+#activeIso { overflow-wrap: anywhere }
+.lcd:not(:fullscreen) { width: min(100%, max(640px, calc((100dvh - 166px) * 1022 / 600))) }
+/* Nearest-neighbour downscaling drops single-pixel traces on small screens. */
+@media (max-width: 1080px), (max-height: 768px) {
+  .lcd canvas { image-rendering: auto }
+}
+@media (max-width: 720px) {
+  main { padding: 8px }
+  .bar, .bar .controls { gap: 6px }
+  .bar button, .bar select, .bar a.project { font-size: 12px; padding: 5px 7px }
+  .bar a.project:first-child { padding-left: 0 }
+  .bar label { font-size: 13px }
+  #releaseState { font-size: 12px; padding: 0 }
+}
+@media (max-width: 460px) {
+  #actions { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr) }
+}

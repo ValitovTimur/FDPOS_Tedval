@@ -61,7 +61,8 @@ def build(pages):
     if pages:
         link = (
             '<div class="viewer-download">'
-            f'<a href="{OUTPUT.name}" download>Download offline HTML</a></div>'
+            f'<a href="{OUTPUT.name}" download>Download offline HTML</a>'
+            ' · <a href="./simulator/">Simulator</a></div>'
         )
         index = OUTPUT.with_name("index.html")
         index.write_bytes(page.replace(DOWNLOAD_SLOT, link).encode("utf-8"))

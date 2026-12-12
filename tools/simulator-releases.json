@@ -1,0 +1,35 @@
+[
+  {
+    "version": "v0.1.18",
+    "file": "FDPOS_Tedval_v0_1_18.iso",
+    "sha256": "1df2996d7dffc392511b9d006f7a050094428db5a35dec829deb12e5ae7eb8e2",
+    "crc32": "22E7E565",
+    "symbols": {
+      "math_capture_calibration": 1074229044,
+      "math_enabled": 1073861396,
+      "math_trace_hidden_mask": 1073836608
+    }
+  },
+  {
+    "version": "v0.1.11",
+    "file": "FDPOS_Tedval_v0_1_11.iso",
+    "sha256": "665725fd74b9bf4f4d7f8f09bbf11e0e72e3501b19679836d574fe88214e26d6",
+    "crc32": "37A14C41",
+    "symbols": {
+      "math_capture_calibration": 1074228780,
+      "math_enabled": 1073861820,
+      "math_trace_hidden_mask": 1073843721
+    }
+  },
+  {
+    "version": "v0.1.9",
+    "file": "FDPOS_Tedval_v0_1_9.iso",
+    "sha256": "4add46547a57041f167d645e598776f5dffdc4dc9011b221197bd54c9a704071",
+    "crc32": "E6A52E0E",
+    "symbols": {
+      "math_capture_calibration": 1074228780,
+      "math_enabled": 1073861820,
+      "math_trace_hidden_mask": 1073843721
+    }
+  }
+]

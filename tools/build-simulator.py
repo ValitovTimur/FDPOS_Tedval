@@ -1,4 +1,5 @@
-"""Prepare the local R21 instrument model for the built Math firmware."""
+"""Prepare the R21 instrument model for development or the released firmware."""
+import argparse
 import base64
 import hashlib
 import re
@@ -23,33 +24,30 @@ def replace_once(text, old, new):
     return text.replace(old, new)
 
 
-def build():
-    source = MODEL.read_bytes()
+def render(source, iso, filename, symbols):
     if hashlib.sha256(source).hexdigest() != R21_SHA256:
         raise SystemExit("Unexpected R21 simulator. Prepare it with tools/setup-inputs.ps1.")
     text = source.decode("utf-8")
-    iso = ISO.read_bytes()
-    link_map = ISO.with_name("math.map").read_text(encoding="utf-8")
-    def symbol(name):
-        match = re.search(rf"^\s*(0x[0-9a-fA-F]+)\s+{name}\s*$", link_map, re.MULTILINE)
-        if not match:
-            raise SystemExit(f"Missing {name} in math.map. Rebuild the Math ISO first.")
-        return match[1]
-
     image = base64.b64encode(iso).decode("ascii")
     text = replace_once(text, "let selectedIso=bundledIso, isoName=null;",
-                        f"let selectedIso=from64('{image}'), isoName='{ISO.name}';")
+                        f"let selectedIso=from64('{image}'), isoName='{filename}';")
     text = replace_once(text, "let panel, selectedBin=bundledBin,",
                         "let panel, selectedBin=null,")
     # Keep the instrument model identical for the stock reference and our ISO.
     # Other R21 profiles retain their upstream board model.
     detect = "p.centerFirmware=c.read(0x40052314)===0xe51ff004;"
+    def by_crc(name):
+        if len(symbols) == 1 and name != "math_capture_calibration":
+            return f"p.mathCaptureCalibration?{next(iter(symbols.values()))[name]}:0"
+        return "".join(f"projectCrc===0x{crc:08x}?{values[name]}:"
+                       for crc, values in symbols.items()) + "0"
+
     text = replace_once(text, detect,
                         "const projectCrc=iso?crc32(iso):null;"
-                        f"p.mathCaptureCalibration=projectCrc===0x{zlib.crc32(iso):08x}?{symbol('math_capture_calibration')}:0;"
+                        f"p.mathCaptureCalibration={by_crc('math_capture_calibration')};"
                         "p.projectCapture=projectCrc===0x0c65d29e||!!p.mathCaptureCalibration;"
-                        f"c.projectMathEnabled=p.mathCaptureCalibration?{symbol('math_enabled')}:0;"
-                        f"p.hiddenTraceMask=p.mathCaptureCalibration?{symbol('math_trace_hidden_mask')}:0;"
+                        f"c.projectMathEnabled={by_crc('math_enabled')};"
+                        f"p.hiddenTraceMask={by_crc('math_trace_hidden_mask')};"
                         + detect[:-1] + """||p.projectCapture;
   if(p.projectCapture){
     // R21 resumes from a running instrument checkpoint and omits the power
@@ -102,7 +100,10 @@ def build():
     # and release for this button. Feed one additional held sample using the
     # same pointer queue and clock as the stock centre-button long press.
     stock_hold = "lastPoint[0]>=955 && lastPoint[1]>=150 && lastPoint[1]<225"
-    selector_hold = (f"lastFrame.isoCRC==='{zlib.crc32(iso):08X}' && "
+    known_crc = " || ".join(f"lastFrame.isoCRC==='{crc:08X}'" for crc in symbols)
+    if len(symbols) > 1:
+        known_crc = f"({known_crc})"
+    selector_hold = (f"{known_crc} && "
                      "lastPoint[1]>=295 && lastPoint[1]<=365")
     text = replace_once(text, stock_hold, "lastPoint[0]>=955 && "
                         f"((lastPoint[1]>=150 && lastPoint[1]<225) || ({selector_hold}))")
@@ -279,9 +280,28 @@ function startWorker(){""")
     if(msg.type==='waitingIso')""")
     text = replace_once(text, "worker.postMessage({type:'init',lang:language});",
                         "worker.postMessage({type:'init',lang:language,profiles:readProfiles(),sd:new URLSearchParams(location.search).get('sd')!=='0'});")
+    return text
+
+
+def build():
+    iso = ISO.read_bytes()
+    link_map = ISO.with_name("math.map").read_text(encoding="utf-8")
+    symbols = {}
+    for name in ("math_capture_calibration", "math_enabled", "math_trace_hidden_mask"):
+        match = re.search(rf"^\s*(0x[0-9a-fA-F]+)\s+{name}\s*$", link_map, re.MULTILINE)
+        if not match:
+            raise SystemExit(f"Missing {name} in math.map. Rebuild the Math ISO first.")
+        symbols[name] = match[1]
+    text = render(MODEL.read_bytes(), iso, ISO.name, {zlib.crc32(iso): symbols})
     OUTPUT.write_bytes(text.encode("utf-8"))
     print(f"{OUTPUT}  ISO CRC32 {zlib.crc32(iso):08X}")
 
 
 if __name__ == "__main__":
-    build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pages", action="store_true", help="Build only the published release collection")
+    if parser.parse_args().pages:
+        from simulator_pages import publish
+        publish(MODEL, render)
+    else:
+        build()
