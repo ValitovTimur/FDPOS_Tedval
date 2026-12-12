@@ -17,7 +17,7 @@ On v0.2.0, Windows read the product name but could not find a compatible driver.
 
 *The compact viewer on a simulated DPOS350P. [See the same screen fitted to the tab.](evidence/v0.2.6/viewer-window-fit.png)*
 
-**Fit to window** scales the picture to the tab while preserving its proportions and leaving the browser tabs and address bar visible. Press **Esc** or use the on-screen exit control to return to the usual size. Mouse control works at either size.
+**Fit to window** scales the display to the current browser tab. It works before connecting, with a saved frame on screen, and during a live stream. The display keeps its proportions and mouse control follows the scaled image. Press **Esc** or click **Exit window fit** to restore the usual size. If the viewer was open during an update, reload the tab to load the updated interface.
 
 The line under the picture shows resolution and pixel format, live FPS, frame number, USB speed and transfer type, payload size, compression ratio, elapsed capture time and payload throughput. FPS counts complete frames submitted to the browser canvas per elapsed second. Enable **Debug** for the transfer selector, preparation comparison and detailed stream statistics.
 

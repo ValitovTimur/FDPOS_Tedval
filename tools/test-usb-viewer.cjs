@@ -1,7 +1,9 @@
 // Exercise the real WebUSB client with a simulated device in desktop Edge.
 "use strict";
 const assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
 const fs = require("node:fs/promises");
+const http = require("node:http");
 const path = require("node:path");
 const project = path.resolve(__dirname, "..");
 const runtime = path.join(project, "local/tools/simulator");
@@ -189,6 +191,87 @@ async function loadViewer(page) {
   await page.goto("http://127.0.0.1:8765/");
 }
 
+// Exercise the control at a fixed desktop viewport. Resizing the browser
+// between the before/after measurements can hide a no-op button.
+async function checkFitToggle(page) {
+  const previousViewport = page.viewportSize();
+  await page.setViewportSize({ width: 1680, height: 1000 });
+  const screen = page.locator("#screen");
+  const fit = page.locator("#fullscreen");
+  const before = await screen.boundingBox();
+  const pixel = () => screen.evaluate(canvas =>
+    Array.from(canvas.getContext("2d").getImageData(0, 0, 1, 1).data));
+  const originalPixel = await pixel();
+  await fit.click();
+  const expanded = await screen.boundingBox();
+  assert.equal(await fit.getAttribute("aria-pressed"), "true");
+  assert.ok(expanded.width > before.width * 1.25, JSON.stringify({ before, expanded }));
+  assert.ok(expanded.x >= -1 && expanded.y >= -1 &&
+    expanded.x + expanded.width <= 1681 && expanded.y + expanded.height <= 1001);
+  assert.ok(Math.abs(expanded.width / expanded.height - 1022 / 600) < .005);
+  assert.equal(await page.evaluate(() => document.fullscreenElement), null);
+  assert.deepEqual(await pixel(), originalPixel);
+  await fit.click();
+  assert.equal(await fit.getAttribute("aria-pressed"), "false");
+  const restored = await screen.boundingBox();
+  assert.ok(Math.abs(restored.width - before.width) < 1 && Math.abs(restored.height - before.height) < 1);
+  await page.setViewportSize(previousViewport);
+}
+
+// This page uses Chromium's real HTTP cache. Playwright disables that cache
+// on pages which use route(), including the USB protocol tests below.
+async function checkCachedViewerUpgrade(browser) {
+  const web = path.join(project, "web");
+  const legacy = { "viewer.css": ":root { --old-viewer: 1 }", "viewer.mjs": "window.oldViewer = true;" };
+  const seen = [];
+  const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url, "http://localhost");
+    const name = url.pathname.slice(1);
+    seen.push(req.url);
+    try {
+      if (!name) {
+        res.writeHead(200, { "content-type": "text/html", "cache-control": "no-store" });
+        return res.end(url.search === "?old"
+          ? '<link rel="stylesheet" href="viewer.css"><script type="module" src="viewer.mjs"></script>'
+          : await fs.readFile(path.join(web, "index.html")));
+      }
+      if (!/^[\w-]+\.(?:css|mjs)$/.test(name)) {
+        res.writeHead(404);
+        return res.end();
+      }
+      const body = !url.search && Object.hasOwn(legacy, name) ? legacy[name] : await fs.readFile(path.join(web, name));
+      res.writeHead(200, { "content-type": name.endsWith(".css") ? "text/css" : "text/javascript",
+        "cache-control": "public, max-age=86400" });
+      res.end(body);
+    } catch { res.writeHead(500); res.end(); }
+  });
+  const page = await browser.newPage();
+  try {
+    await new Promise((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(0, "127.0.0.1", resolve);
+    });
+    const origin = "http://127.0.0.1:" + server.address().port;
+    await page.goto(origin + "/?old");
+    assert.equal(await page.evaluate(() => window.oldViewer), true);
+    await page.goto(origin + "/");
+    for (const [name, oldBody] of Object.entries(legacy)) {
+      const source = (await fs.readFile(path.join(web, name), "utf8")).replace(/\r\n/g, "\n");
+      const digest = createHash("sha256").update(source).digest("hex").slice(0, 12);
+      assert.ok(seen.includes("/" + name + "?v=" + digest), "Update did not fetch the current " + name);
+      const cached = await page.evaluate(async file => (await fetch(file, { cache: "force-cache" })).text(), name);
+      assert.equal(cached, oldBody);
+      assert.equal(seen.filter(url => url === "/" + name).length, 1, "The old asset was not cached");
+    }
+    assert.equal(await page.locator("#debug").isChecked(), false);
+    assert.equal(await page.locator("#transport-settings").isVisible(), false);
+    await checkFitToggle(page);
+  } finally {
+    await page.close();
+    if (server.listening) await new Promise(resolve => server.close(resolve));
+  }
+}
+
 async function checkLiveStream(page) {
   const stream = page.locator("#stream");
   const capture = page.locator("#capture");
@@ -293,6 +376,7 @@ async function checkTouch(page, version = 3) {
   await page.waitForFunction(() => document.querySelector("#screen").dataset.touch === "active");
   await waitReads(); // Leave the next frame pending and still exercise control.
   if (version === 4) {
+    await checkFitToggle(page);
     const fit = page.locator("#fullscreen");
     const normal = await screen.boundingBox();
     await fit.click();
@@ -371,6 +455,12 @@ async function checkTouch(page, version = 3) {
   await page.evaluate(() => testUSB.deliverFrame());
   await page.waitForFunction(() => !document.querySelector("#capture").disabled);
   assert.equal(await screen.getAttribute("data-touch"),null);
+  if (version === 4) {
+    const requestCount = await page.evaluate(() => testUSB.requests.length);
+    await checkFitToggle(page);
+    assert.equal(await page.evaluate(() => testUSB.requests.length), requestCount,
+      "Fitting the stopped frame issued a USB request");
+  }
   await page.mouse.click(x(10),y(20));
   assert.equal((await contacts()).length,2);
 
@@ -581,11 +671,14 @@ async function main() {
     args: ["--disable-background-networking", "--no-first-run"]
   });
   try {
+    await checkCachedViewerUpgrade(browser);
     const page = await browser.newPage();
     const errors = [];
     page.on("pageerror", e => errors.push(e.message));
     await page.addInitScript(installTestDevice);
     await loadViewer(page);
+    await checkFitToggle(page);
+    assert.equal(await page.evaluate(() => testUSB.requests.length), 0);
     const debug = page.locator("#debug");
     assert.equal(await debug.isChecked(), false);
     for (const id of ["#transport", "#prepare", "#summary", "#diagnostics"]) {
