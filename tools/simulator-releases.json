@@ -1,5 +1,16 @@
 [
   {
+    "version": "v0.2.7",
+    "file": "FDPOS_Tedval_v0_2_7.iso",
+    "sha256": "3a72a6f4633c13ab66fdba9527701fa61d072678b50d4a5cb2552483dee43839",
+    "crc32": "3D3E71BE",
+    "symbols": {
+      "math_capture_calibration": 1074229044,
+      "math_enabled": 1073861396,
+      "math_trace_hidden_mask": 1073836628
+    }
+  },
+  {
     "version": "v0.1.18",
     "file": "FDPOS_Tedval_v0_1_18.iso",
     "sha256": "1df2996d7dffc392511b9d006f7a050094428db5a35dec829deb12e5ae7eb8e2",
