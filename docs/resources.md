@@ -2,13 +2,24 @@
 
 Paths are relative to the project root. `local/downloads/` holds the original archives and `local/tools/` holds the extracted executables. Once prepared, the working directory supports offline ISO builds and display tests. Git tracks the project sources, scripts, guides and reference screenshots. The downloaded inputs and generated build artifacts stay in `local/` and `build/`.
 
-## USB display bench preview
+## USB display and browser tools
 
-The [snapshot test](usb-snapshot.md) uses the project-local ARM compiler, simulator, Node and Python already listed here. The static viewer lives in [web](../web/). Start it with the [loopback server](../tools/serve-usb-viewer.ps1).
+The [viewer](https://valitovtimur.github.io/FDPOS_Tedval/) connects to a real scope over WebUSB. Click **Download offline HTML** to keep a local copy. The [simulator](https://valitovtimur.github.io/FDPOS_Tedval/simulator/) runs selected published firmware with virtual inputs. [Setup and troubleshooting](usb-snapshot.md)
+
+The [viewer sources](../web/) support local development via the [loopback server](../tools/serve-usb-viewer.ps1). To package the standalone viewer run `.\local\tools\python-3.13.5\python.exe -B tools/build-usb-viewer.py`. The output is `build/usb-viewer/FDPOS_Tedval_USB_Viewer.html`. The browser needs no local server for the packaged file.
+
+## Release files for v0.2.7
+
+The [release notes](releases/v0.2.7.md) list the two ISO images, the offline viewer and the four manuals. [Hardware review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/15) · [Verified checksums](firmware.md#build) · [USB ID restriction](https://pid.codes/1209/0001/)
+
+| Illustrated PDF | English | Russian |
+| --- | --- | --- |
+| Owner’s guide compared with FNIRSI 20250619 | [EN](FDPOS_Tedval_v0.2.7_EN.pdf) | [RU](FDPOS_Tedval_v0.2.7_RU.pdf) |
+| What’s new in v0.2.7 compared with release v0.1.18 | [EN](FDPOS_Tedval_Whats_New_in_v0.2.7_since_v0.1.18_EN.pdf) | [RU](FDPOS_Tedval_Whats_New_in_v0.2.7_since_v0.1.18_RU.pdf) |
 
 ## Release files for v0.1.18
 
-The [v0.1.18 release](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.18) includes the [hardware-tested update](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso), the [factory rollback image](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/DPOS350P-FNIRSI-2025619.iso) and the four illustrated guides below. The update matches the [hardware test image](../testing/v0.1.18/FDPOS_Tedval_v0_1_18.iso) and the local build in `build/math/flash/`. The project simulator embeds the same firmware. [Checksums](firmware.md#build) · [Selector test](simulator.md#select-m-and-adjust-its-scale) · [Hidden trace marker tests](simulator.md#input-trace-visibility) · [Scale label and menu tests](simulator.md#math-scale-labels-and-menu-joins) · [Automatic measurements](simulator.md#automatic-measurements-for-m)
+The [v0.1.18 release](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.18) includes the [hardware-tested update](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso), the [factory rollback image](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/DPOS350P-FNIRSI-2025619.iso) and the four illustrated guides below. The update matches the [hardware test image](../testing/v0.1.18/FDPOS_Tedval_v0_1_18.iso) and the local build in `build/math/flash/`. [Try this version in the simulator](https://valitovtimur.github.io/FDPOS_Tedval/simulator/?firmware=v0.1.18). [Checksums](firmware.md#build) · [Selector test](simulator.md#select-m-and-adjust-its-scale) · [Hidden trace marker tests](simulator.md#input-trace-visibility) · [Scale label and menu tests](simulator.md#math-scale-labels-and-menu-joins) · [Automatic measurements](simulator.md#automatic-measurements-for-m)
 
 The owner confirmed both v0.1.18 fixes on the DPOS350P. [Waveform light](https://github.com/ValitovTimur/FDPOS_Tedval/issues/13) now changes the solid M trace. [Cursor and Measure spacing](https://github.com/ValitovTimur/FDPOS_Tedval/issues/14) keeps a clear gap around the cursor panels in Zoom. The [v0.1.18 illustration folder](evidence/v0.1.18/) contains simulator frames. Compare the same waveform at [13%](evidence/v0.1.18/normal-solid-low.png) and [95%](evidence/v0.1.18/normal-solid-high.png), or compare the Zoom layout [before](evidence/v0.1.18/zoom-cursors-v0.1.17.png) and [after](evidence/v0.1.18/zoom-cursors.png).
 
@@ -46,22 +57,23 @@ Prepare both English and Russian editions for review at each release. Between re
 
 | Source under `tools/` | English | Russian |
 | --- | --- | --- |
-| Owner’s guide compared with factory firmware | [guide-current-en.html](../tools/guide-current-en.html) | [guide-current-ru.html](../tools/guide-current-ru.html) |
-| Illustrated v0.1.18 pages shared by both documents | [guide-features-v0.1.18-en.html](../tools/guide-features-v0.1.18-en.html) | [guide-features-v0.1.18-ru.html](../tools/guide-features-v0.1.18-ru.html) |
-| Changes from v0.1.11 to v0.1.18 | [guide-changes-v0.1.18-en.html](../tools/guide-changes-v0.1.18-en.html) | [guide-changes-v0.1.18-ru.html](../tools/guide-changes-v0.1.18-ru.html) |
+| Owner’s guide compared with factory firmware | [Full EN](../tools/guide-full-v0.2.7-en.html) | [Full RU](../tools/guide-full-v0.2.7-ru.html) |
+| Illustrated v0.1.18 pages retained in the owner’s guide | [guide-features-v0.1.18-en.html](../tools/guide-features-v0.1.18-en.html) | [guide-features-v0.1.18-ru.html](../tools/guide-features-v0.1.18-ru.html) |
+| USB walkthrough shared by both guides | [USB EN](../tools/guide-usb-v0.2.7-en.html) | [USB RU](../tools/guide-usb-v0.2.7-ru.html) |
+| What’s new since v0.1.18 | [Comparison EN](../tools/guide-changes-v0.2.7-en.html) | [Comparison RU](../tools/guide-changes-v0.2.7-ru.html) |
 
 Edit shared examples once per language. The builder loads the matching fragment into both documents, embeds the [LCD captures](evidence/) and checks section counts and page bounds.
 
 From the repository root, build all four PDFs for the release under review. To revise just the comparison with the previous published release, use the second command on its own.
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/build-guide.cjs v0.1.18 --kind all
-.\local\tools\simulator\node\node.exe tools/build-guide.cjs v0.1.18 --kind changes
+.\local\tools\simulator\node\node.exe tools/build-guide.cjs v0.2.7 --kind all
+.\local\tools\simulator\node\node.exe tools/build-guide.cjs v0.2.7 --kind changes
 ```
 
 The default `--kind full` builds the owner’s guide. The version defaults to the current firmware version. To build a single language, pass `en` or `ru` after the version. The archived full-guide layouts also support v0.1.9 and v0.1.10. [Earlier English layout](../tools/guide-en.html) · [Earlier Russian layout](../tools/guide-ru.html) The archived v0.1.11 templates are separate from the current ones. [Owner’s guide EN](../tools/guide-full-v0.1.11-en.html) · [Owner’s guide RU](../tools/guide-full-v0.1.11-ru.html) · [Changes EN](../tools/guide-changes-v0.1.11-en.html) · [Changes RU](../tools/guide-changes-v0.1.11-ru.html) The archived v0.1.17 full-guide sources are available in [English](../tools/guide-full-v0.1.17-en.html) and [Russian](../tools/guide-full-v0.1.17-ru.html).
 
-Both document types are written to `docs/`. The owner’s guide uses `FDPOS_Tedval_v<version>_EN.pdf` and `_RU.pdf`. Since v0.1.17 the comparison includes both release numbers in the filename, for example `FDPOS_Tedval_Whats_New_in_v0.1.18_since_v0.1.11_EN.pdf` and its `_RU.pdf` counterpart. Set the previous published version in `guideFiles` when adding a release. Keep earlier release assets under their published names. Follow the [first-time reader review](../README.md#first-time-reader-review) before approval. Attach all four approved PDFs to the release alongside the installable ISO and the factory rollback ISO. [v0.1.18 release notes](releases/v0.1.18.md) · [v0.1.11 release notes](releases/v0.1.11.md) · [v0.1.9 release notes](releases/v0.1.9.md)
+Both document types are written to `docs/`. The owner’s guide uses `FDPOS_Tedval_v<version>_EN.pdf` and `_RU.pdf`. Since v0.1.17 the comparison includes both release numbers in the filename, for example `FDPOS_Tedval_Whats_New_in_v0.2.7_since_v0.1.18_EN.pdf` and its `_RU.pdf` counterpart. Set the previous published version in `guideFiles` when adding a release. Keep earlier release assets under their published names. Follow the [first-time reader review](../README.md#first-time-reader-review) before approval. Attach all four approved PDFs to the release alongside the installable ISO, factory rollback ISO and standalone HTML viewer. [v0.2.7 release notes](releases/v0.2.7.md) · [v0.1.18 release notes](releases/v0.1.18.md) · [v0.1.11 release notes](releases/v0.1.11.md) · [v0.1.9 release notes](releases/v0.1.9.md)
 
 The project includes a local copy of Poppler 26.11.0 for Windows x64 from the Codex distribution for inspecting the PDFs. In `local/tools/poppler-26.11.0/Library/bin/`, `pdfinfo.exe` inspects PDF metadata and page counts, and `pdftoppm.exe` renders individual pages as PNGs. The package revision is recorded in `local/tools/poppler-26.11.0/manifest.json`. The SHA-256 of `pdftoppm.exe` is `c4c5667043209dc26eeb511f83efd8eb11fe789b654e913e8f33ef59c50def01`. [Poppler](https://poppler.freedesktop.org/)
 

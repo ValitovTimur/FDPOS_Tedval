@@ -190,10 +190,10 @@ figure .plate-label {order:-1}
 .cover-v17 .intro {font-size:12.4pt}
 .cover-v17 .cover-footline {bottom:18mm}
 .cover-v17 .cover-footline a {color:#b4e5da}
-html:is([data-edition="v0.1.17"],[data-edition="v0.1.18"]) .cover-tour .toc a {padding:1.55mm 0}
+html:is([data-edition="v0.1.17"],[data-edition="v0.1.18"],[data-edition="v0.2.7"]) .cover-tour .toc a {padding:1.55mm 0}
 
 /* Pair the control with the LCD context where a first-time owner will look for it. */
-html:is([data-edition="v0.1.17"],[data-edition="v0.1.18"]) #move .move-rule {font-size:10.5pt;margin:2.5mm 0}
+html:is([data-edition="v0.1.17"],[data-edition="v0.1.18"],[data-edition="v0.2.7"]) #move .move-rule {font-size:10.5pt;margin:2.5mm 0}
 .visibility-pair {display:grid;grid-template-columns:106mm 121mm;gap:10mm;justify-content:center;align-items:start}
 .visibility-pair svg {max-width:100%}
 .visibility-pair figcaption {font-size:10pt}
@@ -202,8 +202,8 @@ html:is([data-edition="v0.1.17"],[data-edition="v0.1.18"]) #move .move-rule {fon
 .from-stock {font-size:10pt;line-height:1.28;margin-top:3mm;color:#d2e5e0}
 .from-stock a {color:#b4e5da}
 .cover-v17 .from-stock {font-size:10.4pt;margin-top:4mm}
-html:is([data-edition="v0.1.17"],[data-edition="v0.1.18"]) .tour-files a {text-decoration:none;font-weight:600}
-html:is([data-edition="v0.1.17"],[data-edition="v0.1.18"]) #math .guide-note {font-size:10.2pt}
+html:is([data-edition="v0.1.17"],[data-edition="v0.1.18"],[data-edition="v0.2.7"]) .tour-files a {text-decoration:none;font-weight:600}
+html:is([data-edition="v0.1.17"],[data-edition="v0.1.18"],[data-edition="v0.2.7"]) #math .guide-note {font-size:10.2pt}
 .v17 .scale-demo figure:nth-child(n+2) .plate-label {font-size:10pt}
 #measure .measure-ribbon figcaption {line-height:1.26}
 #measure .guide-note {margin-top:3mm;font-size:10.7pt}
@@ -222,3 +222,24 @@ html:is([data-edition="v0.1.17"],[data-edition="v0.1.18"]) #math .guide-note {fo
 .v18 .tight-steps li {font-size:10.2pt}
 .v18 .tight-steps p {margin-top:1.3mm}
 html[data-edition="v0.1.18"] .cover-v17 .toc a {font-size:10.4pt}
+
+/* USB guide */
+html[data-edition="v0.2.7"] .cover-tour .toc a {font-size:10pt;padding:1.04mm 0;line-height:1.18}
+html[data-edition="v0.2.7"] .cover-tour .cover-footline {bottom:18mm;padding-top:2.4mm}
+html[data-edition="v0.2.7"] .cover-tour .intro {font-size:12pt;line-height:1.36}
+html[data-edition="v0.2.7"] .cover-tour .cover-main {margin-top:5mm}
+html[data-edition="v0.2.7"] .cover-v17 .cover-main {grid-template-columns:107mm 1fr;gap:7mm;margin-top:8mm}
+html[data-edition="v0.2.7"] .cover-v17 .toc {margin-top:6mm}
+html[data-edition="v0.2.7"] .cover-v17 h1 {font-size:29pt}
+html[data-edition="v0.2.7"] .cover-v17 .intro {font-size:12.3pt}
+html[data-edition="v0.2.7"] .cover-v17 .cover-footline {padding-top:2.4mm}
+#fft .fft-strip {display:grid;grid-template-columns:1fr 1fr 1fr;gap:6.5mm;margin-top:3mm}
+#fft .fft-strip .plate-label {font-size:10pt}
+#performance .diagnose {display:grid;grid-template-columns:138mm 1fr;gap:7mm;align-items:start}
+#performance .guide-steps {grid-template-columns:1fr;gap:3mm;margin-top:0}
+#performance .guide-steps strong {font-size:11.5pt}
+#performance .guide-steps p {margin-top:1mm}
+#performance .speed {display:grid;grid-template-columns:42mm 42mm 1fr;gap:4mm;align-items:center;margin-top:2mm;border-top:1px solid var(--line);padding-top:2mm}
+#performance .speed strong {font-size:20pt;line-height:1.2;display:block;color:var(--aqua)}
+#performance .speed small {display:block;font-size:9.6pt;color:var(--sub)}
+#performance .speed p {font-size:10.4pt}

@@ -1,18 +1,22 @@
 // Both guides share their screenshots, callouts, page numbers and edition selection.
-const editions = ["v0.1.9", "v0.1.10", "v0.1.11", "v0.1.17", "v0.1.18"];
+const editions = ["v0.1.9", "v0.1.10", "v0.1.11", "v0.1.17", "v0.1.18", "v0.2.7"];
 const version = new URLSearchParams(location.search).get("version") || document.documentElement.dataset.edition || "v0.1.10";
 if (!editions.includes(version)) throw new Error("Unsupported guide edition: " + version);
-if (version === "v0.1.17" || version === "v0.1.18") {
-  const marker = version === "v0.1.17" ? "V017_FEATURES" : "V018_FEATURES";
+function insertPages(marker, html) {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_COMMENT);
   let anchor;
   while (walker.nextNode()) {
     if (walker.currentNode.data.trim() === marker) anchor = walker.currentNode;
   }
-  if (!anchor || !window.guideFeatures) throw Error("Use tools/build-guide.cjs to assemble the shared guide pages.");
+  if (!anchor || !html) throw Error("Use tools/build-guide.cjs to assemble the shared guide pages.");
   const content = document.createElement("template");
-  content.innerHTML = window.guideFeatures;
+  content.innerHTML = html;
   anchor.replaceWith(content.content);
+}
+if (version === "v0.2.7") insertPages("V027_USB", window.usbPages);
+if (version === "v0.1.17" || version === "v0.1.18" || (version === "v0.2.7" && document.getElementById("math"))) {
+  insertPages(version === "v0.1.17" ? "V017_FEATURES" : "V018_FEATURES", window.guideFeatures);
+  if (version === "v0.2.7") document.getElementById("eyes").after(document.getElementById("fft"));
   // Keep the light control beside the cursor and temperature examples in
   // the full guide. It is the final walkthrough in the shorter edition.
   const light = document.getElementById("light");

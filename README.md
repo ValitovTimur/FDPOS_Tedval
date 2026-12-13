@@ -2,9 +2,9 @@
 
 [![Open simulator](docs/art/simulator.svg)](https://valitovtimur.github.io/FDPOS_Tedval/simulator/) &nbsp; [![Mirror & Control](docs/art/mirror-control.svg)](https://valitovtimur.github.io/FDPOS_Tedval/) &nbsp; [Firmware and illustrated guides](#firmware-and-illustrated-guides)
 
-**Try it in your browser.** The simulator starts with **v0.1.18** and two virtual signals. Open **Function → Math** to add the third trace. Use the version menu to try [v0.1.11](https://valitovtimur.github.io/FDPOS_Tedval/simulator/?firmware=v0.1.11) or [v0.1.9](https://valitovtimur.github.io/FDPOS_Tedval/simulator/?firmware=v0.1.9). Each release keeps its own saved settings.
+**Try the simulator without a scope.** It starts with two virtual signals. Choose a published firmware version from the list, then open **Function → Math**. Each version has its own saved settings. [v0.1.18](https://valitovtimur.github.io/FDPOS_Tedval/simulator/?firmware=v0.1.18) · [v0.1.11](https://valitovtimur.github.io/FDPOS_Tedval/simulator/?firmware=v0.1.11) · [v0.1.9](https://valitovtimur.github.io/FDPOS_Tedval/simulator/?firmware=v0.1.9)
 
-**Mirror & Control** connects to a real scope over USB. It requires the **v0.2.7 test firmware** for the current hardware review. The published v0.1.x releases do not support mirroring.
+**Use your own scope.** With v0.2.7 you can [mirror the LCD and control it with a mouse](#mirror-and-control-over-usb). Open the viewer online or [download the standalone HTML](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.2.7/FDPOS_Tedval_USB_Viewer.html). The v0.1.x releases only support file access over USB.
 
 **Use the sum or difference of CH1 and CH2 like a third waveform on your DPOS350P.** Drag the brown **M** marker, adjust its volts per division, zoom in, measure a pulse or send a captured interval to the waveform generator. **M works inside the factory interface.** It uses the same FNIRSI menus, typefaces, colors and touch gestures as the input traces.
 
@@ -14,12 +14,13 @@
 
 ## Firmware and illustrated guides
 
-The USB viewer lets you operate the oscilloscope from a desktop browser. With v0.2.7 installed, click **Connect** and **Start stream** to see the live display over lossless Bulk. If Normal is waiting for a trigger, the viewer can show the current LCD and resume as soon as the display updates. Click menus, drag a marker or hold the channel selector for the Math scale. The standard view shows all 1022 × 600 LCD pixels at 1:1. **Fit to window** scales the picture proportionally to the tab. Enable **Debug** to select a different transfer or measure the time the scope spends preparing a frame. [Viewer setup and controls](docs/usb-snapshot.md) · [USB screen mirroring](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
+Upgrading from v0.1.18? Start with the **six-page USB guide** in [English](docs/FDPOS_Tedval_Whats_New_in_v0.2.7_since_v0.1.18_EN.pdf) or [Russian](docs/FDPOS_Tedval_Whats_New_in_v0.2.7_since_v0.1.18_RU.pdf). New to FDPOS_Tedval? The **owner’s guide** covers everything added to FNIRSI 20250619, including installation and rollback on page 21.
 
 | Version | Firmware | Illustrated guides |
 | --- | --- | --- |
-| [**v0.1.18**](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.18) · latest release | [Update ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso) · [Factory rollback](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/DPOS350P-FNIRSI-2025619.iso) · [What’s new](docs/releases/v0.1.18.md) · [Brightness](https://github.com/ValitovTimur/FDPOS_Tedval/issues/13#issuecomment-7629323231) · [Zoom layout](https://github.com/ValitovTimur/FDPOS_Tedval/issues/14#issuecomment-7629326724) | Owner’s guide · All additions since FNIRSI 20250619 [EN](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0.1.18_EN.pdf) · [RU](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0.1.18_RU.pdf)<br>What’s new in v0.1.18 compared with v0.1.11 [EN](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_Whats_New_in_v0.1.18_since_v0.1.11_EN.pdf) · [RU](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_Whats_New_in_v0.1.18_since_v0.1.11_RU.pdf) |
-| **v0.1.11** · previous release | [Update ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/FDPOS_Tedval_v0_1_11.iso) · [Release and rollback image](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11) · [Hardware checklist](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8) · [SHA-256](docs/firmware.md#build) | Owner’s guide [EN](docs/FDPOS_Tedval_v0.1.11_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_RU.pdf)<br>Changes since v0.1.9 [EN](docs/FDPOS_Tedval_v0.1.11_changes_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_changes_RU.pdf) |
+| [**v0.2.7**](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.2.7) · USB mirroring | [Update ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.2.7/FDPOS_Tedval_v0_2_7.iso) · [Factory rollback](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.2.7/DPOS350P-FNIRSI-2025619.iso) · [Offline viewer](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.2.7/FDPOS_Tedval_USB_Viewer.html) · [Release notes](docs/releases/v0.2.7.md) | Owner’s guide [EN](docs/FDPOS_Tedval_v0.2.7_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.2.7_RU.pdf)<br>What’s new in v0.2.7 compared with v0.1.18 [EN](docs/FDPOS_Tedval_Whats_New_in_v0.2.7_since_v0.1.18_EN.pdf) · [RU](docs/FDPOS_Tedval_Whats_New_in_v0.2.7_since_v0.1.18_RU.pdf) |
+| [**v0.1.18**](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.18) | [Update ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso) · [Factory rollback](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/DPOS350P-FNIRSI-2025619.iso) · [What’s new](docs/releases/v0.1.18.md) · [Brightness](https://github.com/ValitovTimur/FDPOS_Tedval/issues/13#issuecomment-7629323231) · [Zoom layout](https://github.com/ValitovTimur/FDPOS_Tedval/issues/14#issuecomment-7629326724) | Owner’s guide · All additions since FNIRSI 20250619 [EN](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0.1.18_EN.pdf) · [RU](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0.1.18_RU.pdf)<br>What’s new in v0.1.18 compared with v0.1.11 [EN](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_Whats_New_in_v0.1.18_since_v0.1.11_EN.pdf) · [RU](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_Whats_New_in_v0.1.18_since_v0.1.11_RU.pdf) |
+| **v0.1.11** | [Update ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.11/FDPOS_Tedval_v0_1_11.iso) · [Release and rollback image](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.11) · [Hardware checklist](https://github.com/ValitovTimur/FDPOS_Tedval/issues/8) · [SHA-256](docs/firmware.md#build) | Owner’s guide [EN](docs/FDPOS_Tedval_v0.1.11_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_RU.pdf)<br>Changes since v0.1.9 [EN](docs/FDPOS_Tedval_v0.1.11_changes_EN.pdf) · [RU](docs/FDPOS_Tedval_v0.1.11_changes_RU.pdf) |
 | **v0.1.9** | [Update and factory rollback images](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.9) | [English PDF](docs/FDPOS_Tedval_v0.1.9_EN.pdf) · [Russian PDF](docs/FDPOS_Tedval_v0.1.9_RU.pdf) |
 
 [What changed](#what-changed-from-factory-firmware) · [Installation and rollback](#install-on-the-dpos350p) · [Upstream projects and authors](#upstream-credits) · [Report an issue](https://github.com/ValitovTimur/FDPOS_Tedval/issues/new)
@@ -28,10 +29,11 @@ The USB viewer lets you operate the oscilloscope from a desktop browser. With v0
 
 ## What changed from factory firmware
 
-FDPOS_Tedval builds on FNIRSI **20250619**. The walkthrough below covers the changes through **v0.1.18** and combines captures from the [physical instrument](docs/evidence/hardware/v0.1.17/) and the simulator. The scope calculates M from simultaneous samples of its two inputs. The waveform tools work the same way across all three traces. Probe attenuation, input coupling and trigger source still belong to the physical inputs.
+FDPOS_Tedval builds on FNIRSI **20250619**. The walkthrough below covers the changes through **v0.2.7** and combines captures from the [physical instrument](docs/evidence/hardware/v0.1.17/) and the simulator. The scope calculates M from simultaneous samples of its two inputs. The waveform tools work the same way across all three traces. Probe attenuation, input coupling and trigger source still belong to the physical inputs.
 
 | On the scope | What you can do |
 | --- | --- |
+| [USB connect](#mirror-and-control-over-usb) | Stream the LCD, operate the instrument from a browser or open the original USB drive. |
 | [Function → Math](#choose-a-math-operation) | Add the two input voltages or subtract them in either order. Drag each trace by its marker. |
 | [Vertical scale](#adjust-the-scale-of-m) · [Label Variants](#choose-a-scale-label-for-m) | Give M its own V/div. Choose one of five label styles and see the scale next to the marker. |
 | [Trace visibility](#show-only-the-traces-you-need) | Hide one or both waveforms without interrupting acquisition. [Recognize hidden inputs even when the markers overlap.](#when-the-markers-meet) |
@@ -42,17 +44,36 @@ FDPOS_Tedval builds on FNIRSI **20250619**. The walkthrough below covers the cha
 | [Capture output → Browser → GEN](#capture-an-interval-for-the-generator) | Save an interval of M and replay it. Use factory recordings and play short or constant waveforms. |
 | [System](#check-the-battery-and-firmware) | Read the battery charge, measured voltage and both firmware versions. |
 
+### Mirror and control over USB
+
+Use the scope from your desk while keeping its own menus and touch gestures. The scope sends a **1022 × 600 RGB565** picture over USB. Your browser decodes it locally and sends touches back to the instrument. This mode mirrors the display. For saved waveforms and files, use **File Sharing**.
+
+![DPOS350P USB mode selector with File Sharing on top and Screen Mirroring and Control below](docs/evidence/v0.2.7/selector.png)
+
+1. On the scope, tap **System → USB connect → Screen Mirroring and Control**. The grid returns. Connect a USB data cable to your PC.
+2. In a desktop browser with WebUSB, open [Mirror & Control](https://valitovtimur.github.io/FDPOS_Tedval/) or the [offline HTML](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.2.7/FDPOS_Tedval_USB_Viewer.html). Click **Connect**, select your **DPOS350P Screen Snapshot** and confirm.
+3. Use **Get frame** for a still. For mouse control, click **Start stream** and wait for the first frame. Drag a marker, or turn Math on and hold **CH1** or **CH2** between **+** and **−** for one second to select M. The touchscreen has priority.
+4. **Fit to window** keeps the LCD proportions. Press **Esc** to restore the native pixel view. To return to files, click **Disconnect** in the browser, then select **System → USB connect → File Sharing** on the scope.
+
+![Mirror and Control in a desktop browser with the live scope screen, toolbar and frame details](docs/evidence/v0.2.7/stream.png)
+
+*Viewer with a simulated USB connection. During a real Normal trigger wait the last picture can stay still. The viewer stays connected and resumes when the LCD changes. A hidden tab stops streaming. Click **Start stream** to resume.*
+
+**Measured on hardware.** With three traces, the v0.2.5 tests averaged 9.9 FPS with Raw and 13.3 FPS with the default lossless transfer. Average frame size fell from 1,226,400 to 136,804 bytes. A second laptop reached about 4 FPS with both viewer editions on v0.2.7. Check **Debug → Stage means** to distinguish time waiting for the scope from USB transfer time.
+
+**USB identification.** This build uses [1209:0001](https://pid.codes/1209/0001/), a shared ID reserved for private testing. Disconnect other devices with that ID before selecting the scope. [Setup and troubleshooting](docs/usb-snapshot.md) · [Hardware review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/15)
+
 ### Check the battery and firmware
 
 Open **System** and look below **Disk formatting**. The battery icon and percentage give a quick estimate of remaining charge. The voltage beside them is the measured battery voltage. The black text on the right identifies the FNIRSI base and the installed modification.
 
-![The full DPOS350P display with System open. The battery and firmware row is at the bottom of the left menu, directly below Disk formatting.](docs/evidence/v0.1.18/system.png)
+![The full DPOS350P display with System open. The battery and firmware row is at the bottom of the left menu, directly below Disk formatting.](docs/evidence/v0.2.7/system.png)
 
-*This simulator frame shows v0.1.18. The last row of the open menu shows **91%** and **4.09 V** on the left, with **FNIRSI 20250619** and **FDPOS_Tedval_v0.1.18** on the right.*
+*This simulator frame shows v0.2.7. The last row of the open menu shows **91%** and **4.09 V** on the left, with **FNIRSI 20250619** and **FDPOS_Tedval_v0.2.7** on the right.*
 
 ![Close-ups of the System footer at 91 percent and 4.09 V, and at 18 percent and 3.66 V](docs/evidence/v0.1.18/system-detail.png)
 
-*Both examples use v0.1.18. As the estimated charge drops, the blue fill shrinks. The firmware identifiers stay on the right.*
+*The two close-ups use v0.1.18. As the estimated charge drops, the blue fill shrinks. The firmware identifiers stay on the right.*
 
 ### Choose a Math operation
 
@@ -105,6 +126,16 @@ Hide both input traces and drag their markers next to **M**. Watch the left edge
 *In this [deliberate overlap test](docs/evidence/hardware/v0.1.17/53.png), the trace crosses both eyes and the **1V** label. M uses one volt per division. Both inputs still feed the sum even though only the brown trace is visible.*
 
 Grab any exposed part of a marker to move just that trace. If the markers coincide completely, the front one moves first, in the order **M**, **2**, **1**. With [style D](docs/evidence/hardware/v0.1.17/60.png), the value can move above the flag or to the side near the bottom edge or a neighboring marker.
+
+### View the spectrum without the time trace
+
+Tap **CH1** on the bottom bar. Leave **Channel enable** on, switch **FFT display** on, then tap the blue eye beside **Channel enable**. Close the card by tapping the grid. The input still feeds the FFT. Its time trace disappears, while the channel marker and burgundy eye stay above the spectrum. Reopen the channel card and tap the eye to bring the trace back. The same steps work for **CH2**, even with Math off.
+
+| Leave the input and FFT on | Hide only the time trace |
+| --- | --- |
+| ![CH1 card with a blue eye and both switches on](docs/evidence/v0.2.7/fft-settings.png) | ![Hidden CH1 with a burgundy eye and FFT display still on](docs/evidence/v0.2.7/fft-eye.png) |
+
+*These simulator screenshots show the controls. Check the spectrum on the instrument. This uses the existing FFT for CH1 and CH2.* [See the marker after closing the card](docs/evidence/v0.2.7/fft-only.png)
 
 ### Zoom in and navigate
 
@@ -205,11 +236,11 @@ Hide both input traces under **Function → Math → Display**. Drag sideways on
 
 ## Install on the DPOS350P
 
-Download the hardware-tested v0.1.18 update [FDPOS_Tedval_v0_1_18.iso](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso).
+Download the hardware-tested [FDPOS_Tedval_v0_2_7.iso](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.2.7/FDPOS_Tedval_v0_2_7.iso) and [verify its SHA-256](docs/firmware.md#build).
 
-Open **System → USB connect** and back up the instrument files you want to keep. Copy the ISO to the root of the oscilloscope drive with its original filename. Keep just one ISO in the root. Eject the drive, exit **USB connect**, disconnect the cable and power-cycle the oscilloscope. After the update, [check the System footer](#check-the-battery-and-firmware) for `FNIRSI 20250619` and the version you installed.
+Open **System → USB connect** and select **File Sharing** if the scope offers a choice. Back up the instrument files you want to keep. Copy the ISO to the root of the oscilloscope drive with its original filename. Keep just one ISO in the root. Eject the drive, exit **USB connect**, disconnect the cable and power-cycle the oscilloscope. After the update, [check the System footer](#check-the-battery-and-firmware) for `FNIRSI 20250619` and the version you installed.
 
-To restore factory firmware, follow the same procedure with `DPOS350P-FNIRSI-2025619.iso` from the [v0.1.18 release](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.18). [Installation and checksums](docs/firmware.md#installation) · [Factory rollback](docs/firmware.md#rollback)
+To restore factory firmware, follow the same procedure with `DPOS350P-FNIRSI-2025619.iso` from the [v0.2.7 release](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.2.7). [Installation and checksums](docs/firmware.md#installation) · [Factory rollback](docs/firmware.md#rollback)
 
 ## Upstream credits
 
@@ -221,7 +252,7 @@ To restore factory firmware, follow the same procedure with `DPOS350P-FNIRSI-202
 
 Two further research references in Rocha’s decompilation are **mkubi’s FNIRSI-DPOS350P-Boot** (`03c30e3`), which documents and implements a custom boot chain, and **vander-mello’s dpos350p-analysis** (`f9949be`), which shares static-analysis scripts and notes on the device. Our update uses the factory boot path. [Boot project](https://github.com/mkubi/FNIRSI-DPOS350P-Boot/tree/03c30e3420d37fdb61abbfd6b0eb2230aa7055ed) · [Firmware analysis](https://github.com/vander-mello/dpos350p-analysis/tree/f9949bebea502cb13982c5e8b99e1cdbf0c344f4) · [Revisions recorded by the decompilation](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/tools/setup/20-third-party.sh)
 
-We plan to keep following these projects, credit the work we adopt and integrate selected additions into the stock FNIRSI interface. For a new feature, that means using the instrument’s existing menus, fonts and touch gestures, and checking that it works with the original channels, Zoom, saved profiles and capture files wherever they interact. One candidate is the community PC connection module. We are tracking its compatibility with the FNIRSI 20250619 base. [PC connection proposal](https://github.com/ValitovTimur/FDPOS_Tedval/issues/5) · [Screen mirroring and control proposal](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12) · [Sources, versions and checksums](docs/resources.md)
+We plan to keep following these projects, credit the work we adopt and integrate selected additions into the stock FNIRSI interface. For a new feature, that means using the instrument’s existing menus, fonts and touch gestures, and checking that it works with the original channels, Zoom, saved profiles and capture files wherever they interact. One candidate is the community PC connection module. We are tracking its compatibility with the FNIRSI 20250619 base. [PC connection proposal](https://github.com/ValitovTimur/FDPOS_Tedval/issues/5) · [Screen mirroring and control](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12) · [Sources, versions and checksums](docs/resources.md)
 
 ## Simulator and hardware checks
 
@@ -232,6 +263,8 @@ Simulator tests cover all three operations, disabled and hidden inputs, gestures
 All [38 checks for v0.1.17](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10) passed on a physical DPOS350P. The [hardware report](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7624689368) groups the 51 screenshots by check, including overlapping markers, the five label styles, and Zoom with every measurement enabled.
 
 The owner then verified both v0.1.18 fixes on the instrument. The [Waveform light report](https://github.com/ValitovTimur/FDPOS_Tedval/issues/13#issuecomment-7629323231) and [Zoom spacing report](https://github.com/ValitovTimur/FDPOS_Tedval/issues/14#issuecomment-7629326724) link the tested ISO and show matching simulator frames. Automated tests checked all 101 slider positions and 288 Zoom layouts.
+
+The [v0.2.7 review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/15) closed with all **36 checks** complete across the v0.2.x builds. It covered file access, screen quality, mouse input, physical touch priority, cable removal, reconnecting and waiting for a trigger. The intermittent [Normal / CH2 / 50% report](https://github.com/ValitovTimur/FDPOS_Tedval/issues/21) did not recur in the final checks and remains open.
 
 ## Issue tracker
 
@@ -262,14 +295,14 @@ Each published release includes two illustrated guides. Publish each guide as a 
 
 Between releases, report each completed firmware change in a **Markdown comment on its GitHub issue**. Describe what changed and how to try it, and include screenshots showing the result. Add a before-and-after pair when the difference becomes clearer side by side.
 
-Generate the PDFs during release preparation. Name the comparison on the cover, in the PDF title and in the filename using both release numbers. For example, **What’s new in v0.1.18 compared with v0.1.11**. Keep the owner’s guide focused on additions to the original instrument. Keep investigations that confirm factory behavior in the relevant issue.
+Generate the PDFs during release preparation. Name the comparison on the cover, in the PDF title and in the filename using both release numbers. For example, **What’s new in v0.2.7 compared with v0.1.18**. Keep the owner’s guide focused on additions to the original instrument. Keep investigations that confirm factory behavior in the relevant issue.
 
 ### First-time reader review
 
 1. Give a fresh reviewer only the rendered English and Russian editions. Use a new agent with no project history, source code, issue notes or descriptions of the intended changes. Assume familiarity with a stock DPOS350P.
 2. Ask the reviewer to explain the new controls and walk through representative tasks using the PDFs alone. Have them point to the page and the visible control for each action. Ask where they had to guess, which screenshots need context and whether the two languages agree.
 3. Group related actions together. Show an unfamiliar control on the complete instrument screen before enlarging it. Correct unclear steps and review the revised pages in both languages.
-4. Obtain the maintainer’s approval before creating the GitHub release. Attach all four approved PDFs alongside the tested firmware and factory rollback image.
+4. Obtain the maintainer’s approval before creating the GitHub release. Attach all four approved PDFs alongside the tested firmware, factory rollback image and standalone USB viewer.
 
 ## Repository layout
 
@@ -277,9 +310,10 @@ Generate the PDFs during release preparation. Name the comparison on the cover, 
 | --- | --- |
 | [firmware.json](firmware.json) | Factory and modified version identifiers used in System, the ISO and the simulator |
 | [testing/](testing/) | Flashable candidate images linked from bug reports and hardware checklists |
-| [v0.1.18 release notes](docs/releases/v0.1.18.md) · [v0.1.11 release notes](docs/releases/v0.1.11.md) · [v0.1.9 release notes](docs/releases/v0.1.9.md) | Changes, hardware checks, installation and rollback |
+| [v0.2.7 release notes](docs/releases/v0.2.7.md) · [v0.1.18 release notes](docs/releases/v0.1.18.md) · [v0.1.11 release notes](docs/releases/v0.1.11.md) · [v0.1.9 release notes](docs/releases/v0.1.9.md) | Changes, hardware checks, installation and rollback |
 | [Math reference](docs/math.md) | Math controls, sample calculation and test signals |
 | [Firmware](docs/firmware.md) | Installation, rollback, stock and modified builds, image verification and [changes by version](docs/firmware.md#implementation-history) |
+| [Mirror & Control](docs/usb-snapshot.md) · [web/](web/) | Online and offline viewers, USB modes, hardware results and troubleshooting |
 | [Simulator](docs/simulator.md) | Setup, test commands and results |
 | [Resources](docs/resources.md) | Upstream projects, download links, archives and project-local tools |
 | [src/](src/) · [tools/](tools/) | Firmware modifications and scripts for setup, building and testing |

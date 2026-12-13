@@ -2,7 +2,7 @@
 
 M is the third trace on the grid. It shows the sum or difference of simultaneous CH1 and CH2 samples. Use the same gestures, V/div steps, Zoom, Roll, waveform brightness, color temperature, cursors, all 12 automatic measurements and **Capture output** as for the input traces. The brown flag and readouts follow the scope’s own layout, fonts and controls. Probe, coupling and trigger source settings belong to the physical inputs.
 
-[Owner’s guide in English](FDPOS_Tedval_v0.1.18_EN.pdf) · [Russian edition](FDPOS_Tedval_v0.1.18_RU.pdf) · [v0.1.17 hardware report with 38/38 checks and 51 screenshots](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7624689368)
+[Owner’s guide in English](FDPOS_Tedval_v0.2.7_EN.pdf) · [Russian edition](FDPOS_Tedval_v0.2.7_RU.pdf) · [v0.1.17 hardware report with 38/38 checks and 51 screenshots](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7624689368)
 
 ## Startup settings
 
@@ -47,6 +47,8 @@ The same choice applies to [M+](evidence/label-variants-sum.png) and [M−](evid
 You can choose a style while Math is off. Use **System → Configuration settings → Save configuration** to store it in any of the five slots. **Read configuration** and **Power-on configuration** restore that slot’s style. Slots saved before v0.1.16 and damaged style records use A and retain any valid Math settings.
 
 ## Source trace visibility
+
+For an FFT view, leave **Channel enable** and **FFT display** on in the CH1 or CH2 card. Tap the eye to hide the time trace. The input continues feeding its spectrum. The burgundy eye and channel flag remain visible above it. [Illustrated example](../README.md#view-the-spectrum-without-the-time-trace)
 
 The **Display → CH1 / CH2** buttons and the eye on each channel card share one visibility setting per input. The factory profile shows both traces. A startup profile can hide either or both. On an enabled input, a blue eye means visible and a burgundy eye means hidden. Disabling an input turns its eye gray. Re-enabling it restores the previous visibility setting. Both visibility controls work with Math off. [Math panel sketch](../Pctrs/16-Mod-Opts.bmp)
 

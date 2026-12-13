@@ -13,23 +13,27 @@ function guideFiles(version, lang, kind) {
   const legacy = version === "v0.1.9" || version === "v0.1.10";
   let layout = legacy ? "guide-" : version === "v0.1.11" ? "guide-full-v0.1.11-" : "guide-current-";
   if (version === "v0.1.17") layout = "guide-full-v0.1.17-";
+  if (version === "v0.2.7") layout = "guide-full-v0.2.7-";
   let basename = "FDPOS_Tedval_" + version;
   if (kind === "changes") {
     layout = "guide-changes-" + version + "-";
     // Earlier public releases retain their original asset names.
-    const previousRelease = {"v0.1.17": "v0.1.11", "v0.1.18": "v0.1.11"}[version];
+    const previousRelease = {"v0.1.17": "v0.1.11", "v0.1.18": "v0.1.11", "v0.2.7":"v0.1.18"}[version];
     basename = previousRelease
       ? "FDPOS_Tedval_Whats_New_in_" + version + "_since_" + previousRelease
       : basename + "_changes";
   }
   return {
     source: path.join(__dirname, layout + lang + ".html"),
-    features: ["v0.1.17", "v0.1.18"].includes(version) ? path.join(__dirname, "guide-features-" + version + "-" + lang + ".html") : null,
+    features: version === "v0.2.7" && kind === "full"
+      ? path.join(__dirname, "guide-features-v0.1.18-" + lang + ".html")
+      : ["v0.1.17", "v0.1.18"].includes(version) ? path.join(__dirname, "guide-features-" + version + "-" + lang + ".html") : null,
+    usb: version === "v0.2.7" ? path.join(__dirname, "guide-usb-v0.2.7-" + lang + ".html") : null,
     output: path.join(root, "docs", basename + "_" + lang.toUpperCase() + ".pdf"),
   };
 }
 
-async function printGuide(browser, version, {source, output, features}) {
+async function printGuide(browser, version, {source, output, features, usb}) {
   const url = pathToFileURL(source);
   url.searchParams.set("version", version);
   const page = await browser.newPage();
@@ -41,12 +45,21 @@ async function printGuide(browser, version, {source, output, features}) {
       // The owner guide and release notes share the same illustrated walkthrough.
       await page.addInitScript(html => { window.guideFeatures = html; }, await fs.readFile(features, "utf8"));
     }
+    if (usb) await page.addInitScript(html => { window.usbPages = html; }, await fs.readFile(usb, "utf8"));
     await page.goto(url.href);
     if (scriptErrors.length) throw Error(scriptErrors.join("\n"));
     if (!(await page.title()).includes(version)) {
       throw new Error("Missing edition in " + source);
     }
-    if (features) {
+    if (usb) {
+      const actual = await page.locator("section.sheet").evaluateAll(items => items.map(item => item.id));
+      const shared = ["usb","viewer","control","waiting","performance"];
+      const expected = features ? ["start","math","move","eyes","fft","shortcut","styles","measure","crowded",
+        "zoom","readings","light","capture","profiles","system",...shared,"install"] : ["start",...shared];
+      if (actual.join() !== expected.join()) throw Error("Unexpected guide order: " + actual.join());
+      const toc = await page.locator('nav.toc a[href^="#"]').evaluateAll(links => links.map(a => a.hash.slice(1)));
+      if (toc.join() !== expected.slice(1).join()) throw Error("Missing guide links: " + toc.join());
+    } else if (features) {
       const expected = ["eyes", "shortcut", "styles", "measure", "crowded"];
       const pages = await page.locator("section.sheet").evaluateAll(items => items.map(item => item.id));
       const light = version === "v0.1.18" ? ["light"] : [];

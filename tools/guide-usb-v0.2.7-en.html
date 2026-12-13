@@ -1,0 +1,96 @@
+<section class="sheet feature v17" id="usb">
+  <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
+  <div class="heading"><div class="eyebrow"><em>USB</em>On the oscilloscope · System → USB connect</div><h2>Choose screen control or file sharing</h2></div>
+  <div class="plates">
+    <figure data-image="v0.2.7/system" data-size="1022 600" data-view="0 0 1022 600" aria-label="System menu with USB connect in the third row" data-points="130,106,82,39 438,154,345,199" data-boxes="10,174,354,49">
+      <div class="plate-label">Open the USB menu</div>
+      <figcaption>Tap <b>System</b> (1) at the top left, then the blue arrow beside <b>USB connect</b> (2). If the PC already shows the scope drive, eject it on the PC and tap <b>Return</b> on the scope first.</figcaption>
+    </figure>
+    <figure data-image="v0.2.7/selector" data-size="1022 600" data-view="0 0 1022 600" aria-label="File Sharing above Screen Mirroring and Control" data-start="3" data-points="789,349,698,317" data-boxes="300,285,420,66">
+      <div class="plate-label">Select the lower button for screen control</div>
+      <figcaption>Tap <b>Screen Mirroring and Control</b> (3). The scope returns to the waveform. Connect it to the PC with a USB data cable. In this mode the PC receives the display and the drive stays hidden.</figcaption>
+    </figure>
+  </div>
+  <div class="toolbar-inset">
+    <figure data-image="v0.2.7/active" data-size="1022 600" data-view="240 212 540 176" aria-label="The active session shows Stop mirroring" data-boxes="300,285,420,66">
+      <div class="plate-label">Reopen USB connect to check the mode</div>
+    </figure>
+    <aside class="guide-note">
+      <h3>Already seeing Stop mirroring?</h3>
+      <p>Screen control is on. Tap <b>Return</b> at the bottom to leave it on, then <a href="#viewer">open the viewer on your PC</a>.</p>
+      <p class="after-note">For screenshots, saved files or a firmware update, choose the upper button, <b>File Sharing</b>. This opens the usual USB drive and ends mirroring.</p>
+    </aside>
+  </div>
+</section>
+<section class="sheet feature v17" id="viewer">
+  <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
+  <div class="heading"><div class="eyebrow"><em>USB</em>On the PC · WebUSB</div><h2>Connect the browser and get the first frame</h2></div>
+  <div class="focus">
+    <figure data-image="v0.2.7/pages-viewer" data-size="1228 828" data-view="0 0 1228 828" aria-label="Online viewer before connection, with the offline download and USB controls" data-points="30,49,66,53 449,41,514,41 719,120,719,64" data-boxes="608,19,229,45">
+      <div class="plate-label"><a href="https://valitovtimur.github.io/FDPOS_Tedval/">https://valitovtimur.github.io/FDPOS_Tedval/</a></div>
+      <figcaption>Shown before connection. After you select the scope, look for <b>Connected</b> above the picture. <b>Waiting for the first frame</b> stays visible until step 3.</figcaption>
+    </figure>
+    <ol class="guide-steps">
+      <li><strong>Open the viewer on your PC</strong><p>Use desktop Chrome, Edge or Opera with WebUSB. Go straight to step 2. For offline use only, click <b>Download offline HTML</b> and open the saved file in the same browser.</p></li>
+      <li><strong>Click Connect</strong><p>Both versions open the USB picker when you click. Select your <b>DPOS350P Screen Snapshot</b>. The shared ID 1209:0001 is for private testing only. Grant access only to your scope.</p></li>
+      <li><strong>Request a picture</strong><p><b>Get frame</b> takes one snapshot. Click again to update it. For live viewing and mouse control, click <b>Start stream</b> and wait for the first frame.</p></li>
+    </ol>
+  </div>
+  <aside class="guide-note"><b>Empty device list?</b> Check for <b>Stop mirroring</b> in <a href="#usb">USB connect</a>. Close other viewers, reconnect the data cable and click <b>Connect</b> again. If Windows shows an unknown USB device, check the WinUSB driver status in Device Manager.</aside>
+</section>
+<section class="sheet feature v17" id="control">
+  <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
+  <div class="heading"><div class="eyebrow"><em>USB</em>Start stream · Mouse control</div><h2>Click, drag and hold on the live screen</h2></div>
+  <div class="focus">
+    <figure data-image="v0.2.7/stream" data-size="1228 828" data-view="0 0 1228 828" aria-label="Live viewer with Function, the CH1 marker and the vertical scale selector" data-points="324,211,288,153 53,369,101,412 1179,397,1109,446" data-boxes="954,19,130,45">
+      <div class="plate-label">Native size · 1022 × 600 · One monitor pixel per LCD pixel</div>
+      <figcaption>Use the left mouse button. A touch on the scope itself takes priority over the mouse.</figcaption>
+    </figure>
+    <figure data-image="v0.2.6/viewer-window-fit" data-size="1180 890" data-view="0 0 1180 890" aria-label="Fitted scope screen with Exit window fit at the bottom right" data-boxes="1053,853,125,35">
+      <div class="plate-label">Fit to window · Simulator example</div>
+      <figcaption>Click <b>Fit to window</b> above the picture to see the whole LCD. The toolbar disappears and mouse control still works. Press <b>Esc</b> or click <b>Exit window fit</b> at bottom right to restore the toolbar and 1:1 view.</figcaption>
+    </figure>
+  </div>
+  <ol class="guide-steps tight-steps">
+    <li><strong>Click Function</strong><p>Turn <b>Math</b> on if needed. Click the grid to close the menu. Leave CH1 on for the next step.</p></li>
+    <li><strong>Drag the yellow 1</strong><p>Press on the CH1 flag at the left edge. Keep the button down, move up or down and release to place the trace.</p></li>
+    <li><strong>Hold CH1 or CH2 for 1 s</strong><p>Hold the name between <b>+</b> and <b>−</b> on the right. Release when <b>M</b> appears. Click <b>+</b> to enlarge M. Click <b>M</b> to return to the input.</p></li>
+  </ol>
+</section>
+<section class="sheet feature v17" id="waiting">
+  <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
+  <div class="heading"><div class="eyebrow"><em>USB</em>Trigger wait · FPS · Disconnect</div><h2>When the picture stops changing</h2></div>
+  <div class="focus">
+    <figure data-image="v0.2.7/idle-viewer" data-size="1160 785" data-view="0 0 1160 785" aria-label="Simulated wait with an active stream and 0.0 FPS" data-points="461,72,405,91 951,367,1006,412 730,89,673,62" data-boxes="568,718,56,26">
+      <div class="plate-label">Simulated wait · The viewer keeps the last frame</div>
+      <figcaption>This example shows <b>Stream active</b> over a saved <b>Stop / Auto</b> screen. <b>0.0 FPS</b> means the browser received no new frames in the last second.</figcaption>
+    </figure>
+    <ol class="guide-steps tight-steps">
+      <li><strong>Check the connection</strong><p>With <b>Stream active</b>, click <b>Function</b>. If the menu opens, the link works. Close it. If the bottom bar shows <b>Stop</b>, click the red pause button at the top right to resume <b>Run</b>.</p></li>
+      <li><strong>If you see Run and Normal</strong><p>The scope waits for a trigger. Drag the purple <b>T</b> on the right into the selected signal’s range. The stream updates automatically when the LCD changes.</p></li>
+      <li><strong>Request the current screen</strong><p>Click <b>Stop stream</b>, then <b>Get frame</b> or <b>Start stream</b>. In v0.2.7 both work during a trigger wait. Switching tabs stops streaming. Click <b>Start stream</b> to resume.</p></li>
+    </ol>
+  </div>
+  <aside class="guide-note"><b>To finish,</b> click <b>Disconnect</b> in the browser. On the scope, tap <a href="#usb"><b>System → USB connect → Stop mirroring</b></a>. To open the drive, return to <b>USB connect</b> and select <b>File Sharing</b>. Eject the drive on the PC before tapping <b>Return</b>.</aside>
+</section>
+
+<section class="sheet feature v17" id="performance">
+  <header class="top"><span class="brand">FDPOS_Tedval</span><span>DPOS350P · {{version}}</span></header>
+  <div class="heading"><div class="eyebrow"><em>USB</em>Debug · Bulk IN · Compare preparation</div><h2>What limits the frame rate?</h2></div>
+  <div class="diagnose">
+    <figure data-image="v0.2.7/debug" data-size="1330 1020" data-view="92 6 1150 912" data-points="1183,138,1131,100 476,137,436,104 855,136,821,102" data-boxes="487,852,729,24" aria-label="Debug · Transfer · Compare preparation">
+      <div class="plate-label">Viewer controls · Simulated USB connection</div>
+      <figcaption>The screenshot shows the controls and the <b>Stage means</b> row on a simulated connection in Stop. Use Run on your scope for the test.</figcaption>
+    </figure>
+    <ol class="guide-steps">
+      <li><strong>Before disconnecting</strong><p>Set <b>Run</b> and <b>Auto</b>. Enable <b>Debug</b>. With streaming stopped, select <b>Transfer → Bulk IN · Lossless</b>. Click <b>Start stream</b>, wait 15 seconds and click <b>Stop stream</b>. Read <b>FPS avg</b> below the frame.</p></li>
+      <li><strong>Compare the uncompressed stream</strong><p>Repeat with <b>Bulk IN · Raw</b> on the same signal. Under <b>Stage means</b>, <b>Ready</b> includes waiting for the scope. <b>USB Bulk</b> times the data transfer.</p></li>
+      <li><strong>Check the scope</strong><p>After <b>Stop stream</b>, click <b>Compare preparation</b>. Read <b>Scope UI without captures</b> to see how often the scope refreshes the LCD without USB snapshots.</p></li>
+    </ol>
+  </div>
+  <div class="speed">
+    <div><small>v0.2.5 · Raw</small><strong>9.9 FPS</strong><small>1,226,400 B/frame</small></div>
+    <div><small>v0.2.5 · Lossless</small><strong>13.3 FPS</strong><small>136,804 B/frame</small></div>
+    <p><b>With three traces on the scope,</b> lossless compression cut frame size by 89%. On a second laptop with v0.2.7, the online and offline viewers both reached about 4 FPS.</p>
+  </div>
+</section>

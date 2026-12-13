@@ -1,21 +1,29 @@
-# USB display preview for the DPOS350P
+# USB screen mirroring and control for the DPOS350P
 
-The viewer mirrors the scope’s 1022 × 600 RGB565 display and sends mouse clicks, drags and holds back as touches. It selects lossless Bulk automatically on v0.2.5 and later. Older Bulk firmware uses raw frames, and EP0-only firmware supports individual snapshots through **Get frame**. From v0.2.6, **Debug** also shows how much time the scope spends waiting for a capture and preparing its pixels. [USB screen mirroring and control project](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
+The [USB viewer](https://valitovtimur.github.io/FDPOS_Tedval/) mirrors the scope’s 1022 × 600 RGB565 display and sends mouse clicks, drags and holds back as touches. The scope still acquires the signal, draws the traces and handles the controls. USB carries screen pixels and touch events. The browser decodes the picture locally. The viewer does not upload frames or export ADC samples. [Project scope](https://github.com/ValitovTimur/FDPOS_Tedval/issues/12)
 
-On v0.2.0, Windows read the product name but could not find a compatible driver. v0.2.1 corrected the WinUSB descriptor. The owner then captured a complete frame in Opera on Windows: **USB High Speed, 0.66 s, 1.86 MB/s** over EP0 (frame 6). Windows used WinUSB through a libwdi INF on that PC. On the next Bulk build, individual hardware captures in RUN took 0.06 and 0.10 s over Bulk IN and 0.68 s over EP0. With the v0.2.3 viewer the owner observed **6–15 displayed FPS** during continuous transfer and confirmed that the instrument touchscreen remained responsive. On v0.2.4 the owner confirmed that a trace followed the mouse until release, holding CH worked and raw Bulk still delivered around **6–15 FPS**. Windows inbox-only driver installation is still pending. [Hardware review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/15)
+> **Private testing only.** The v0.2.7 bench image uses the shared USB ID **1209:0001**. Other development devices may share that ID. Select only your scope. The viewer checks the interface and the firmware signature as well. A publicly distributed version needs an assigned device identity. [Test PID terms](https://pid.codes/1209/0001/)
 
 ## Connect the viewer
 
-1. Install the v0.2.7 bench ISO from `build/math/flash/FDPOS_Tedval_v0_2_7.iso` using the [usual update procedure](firmware.md#installation). Keep the underscores in the filename. The [v0.1.18 ISO](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso) restores the previous release.
-2. From the project root, run `.\tools\serve-usb-viewer.ps1`. Open **http://127.0.0.1:8765/** in desktop Opera, Chrome or Edge. The launcher uses the project copy of Python, serves only the viewer directory and listens on the loopback interface. Stop the server with Ctrl+C.
-3. On the scope open **System → USB connect → Screen Mirroring and Control**. The instrument returns to its normal screen. Reopen the same menu to confirm the button now reads **Stop mirroring**, then tap **Return** to keep the session active. Plug it into the PC with a data-capable USB cable. If the viewer was already open, refresh it with **Ctrl+F5**. Click **Connect** and select the scope in the browser picker.
-4. Click **Start stream**. Once the first live frame appears, click **Function** inside the picture. Click the grid to close the menu and drag a channel marker on the left. To check a hold, turn Math on, then hold **CH1** or **CH2** between **+** and **−** on the right for one second to select **M**. Remote touch requires v0.2.4 or later.
-5. Click **Stop stream** to keep the last picture on screen. **Get frame** updates the picture once. Switching to another tab also stops the stream. Return to the viewer and use **Start stream** to resume.
-6. To end the test, click **Disconnect** in the browser. On the instrument, reopen **System → USB connect** and tap **Stop mirroring**. Use **File Sharing** to mount the ordinary scope drive. For an update, copy the ISO, eject the drive and power-cycle as usual.
+Use **FDPOS_Tedval_v0_2_7.iso** for all the steps below. The stock firmware and v0.1.18 support USB file access only. [Install the firmware](firmware.md#installation) · [Return to v0.1.18](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso) · [Restore factory firmware](firmware.md#rollback)
 
-![Compact viewer streaming the simulated oscilloscope with one line of telemetry](evidence/v0.2.6/viewer-compact.png)
+1. If the scope drive is mounted, safely eject it on the PC and tap **Return** on the scope. Open **System → USB connect → Screen Mirroring and Control** on the instrument. The waveform returns. Connect the scope to the PC with a USB data cable.
+2. On the PC, use desktop Opera, Chrome or Edge with WebUSB. Open the [online viewer](https://valitovtimur.github.io/FDPOS_Tedval/). For offline use, click **Download offline HTML** and open the saved [FDPOS_Tedval_USB_Viewer.html](https://valitovtimur.github.io/FDPOS_Tedval/FDPOS_Tedval_USB_Viewer.html) in the browser. Both versions work without Python or a local server.
+3. Click **Connect**, select **DPOS350P Screen Snapshot** in the browser’s USB picker and confirm access. The status line should now say **Connected. Choose Start stream or Get frame.** The picture area stays blank until you request a frame.
+4. Click **Get frame** for one snapshot, or **Start stream** for live viewing and control. Once the first live frame arrives, click **Function** in the picture. Turn **Math** on and click the grid to close the menu. Drag a channel marker on the left. Hold **CH1** or **CH2** between **+** and **−** on the right for one second to select **M**.
+5. Click **Stop stream** to keep the last picture and disable remote touch. Hiding the tab also stops the stream. Click **Start stream** to resume.
+6. Click **Disconnect** in the browser. Mirroring remains enabled on the instrument. To end it, reopen **System → USB connect** and tap **Stop mirroring**. Alternatively, selecting **File Sharing** ends mirroring and opens the usual scope drive. Safely eject the drive on the PC before tapping **Return**.
 
-*The compact viewer on a simulated DPOS350P. [See the same screen fitted to the tab.](evidence/v0.2.6/viewer-window-fit.png)*
+| Choose the lower button to start mirroring | Check the active mode |
+| --- | --- |
+| ![USB selector with File Sharing and Screen Mirroring and Control](evidence/v0.2.7/selector.png) | ![USB selector showing Stop mirroring and Return](evidence/v0.2.7/active.png) |
+
+![Online viewer streaming a simulated DPOS350P with one line of telemetry](evidence/v0.2.7/stream.png)
+
+*The USB selector and live viewer above use a simulated instrument. The [browser simulator](https://valitovtimur.github.io/FDPOS_Tedval/simulator/) runs a virtual scope separately. To operate a connected DPOS350P, use the USB viewer.*
+
+## Display size and readouts
 
 The usual view shows the **1022 × 600** LCD at one monitor pixel per scope pixel, including at desktop zoom levels such as 125%. Resize the tab and the trace and text keep their native size. If the tab is too narrow, scroll the LCD horizontally or choose **Fit to window** to see it all at once.
 
@@ -23,9 +31,18 @@ The usual view shows the **1022 × 600** LCD at one monitor pixel per scope pixe
 
 The line under the picture shows resolution and pixel format, live FPS, frame number, USB speed and transfer type, payload size, compression ratio, elapsed capture time and payload throughput. FPS counts complete frames submitted to the browser canvas per elapsed second. Enable **Debug** for the transfer selector, preparation comparison and detailed stream statistics.
 
-The prototype uses the shared private-test USB ID **1209:0001**. Other development devices may share that ID. The viewer also checks the interface and the firmware signature. Use this build on the development bench. A publicly distributed version needs an assigned device identity. [Test PID terms](https://pid.codes/1209/0001/)
+[Fitted view](evidence/v0.2.6/viewer-window-fit.png) · [Debug controls and example statistics from the simulator](evidence/v0.2.7/debug.png)
 
-Bench ISO SHA-256: `3a72a6f4633c13ab66fdba9527701fa61d072678b50d4a5cb2552483dee43839`.
+## Troubleshooting
+
+| What you see | What to check |
+| --- | --- |
+| **Connect** stays disabled | Read the status above the picture. Open the viewer directly in a desktop browser with WebUSB. If the browser restricts USB access from local files, try the HTTPS viewer. |
+| Empty device picker or a drive instead of a display | Reopen **System → USB connect**. If the lower button says **Stop mirroring**, tap **Return** to keep mirroring active. Otherwise start mirroring. Check the data cable, close any other viewer using the scope, reconnect and click **Connect** again. If Windows reports an unknown device, check the device and driver status in Device Manager. |
+| Connection fails after the cable is removed | Reconnect the cable, confirm mirroring is still on and use **Connect** followed by **Start stream**. |
+| The mouse does nothing | A single snapshot has no remote control. Start the stream, wait for the first live frame and release any touch on the instrument. |
+| The stream is active at **0.0 FPS** | During a trigger wait, the scope may have no new display to send. [Check the waiting state](#mirror-a-scope-waiting-for-a-trigger). |
+| Low FPS while the LCD is changing | Enable **Debug**. Keep the tab visible and check **FPS avg** and **Stage means**. Compare **Ready** with **USB Bulk**, decoding and rendering times. For a repeatable comparison, keep the same input, timebase and acquisition mode. [Compare preparation](#measure-frame-preparation-in-run-and-stop). |
 
 ## Mirror a scope waiting for a trigger
 
@@ -110,11 +127,22 @@ The browser test compared all 613,200 rendered pixels against the simulated LCD 
 
 [Full-size source LCD](evidence/v0.2.0/simulator-lcd.png). The end-to-end test compared all 613,200 pixels from the simulated front buffer with the browser canvas. The rate displayed in this screenshot includes the emulated USB connection. Measure the physical link on the scope.
 
-## What to check on the instrument
+## Hardware results and compatibility
 
-- Windows finds the screen interface automatically. Record the Windows version, browser version and any error text shown by the picker. If the instrument appears as a drive, choose the mirroring option on the instrument and reconnect.
-- Repeated requests in RUN, STOP, Zoom and Roll return a complete picture. Compare a stationary screen with the instrument's own screenshot. Record several transfer times while dragging a trace or opening a menu locally.
-- Pull the cable during a transfer. The browser reports the interruption and the scope remains responsive. Reconnect and request a fresh frame. Quit the browser, stop mirroring on the instrument and switch to File Sharing. Open a file on the scope drive, eject it, then check the live display again.
+The [v0.2.7 hardware review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/15) closed with **36 of 36 checks complete** across the USB development series. The checks included file sharing, live display, touch priority, cable removal, reconnecting and waiting for a trigger. The online viewer and the downloaded HTML both supported snapshots, streaming and mouse control in Opera on Windows 11. The second laptop showed about **4 FPS** with either viewer. The connection worked on a PC that had never used the scope before. The exact Windows driver binding on that PC was not recorded.
+
+The intermittent **Normal → CH2 → 50%** behavior did not recur in the final checks. [Issue #21](https://github.com/ValitovTimur/FDPOS_Tedval/issues/21) remains open for confirmation. The v0.2.7 change keeps USB responsive while the LCD is stationary. It leaves the trigger algorithm unchanged.
+
+| Firmware | Observation on the instrument |
+| --- | --- |
+| v0.2.0–v0.2.1 | Windows initially read the product name but could not find a compatible driver. v0.2.1 corrected the WinUSB descriptor. The first PC used WinUSB through a libwdi INF. An EP0 snapshot in Opera took 0.66 s at USB High Speed, or 1.86 MB/s. |
+| v0.2.2–v0.2.3 | In Run, individual Bulk IN captures took 0.06 and 0.10 s, compared with 0.68 s over EP0. Continuous raw Bulk delivered about 6–15 FPS. The touchscreen stayed responsive. |
+| v0.2.4 | Remote dragging and holding CH worked at about 6–15 FPS on raw Bulk. |
+| v0.2.5 | With three traces, raw Bulk averaged 9.9 FPS and 1,226,400 bytes per frame over 126 frames. Lossless Bulk averaged 13.3 FPS and 136,804 bytes over 227 frames, about 89% fewer bytes per frame. The viewer selects lossless Bulk by default on this version and later. |
+| v0.2.6 | In one comparison, the instrument’s UI loop ran at 13.8 updates/s in Run and 29.9 in Stop with no USB captures. The new device timing rows in **Debug** separate waiting for an update from preparing pixels. |
+| v0.2.7 | A first snapshot or live frame is available during a trigger wait. The stream can then wait for the next screen change without dropping the connection. |
+
+These are examples from different test runs. A smaller payload shortens only part of the frame cycle. The scope’s refresh cadence, the acquisition settings and the PC also affect the displayed rate.
 
 ## Implementation
 
@@ -126,11 +154,16 @@ The build recovers space in the existing application image by packing repeated r
 
 ## Build and verification
 
+The [viewer builder](../tools/build-usb-viewer.py) packages the styles and JavaScript into `build/usb-viewer/FDPOS_Tedval_USB_Viewer.html`. The `--pages` option also creates `index.html` with links to the download and simulator. To work directly on [the browser source](../web/), run `.\tools\serve-usb-viewer.ps1` from the project root and open <http://127.0.0.1:8765/>. This optional server uses the project copy of Python, serves only the viewer directory and listens on the loopback interface. Stop it with Ctrl+C.
+
+The v0.2.7 bench ISO at `build/math/flash/FDPOS_Tedval_v0_2_7.iso` has SHA-256 `3a72a6f4633c13ab66fdba9527701fa61d072678b50d4a5cb2552483dee43839`.
+
 Run these commands from the prepared project root.
 
 ```powershell
 & .\local\tools\python-3.13.5\python.exe -B tools/build-math.py
 & .\local\tools\python-3.13.5\python.exe -B tools/build-simulator.py
+& .\local\tools\python-3.13.5\python.exe -B tools/build-usb-viewer.py --pages
 & .\local\tools\simulator\node\node.exe tools/check-fonts.cjs
 & .\local\tools\simulator\node\node.exe tools/check-usb-snapshot.cjs
 & .\local\tools\simulator\node\node.exe tools/test-usb-selector.cjs

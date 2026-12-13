@@ -1,10 +1,10 @@
-# Stock firmware and the Math channel
+# DPOS350P firmware, installation and rollback
 
-FDPOS_Tedval is based on FNIRSI DPOS350P firmware 20250619. **v0.1.18 is the current release.** The owner confirmed the [Waveform light fix](https://github.com/ValitovTimur/FDPOS_Tedval/issues/13) and [Zoom spacing fix](https://github.com/ValitovTimur/FDPOS_Tedval/issues/14) on the instrument. The previous build, v0.1.17, passed the [38 hardware checks](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10) documented in the [report with 51 screenshots](https://github.com/ValitovTimur/FDPOS_Tedval/issues/10#issuecomment-7624689368). [v0.1.18 release and factory rollback](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.18)
+FDPOS_Tedval v0.2.7 builds on FNIRSI DPOS350P firmware **20250619**. The [hardware review](https://github.com/ValitovTimur/FDPOS_Tedval/issues/15) covers 36 checks across the USB series. [What changed since v0.1.18](releases/v0.2.7.md) · [Hardware-tested firmware source](https://github.com/ValitovTimur/FDPOS_Tedval/commit/b8022ca149afe79be163a8b9cd1fc4e78f3e464b)
 
-The calculated trace uses the stock interface for dragging, scaling, panning, Zoom, cursors, automatic measurements and waveform capture. [M controls and worked examples](math.md) · [v0.1.18 English guide](FDPOS_Tedval_v0.1.18_EN.pdf) · [v0.1.18 Russian guide](FDPOS_Tedval_v0.1.18_RU.pdf) · [Earlier editions](resources.md#release-files-for-v0111)
+The calculated trace uses the stock interface for dragging, scaling, panning, Zoom, cursors, automatic measurements and waveform capture. [M controls and worked examples](math.md) · [v0.2.7 English guide](FDPOS_Tedval_v0.2.7_EN.pdf) · [v0.2.7 Russian guide](FDPOS_Tedval_v0.2.7_RU.pdf) · [Earlier editions](resources.md#release-files-for-v0111)
 
-The [USB display bench instructions](usb-snapshot.md) cover the v0.2.7 image and viewer. Install this build and refresh the browser to capture the current LCD and keep a stream open while Normal waits for a trigger. The Debug comparison measures frame preparation in ACQ Run and Stop. The same viewer can run the host-side comparison on v0.2.5. The viewer also supports pointer control on v0.2.4 and live raw video on v0.2.2–v0.2.3.
+Use **System → USB connect → File Sharing** for updates, rollback and recordings. Choose **Screen Mirroring and Control** to see the LCD on a PC. See [viewer setup, controls and diagnostics](usb-snapshot.md). This build uses [1209:0001](https://pid.codes/1209/0001/), a shared USB identifier reserved for private testing.
 
 ## Build
 
@@ -34,32 +34,33 @@ The first command extracts four data blocks and the splash screen from your stoc
 | [v0.1.16 development build](../testing/v0.1.16/FDPOS_Tedval_v0_1_16.iso), including the installation copy | 948,310 bytes | `d24287be3df49008ec0de7bc383db4d8f78e7343c0a69f3bee8f6b14de4c12ac` |
 | [v0.1.17 hardware test build](../testing/v0.1.17/FDPOS_Tedval_v0_1_17.iso), including the installation copy | 948,310 bytes | `4b70eac473571d78a75a8c6a5dfb5a669eec280bfef0b0caf0102672c15ab823` |
 | [v0.1.18 release](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/FDPOS_Tedval_v0_1_18.iso), including the installation copy | 948,310 bytes | `1df2996d7dffc392511b9d006f7a050094428db5a35dec829deb12e5ae7eb8e2` |
+| [v0.2.7 hardware-tested image](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.2.7/FDPOS_Tedval_v0_2_7.iso) | 948,310 bytes | `3a72a6f4633c13ab66fdba9527701fa61d072678b50d4a5cb2552483dee43839` |
 
 An independent `fc.exe /B` comparison confirmed that the two stock images match byte for byte. Both images have ISO CRC32 `0C65D29E`. Both opened the same Function menu and produced byte-identical PNG screenshots. [Stock Function menu](evidence/stock-function.png)
 
 ## Installation
 
-Download the hardware-tested update from [v0.1.18 Assets](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.1.18). Check `FDPOS_Tedval_v0_1_18.iso` against the SHA-256 in the table above. You can install it directly over the factory firmware or an earlier FDPOS_Tedval release.
+Download the hardware-tested update from [v0.2.7 Assets](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.2.7). Check `FDPOS_Tedval_v0_2_7.iso` against the SHA-256 in the table above. You can install it directly over the factory firmware or an earlier FDPOS_Tedval release.
 
-A local v0.1.18 build writes the installation image to `build/math/flash/FDPOS_Tedval_v0_1_18.iso`. Its contents match the simulator image `build/math/FDPOS_Tedval_v0.1.18.iso`. The stock and R21 update scanners read the filename up to the **first** dot and require exactly the three lowercase letters `iso` after it. Use the copy from `flash/` on the instrument so that the scanner recognizes the update. [Filename check in the original ARM code](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/asm/func_4004f134.s)
+A local v0.2.7 build writes the installation image to `build/math/flash/FDPOS_Tedval_v0_2_7.iso`. Its contents match the simulator image `build/math/FDPOS_Tedval_v0.2.7.iso`. The stock and R21 update scanners read the filename up to the **first** dot and require exactly the three lowercase letters `iso` after it. Use the copy from `flash/` on the instrument so that the scanner recognizes the update. [Filename check in the original ARM code](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/asm/func_4004f134.s)
 
-1. Open **System → USB connect** and connect the scope to your PC. Back up the instrument files you want to keep. If you are switching from R21 and the drive contains `DPOSPC.BIN`, move that module to your PC.
+1. Open **System → USB connect** and choose **File Sharing** if the scope offers a choice. Connect the scope to your PC. Back up the instrument files you want to keep. If you are switching from R21 and the drive contains `DPOSPC.BIN`, move that module to your PC.
 2. Copy the installation ISO to the root of the scope's drive. Keep a single update file in the root directory.
 3. When copying finishes, safely eject the drive in Windows, exit **USB connect**, unplug the cable and power the scope off and on. Wait for the update to finish.
-4. Check the version at the bottom of **System**. The footer identifies the installed image as `FNIRSI 20250619 / FDPOS_Tedval_v0.1.18`. After installation succeeds, you can remove the ISO from the drive. [FNIRSI instructions in the official archive](https://cdn.shopify.com/s/files/1/0694/8310/2426/files/DPOS350P_Firmware_file.zip)
+4. Check the version at the bottom of **System**. The footer identifies the installed image as `FNIRSI 20250619 / FDPOS_Tedval_v0.2.7`. After installation succeeds, you can remove the ISO from the drive. [FNIRSI instructions in the official archive](https://cdn.shopify.com/s/files/1/0694/8310/2426/files/DPOS350P_Firmware_file.zip)
 
 Run `.\local\tools\simulator\node\node.exe tools/check-update-name.cjs` to exercise the stock ARM filename check and compare the installation image byte for byte with the versioned ISO. [Filename test](../tools/check-update-name.cjs)
 
 ## Rollback
 
-1. Download `DPOS350P-FNIRSI-2025619.iso` from **Assets** on the v0.1.18 release page. This is the original FNIRSI 20250619 image from the manufacturer's archive. A prepared workspace also has a copy in `local/stock/`. [Rollback image](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.1.18/DPOS350P-FNIRSI-2025619.iso)
-2. Use **System → USB connect** to back up any instrument files you need. Move any existing update ISO from the scope's drive to your PC, then copy the stock ISO to the root. Keep its original name and lowercase `.iso` extension.
+1. Download `DPOS350P-FNIRSI-2025619.iso` from **Assets** on the v0.2.7 release page. This is the original FNIRSI 20250619 image from the manufacturer's archive. A prepared workspace also has a copy in `local/stock/`. [Rollback image](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.2.7/DPOS350P-FNIRSI-2025619.iso)
+2. Use **System → USB connect → File Sharing** to back up any instrument files you need. Move any existing update ISO from the scope's drive to your PC, then copy the stock ISO to the root. Keep its original name and lowercase `.iso` extension.
 3. Safely eject the drive in Windows, exit **USB connect**, unplug the cable and power the scope off and on. Wait for the update to finish.
 4. Open **Function**. In the stock menu, **X-Y mode display** immediately follows **Color temperature**. **Disk formatting** is again the last item in **System**. [Stock Function menu](evidence/stock-function.png)
 
 ## Battery and version readouts in System
 
-Below **Disk formatting**, the left side shows estimated charge and present battery voltage in white, with a display resolution of 0.01 V. The blue fill inside the white battery outline shows the same percentage. Dashes appear until the first valid measurement. The stock version and full modification name appear in black on the right. Both groups use the small stock font. [Current System menu in the simulator](evidence/v0.1.18/system.png) · [Full System menu on v0.1.17 hardware](evidence/hardware/v0.1.17/21.png) · [Enlarged v0.1.9 examples at 91% and 18%](evidence/system-battery-detail.png)
+Below **Disk formatting**, the left side shows estimated charge and present battery voltage in white, with a display resolution of 0.01 V. The blue fill inside the white battery outline shows the same percentage. Dashes appear until the first valid measurement. The stock version and full modification name appear in black on the right. Both groups use the small stock font. [Current System menu in the simulator](evidence/v0.2.7/system.png) · [Full System menu on v0.1.17 hardware](evidence/hardware/v0.1.17/21.png) · [Enlarged v0.1.9 examples at 91% and 18%](evidence/system-battery-detail.png)
 
 The stock service averages 6-bit ADC samples and converts the average to millivolts using the instrument's calibration coefficients. At `0x4004A308` the modification reads that voltage before the stock gauge rounds it to ten steps. The System readout accepts ADC codes 1–63 and voltages of 2500–4500 mV. The open panel refreshes when the displayed digits change. [Voltage measurement](../src/system_version.S) · [Percentage, formatting and icon](../src/system_battery.c)
 
@@ -180,7 +181,7 @@ To keep the image the same size, the build packs the first 3744 glyphs of the st
 For a manual check, open `local/simulator/FDPOS_Tedval.html`. The current ISO name and CRC32 `8159BC2E` appear below the screen. The automated test checks the three operation tiles with Math off and on, restoration of the area behind the menu, persistence of the selection when Function reopens and the adjacent menu rows.
 
 ```powershell
-.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.1.18.iso build/checks/math.png --check-math
+.\local\tools\simulator\node\node.exe tools/capture-function.cjs build/math/FDPOS_Tedval_v0.2.7.iso build/checks/math.png --check-math
 ```
 
 | Touch target (LCD pixels) | Verified behavior |
@@ -290,3 +291,20 @@ Added all 12 automatic measurements for M, a combined list of up to 36 readings 
 
 - Connected the solid M trace to **Waveform light**. Picking the line follows its brightness, including the shaded Zoom overview. The M marker and automatic measurement values remain legible at every setting. [Issue #13](https://github.com/ValitovTimur/FDPOS_Tedval/issues/13) · [Calculation](#waveform-light)
 - Matched the horizontal and vertical gaps around the cursor panel in a crowded Zoom view. The table adapts to the number of readings, visible cursor groups and enabled inputs. [Issue #14](https://github.com/ValitovTimur/FDPOS_Tedval/issues/14) · [Before](evidence/v0.1.18/zoom-cursors-v0.1.17.png) · [After](evidence/v0.1.18/zoom-cursors.png)
+
+### FDPOS_Tedval_v0.2.0 through v0.2.7
+
+The [USB viewer](usb-snapshot.md) mirrors the screen and sends touch coordinates back to the DPOS350P. [Hardware checks](https://github.com/ValitovTimur/FDPOS_Tedval/issues/15) · [Firmware and viewer history](https://github.com/ValitovTimur/FDPOS_Tedval/compare/v0.1.18...b8022ca)
+
+| Build | What changed |
+| --- | --- |
+| v0.2.0 | Added the two USB modes and single LCD snapshots through the control endpoint. |
+| v0.2.1 | Added Windows WinUSB detection for the mirroring interface. |
+| v0.2.2 | Added Bulk IN for raw RGB565 frames. |
+| v0.2.3 | Added continuous capture and displayed FPS in the browser. |
+| v0.2.4 | Mapped mouse clicks, holds and drags to the touchscreen. Physical touch takes priority. |
+| v0.2.5 | Added lossless compression and a frame size comparison with Raw. |
+| v0.2.6 | Added timing measurements on the scope. Viewer updates made lossless Bulk the default and introduced native size and window fit. |
+| v0.2.7 | Kept the session alive when Normal waits for a trigger. The browser can request the current LCD before the next trigger. |
+
+The browser is also available on [GitHub Pages](https://valitovtimur.github.io/FDPOS_Tedval/) and as a self-contained HTML file. The firmware and the viewer have separate build steps. See [resources](resources.md#release-files-for-v027).
