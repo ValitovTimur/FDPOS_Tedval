@@ -40,6 +40,10 @@ An independent `fc.exe /B` comparison confirmed that the two stock images match 
 
 ## Installation
 
+> **Only the English interface is supported.** I develop and test the mod in English. I deliberately left the new controls in English and have not tested them with the factory Russian menus.
+>
+> Open **System → Language settings → English**. If the menus are in Russian, tap the gear at the top left, then the blue arrow beside the **A** icon. Choose **English** in the second row. The change takes effect immediately. [Find the setting in the Russian menus](evidence/v0.2.7/language-selection.png).
+
 Download the hardware-tested update from [v0.2.7 Assets](https://github.com/ValitovTimur/FDPOS_Tedval/releases/tag/v0.2.7). Check `FDPOS_Tedval_v0_2_7.iso` against the SHA-256 in the table above. You can install it directly over the factory firmware or an earlier FDPOS_Tedval release.
 
 A local v0.2.7 build writes the installation image to `build/math/flash/FDPOS_Tedval_v0_2_7.iso`. Its contents match the simulator image `build/math/FDPOS_Tedval_v0.2.7.iso`. The stock and R21 update scanners read the filename up to the **first** dot and require exactly the three lowercase letters `iso` after it. Use the copy from `flash/` on the instrument so that the scanner recognizes the update. [Filename check in the original ARM code](https://github.com/dev-marcos/dpos350p-decomp/blob/14c4cbec6ed654df7c834a49539a4da9f4434f11/asm/func_4004f134.s)

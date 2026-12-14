@@ -2,6 +2,8 @@
 
 [![Open simulator](docs/art/simulator.svg)](https://valitovtimur.github.io/FDPOS_Tedval/simulator/) &nbsp; [![Mirror & Control](docs/art/mirror-control.svg)](https://valitovtimur.github.io/FDPOS_Tedval/) &nbsp; [![Firmware and illustrated guides](docs/art/firmware-guides.svg)](#firmware-and-illustrated-guides)
 
+> **I develop, test and support the scope interface in English only.** The new controls use English by design. I haven't tested them with the factory Russian menus. Both editions of the guide show the English labels.
+
 **Try the simulator without a scope.** It starts with two virtual signals. Choose a published firmware version from the list, then open **Function → Math**. Each version has its own saved settings. [v0.1.18](https://valitovtimur.github.io/FDPOS_Tedval/simulator/?firmware=v0.1.18) · [v0.1.11](https://valitovtimur.github.io/FDPOS_Tedval/simulator/?firmware=v0.1.11) · [v0.1.9](https://valitovtimur.github.io/FDPOS_Tedval/simulator/?firmware=v0.1.9)
 
 **Use your own scope.** With v0.2.7 you can [mirror the LCD and control it with a mouse](#mirror-and-control-over-usb). Open the viewer online or [download the standalone HTML](https://github.com/ValitovTimur/FDPOS_Tedval/releases/download/v0.2.7/FDPOS_Tedval_USB_Viewer.html). The v0.1.x releases only support file access over USB.
@@ -13,6 +15,8 @@
 *On the instrument, the yellow square wave and cyan sine wave add up to the brown trace. The **M+ 1V** marker gives the operation and scale. The hint under **CH1** tells you how to adjust M.*
 
 ## Firmware and illustrated guides
+
+On the scope, choose **System → Language settings → English**. [Find the setting in the Russian menus](docs/evidence/v0.2.7/language-selection.png).
 
 Upgrading from v0.1.18? Start with the **six-page USB guide** in [English](docs/FDPOS_Tedval_Whats_New_in_v0.2.7_since_v0.1.18_EN.pdf) or [Russian](docs/FDPOS_Tedval_Whats_New_in_v0.2.7_since_v0.1.18_RU.pdf). New to FDPOS_Tedval? The **owner’s guide** covers everything added to FNIRSI 20250619, including installation and rollback on page 21.
 
@@ -321,5 +325,7 @@ Generate the PDFs during release preparation. Name the comparison on the cover, 
 | `local/` · `build/` | Local tools and inputs, generated ISOs and test results |
 
 ## Project language
+
+I use English on test equipment to keep measurement terms and control names consistent across instruments. Include the English-only interface notice on the cover of each guide in both languages.
 
 Use English for repository documentation, issues, pull requests, commit messages and release notes. Publish user manuals and annotated illustrations in separate English and Russian editions. Keep instrument menu labels as shown on the screen.

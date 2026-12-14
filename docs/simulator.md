@@ -2,6 +2,8 @@
 
 Open the [online simulator](https://valitovtimur.github.io/FDPOS_Tedval/simulator/) to try published releases with two virtual signals. Choose a version from the list to switch firmware. Each version has independent saved settings. To operate a physical instrument instead, use [Mirror & Control](https://valitovtimur.github.io/FDPOS_Tedval/). [Connection instructions](usb-snapshot.md)
 
+The interface language setting is inside the simulated scope. Select **System → Language settings → English** on the simulated LCD. [Instrument language](firmware.md#installation)
+
 For development, the local simulator boots the built ISO and models the ADC samples, 1022 × 600 LCD and generator. Automated tests also exercise USB snapshots, continuous transfers, pointer input and trigger waits. Run the commands below from the project root. [English guide](FDPOS_Tedval_v0.2.7_EN.pdf) · [Russian guide](FDPOS_Tedval_v0.2.7_RU.pdf)
 
 Open `local/simulator/FDPOS_Tedval.html` in a browser. The prepared file starts with **FDPOS_Tedval_v0.2.7.iso**, CRC32 **3D3E71BE**. To compare it with the original firmware, load the stock ISO through **Open ISO…**. In a fresh clone, prepare the inputs and build the HTML first. [Sources](resources.md) · [Build instructions](firmware.md#build)
