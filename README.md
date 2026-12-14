@@ -1,6 +1,6 @@
 # FDPOS_Tedval for the FNIRSI DPOS350P
 
-[![Open simulator](docs/art/simulator.svg)](https://valitovtimur.github.io/FDPOS_Tedval/simulator/) &nbsp; [![Mirror & Control](docs/art/mirror-control.svg)](https://valitovtimur.github.io/FDPOS_Tedval/) &nbsp; [Firmware and illustrated guides](#firmware-and-illustrated-guides)
+[![Open simulator](docs/art/simulator.svg)](https://valitovtimur.github.io/FDPOS_Tedval/simulator/) &nbsp; [![Mirror & Control](docs/art/mirror-control.svg)](https://valitovtimur.github.io/FDPOS_Tedval/) &nbsp; [![Firmware and illustrated guides](docs/art/firmware-guides.svg)](#firmware-and-illustrated-guides)
 
 **Try the simulator without a scope.** It starts with two virtual signals. Choose a published firmware version from the list, then open **Function → Math**. Each version has its own saved settings. [v0.1.18](https://valitovtimur.github.io/FDPOS_Tedval/simulator/?firmware=v0.1.18) · [v0.1.11](https://valitovtimur.github.io/FDPOS_Tedval/simulator/?firmware=v0.1.11) · [v0.1.9](https://valitovtimur.github.io/FDPOS_Tedval/simulator/?firmware=v0.1.9)
 

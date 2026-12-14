@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="211" height="46" viewBox="0 0 211 46" role="img" aria-label="Firmware and illustrated guides">
+  <rect x=".5" y=".5" width="210" height="45" rx="8" fill="#402b15" stroke="#a57436"/>
+  <g stroke="#ffca7a" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8">
+    <path d="M26 16Q21 12 14 14v17q7-2 12 2 5-4 12-2V14q-7-2-12 2v17"/>
+    <path d="M18 19q2-.3 4 .7M18 23q2-.3 4 .7M30 19.7q2-1 4-.7M30 23.7q2-1 4-.7"/>
+  </g>
+  <text x="49" y="28.5" font-family="Segoe UI,Arial,sans-serif" font-weight="600" font-size="16" fill="#fff">Firmware &amp; Docs</text>
+  <path d="M189 16v13m-5-5 5 5 5-5" fill="none" stroke="#ffca7a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
